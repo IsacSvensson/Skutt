@@ -1,14 +1,15 @@
 /* Spelets gång: figurens fysik, hinder, poäng, hjärtan och nivåer. Ritar inget gränssnitt självt. */
 import { CONFIG } from './config.js';
-import { clamp, damp, pick, smooth } from './util.js';
+import { clamp, damp, pick, smooth, calmMotion } from './util.js';
 import { modeFrom, Planner, freeLane, withRide, rideBoost } from './rules.js';
 import { Recorder } from './recorder.js';
 import { sound } from './sound.js';
 import { env, burst, moveWorld, setTheme, updateTheme, kinds, byType, takeObstacle, giveBack, setFade } from './world.js';
 import { updateAvatar } from './avatar.js';
+import { ring, shatter } from './effekter.js';
 import { takeStar, giveStar, drawPowers, BALL_Z } from './krafter.js';
 
-export const player = { lane: 1, x: 0, vx: 0, airT: -1, y: 0, duck: 0, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, fly: 0, handAt: [-9, -9] };
+export const player = { lane: 1, x: 0, vx: 0, airT: -1, y: 0, duck: 0, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9] };
 export const game = { mode: null, planner: null, recorder: null, auto: true, byCamera: false, rows: [], time: 0, left: 0, speed: 12, nextZ: 0, level: 1,
   score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo: false, stars: [], energy: 0, power: null, ride: null, tally: null };
 // Kopplas till gränssnittet i main.js
@@ -25,7 +26,7 @@ export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, l
   const mode = modeFrom(key), d = mode.at(0);
   Object.assign(g, { mode, auto, planner: new Planner(), recorder: auto ? null : new Recorder(limits), rows: [], time: 0, left: mode.seconds, speed: d.speed, nextZ: -d.speed * 3.4, level: 1,
     score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo, stars: [], energy: 0, power: null, ride: null, tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [] }, readyAt: 0, calmAt: 0 });
-  Object.assign(player, { lane, airT: -1, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, fly: 0, handAt: [-9, -9] });
+  Object.assign(player, { lane, airT: -1, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9] });
   g.planner.lane = lane; g.planner.maybe = [lane];
   setTheme(mode.climb && !auto ? env.themes[0] : env.start);
   on.score();
@@ -99,13 +100,13 @@ function runPower(dt) {
   w.t += dt;
   for (const r of g.rows) if (!r.done && r.z >= (w.name === 'snoboll' ? BALL_Z : 0)) {
     r.done = true; g.total++;                                          // räknas som klarat men loggas inte som en rörelse
-    if (w.name === 'snoboll') { for (const o of r.items) { o.visible = false; burst(o.position.x || player.x, 1, r.z, 26, env.dust, 8); } sound.noise(0.25, 0.6, 1200); }
+    if (w.name === 'snoboll') { g.shake = Math.max(g.shake, 0.45); for (const o of r.items) { o.visible = false; shatter(o, 16, 8, 6); burst(o.position.x || player.x, 1, r.z, 26, env.dust, 8); } sound.smash(); }
     cleared();
   }
   if (w.t < w.time) return;
   // Kraften tar slut först när det finns tid att hinna med nästa hinder
   const r = g.rows.find(r => !r.done), eta = r ? -r.z / g.speed : 99;
-  if (eta > Math.min(2, withRide(g.mode.at(g.time), g.ride?.boost ?? 0).gap * 0.8)) { g.power = null; on.power(null); }
+  if (eta > Math.min(2, withRide(g.mode.at(g.time), g.ride?.boost ?? 0).gap * 0.8)) { if (w.name === 'snoboll') { burst(player.x, 1.4, BALL_Z, 90, [...env.dust, '#ffd166'], 11); ring(player.x, env.dust, 30, 8); g.shake = Math.max(g.shake, 0.6); sound.smash(); } g.power = null; on.power(null); }
 }
 
 /* Avgör om spelaren klarade hindret, med tidsmarginal före och efter */
@@ -118,7 +119,7 @@ function judge(row) {
   if (g.auto) return;
   if (!ok && g.ride) {                                                        // färdmedlet tar smällen, sviten och hjärtat är kvar
     g.total++; g.recorder.judged(row, ok, g.time - passed, g.speed); g.safeUntil = g.time + 1.8; g.shake = 0.7; player.stumble = 0.7;
-    row.items.forEach(o => { o.visible = false; }); burst(player.x, 0.8, 0, 50, [...env.dust, '#ffd166'], 8); endRide(); sound.lost(); on.score(); return;
+    row.items.forEach(o => { o.visible = false; shatter(o, 14, 7); }); burst(player.x, 0.8, 0, 50, [...env.dust, '#ffd166'], 8); endRide(); sound.lost(); on.score(); return;
   }
   g.total++;
   g.recorder.judged(row, ok, g.time - passed, g.speed);
@@ -129,6 +130,7 @@ function cleared() {
   g.cleared++; g.streak++; g.best = Math.max(g.best, g.streak);
   const points = CONFIG.points * (g.streak >= 10 ? 3 : g.streak >= 5 ? 2 : 1); // svit ger mer
   g.score += points;
+  if (g.streak % 5 === 0 && !g.power && !calmMotion.matches) { player.spin = 1; ring(player.x, ['#ffd166', '#ffffff', '#ff8791'], 22, 5); }   // en segersnurr var femte i rad
   sound.score(g.streak); burst(player.x, 0.4, 0.2, 14, ['#ffffff', '#bfe0f5', '#ffd166'], 5);
   on.clear(points);
   if (g.mode.climb && ++g.heartCount >= CONFIG.climb.heartEvery) {
@@ -142,7 +144,7 @@ function crashed(row) {
   g.streak = 0; g.heartCount = 0; player.stumble = 1; g.shake = 1;
   sound.crash(); burst(player.x, row.type === 'high' ? 1.6 : 0.6, 0, 46, env.dust, 8);
   // Hindret går sönder i ett moln av snö eller damm i stället för att glida genom figuren
-  (row.type === 'block' ? row.items.filter(o => Math.abs(o.position.x - CONFIG.laneX[player.lane]) < 0.1) : row.items).forEach(o => { o.visible = false; });
+  (row.type === 'block' ? row.items.filter(o => Math.abs(o.position.x - CONFIG.laneX[player.lane]) < 0.1) : row.items).forEach(o => { o.visible = false; shatter(o, 16, 6); });
   // Direkt efter en krock är man skyddad en stund, så att en miss aldrig kostar två hjärtan
   if (g.mode.climb && g.time > g.safeUntil) { g.hearts--; g.safeUntil = g.time + 1.8; }
   on.crash(); on.score();
@@ -169,8 +171,10 @@ export function step(dt) {
   if (g.auto) autopilot();
 
   // Figurens fysik
-  if (p.airT >= 0) { p.airT += dt / CONFIG.jump.TIME; p.lastAir = g.time; if (p.airT >= 1) { p.airT = -1; burst(p.x, 0, 0.1, 6, [env.dust[0]], 2.4); } }
+  if (p.airT >= 0) { p.airT += dt / CONFIG.jump.TIME; p.lastAir = g.time; if (p.airT >= 1) { p.airT = -1; p.land = 1; ring(p.x, env.dust, 14, 3.4); if (!g.auto) sound.land(); } }
   p.fly += ((g.power?.name === 'flyga' ? 1 : 0) - p.fly) * damp(5, dt); if (p.fly < 0.002) p.fly = 0;
+  if (p.fly > 0.25) p.high = true; else if (p.high && p.fly < 0.12) { p.high = false; p.land = 1; if (!g.auto) { g.shake = Math.max(g.shake, 0.5); ring(p.x, env.dust, 34, 7); burst(p.x, 0.2, 0, 30, [...env.dust, '#ffd166'], 7); sound.land(1); } }   // landar efter flygturen
+  p.land = Math.max(0, p.land - dt * 4.5); p.spin = Math.max(0, p.spin - dt * 1.7);
   p.y = (p.airT >= 0 ? 4 * CONFIG.jump.HEIGHT * p.airT * (1 - p.airT) : 0) + p.fly * 3.9;
   const ducking = (p.duckKey || p.duckCam || g.time < p.duckUntil) && p.airT < 0 && p.fly < 0.3; if (ducking) p.lastDuck = g.time;
   p.duck += ((ducking ? 1 : 0) - p.duck) * damp(16, dt);
@@ -184,7 +188,7 @@ export function step(dt) {
   const cut = g.auto ? 5 : 13;
   while (g.rows[0]?.z > cut) g.rows.shift().items.forEach(giveBack);
 
-  updateAvatar(dt, { x: p.x, y: p.y, vx: p.vx, air: p.airT >= 0 ? Math.sin(Math.PI * p.airT) : 0, duck: p.duck, stumble: p.stumble, fly: p.fly, ride: g.ride?.name, cadence: 6.5 + g.speed * 0.42, auto: g.auto || !g.byCamera });
+  updateAvatar(dt, { x: p.x, y: p.y, vx: p.vx, air: p.airT >= 0 ? Math.sin(Math.PI * p.airT) : 0, duck: p.duck, stumble: p.stumble, fly: p.fly, land: p.land, spin: p.spin, ride: g.ride?.name, cadence: 6.5 + g.speed * 0.42, auto: g.auto || !g.byCamera });
 
   if (!g.auto) { g.left -= dt; if (g.left <= 0 || (g.mode.climb && g.hearts <= 0)) on.end(); }
 }
@@ -202,7 +206,8 @@ export function nextCue() {
   if (s && se < 1.3 && se < eta) return { id: s, cue: s.side < 0 ? 'handV' : 'handH', left: clamp(se / 1.3, 0, 1), now: se < 0.5 };
   if (game.power) return null;                 // kraften sköter hindren
   if (!r || eta > r.cue) return null;
+  const lane = r.type === 'block' ? (r.blocked.includes(player.lane) ? freeLane(r.blocked, player.lane, r.prefer) : player.lane) : null;
   let cue = r.type === 'low' ? 'hoppa' : r.type === 'high' ? 'ducka' : 'bra';
-  if (r.type === 'block' && r.blocked.includes(player.lane)) cue = freeLane(r.blocked, player.lane, r.prefer) < player.lane ? 'vanster' : 'hoger';
-  return { id: r, cue, left: clamp(eta / r.cue, 0, 1), now: eta < 0.55 && cue !== 'bra' };
+  if (r.type === 'block' && r.blocked.includes(player.lane)) cue = lane < player.lane ? 'vanster' : 'hoger';
+  return { id: r, cue, lane, left: clamp(eta / r.cue, 0, 1), now: eta < 0.55 && cue !== 'bra' };
 }

@@ -59,6 +59,8 @@ export const sound = {
   power() { this.tone(262, { to: 1047, len: 0.5, vol: 0.28 }); this.noise(0.5, 0.4, 3000); },
   lost() { this.noise(0.4, 0.6, 1800); this.tone(520, { to: 130, len: 0.4, vol: 0.26 }); this.tone(330, { to: 90, len: 0.3, vol: 0.2, at: 0.12 }); },
   jump() { this.tone(330, { to: 620, len: 0.16, type: 'sine', vol: 0.16 }); },
+  land(big = 0) { this.noise(big ? 0.4 : 0.12, big ? 0.8 : 0.28, big ? 900 : 700); this.tone(big ? 150 : 170, { to: 60, len: big ? 0.3 : 0.1, type: 'sine', vol: big ? 0.35 : 0.2 }); },
+  smash() { this.noise(0.3, 0.7, 1300); this.tone(140, { to: 45, len: 0.28, type: 'square', vol: 0.14 }); this.tone(880, { to: 1320, len: 0.12, vol: 0.12, at: 0.06 }); },
   step() { this.noise(0.09, 0.22, 2400); },
   tick() { this.tone(660, { len: 0.12, type: 'square', vol: 0.1 }); },
   go() { this.tone(988, { len: 0.4, type: 'square', vol: 0.12 }); },

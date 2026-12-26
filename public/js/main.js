@@ -8,6 +8,7 @@ import { modeFrom } from './rules.js';
 import { StandStill, PowerReader, Practice, PRACTICE_STEPS } from './reader.js';
 import { tracker, reader, on as camera_, loadTracker, openCamera, closeCamera, track, listCameras, currentCamera } from './tracker.js';
 import { env, setMiljo, V3, renderer, scene, camera, sun } from './world.js';
+import { updateEffects } from './effekter.js';
 import { dress, setAvatarPose } from './avatar.js';
 import { player, game, on, jump, setLane, resetRound, step, nextCue, powerReady, usePower } from './game.js';
 
@@ -234,7 +235,7 @@ function startRound() {
   if (game.byCamera) { const b = reader.base; reader.setBase(b); }
   resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits });
   $('hjartan').replaceChildren(...Array.from({ length: game.mode.hearts }, () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.innerHTML = '<use href="#i-hjarta"/>'; return s; }));
-  show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('niva').textContent = 'Nivå 1';
+  show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
   on.score(); setMode('spel'); flashText('Kör!'); sound.go();
 }
 function pause(text = 'Spelet väntar på dig.') { if (ui.mode !== 'spel') return; $('pausText').textContent = text; setMode('paus'); }
@@ -269,9 +270,10 @@ async function endRound() {
 function quit() { if (ui.mode === 'paus' && !game.auto) report(game.mode.climb); goMenu(); }
 
 on.end = endRound;
-on.clear = points => { floatText('+' + points); if (game.streak === 5 || game.streak === 10) { sound.streak(); flashText(game.streak === 5 ? 'Dubbla poäng!' : 'Tredubbla poäng!'); } };
+on.clear = points => { floatText('+' + points); const n = game.streak; if (n % 5 === 0) { sound.streak(); flashText(n === 5 ? 'Dubbla poäng!' : n === 10 ? 'Tredubbla poäng!' : `${n} i rad!`); } pop('poang'); if (n >= 2) pop('svit'); };
+const pop = id => { if (!calmMotion.matches) $(id).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); };
 on.crash = () => { floatText('Oj!', 'krock'); if (!calmMotion.matches) $('blixt').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }); };
-on.level = level => { $('niva').textContent = 'Nivå ' + level; flashText('Nivå ' + level); };
+on.level = level => { $('nivaText').textContent = 'Nivå ' + level; pop('nivaText'); flashText('Nivå ' + level); };
 const POWERS = { flyga: 'Flyg!', get snoboll() { return env.ball + '!'; } }, RIDE_NAMES = { skateboard: 'Skateboard', hoverboard: 'Hoverboard', kickbike: 'Kickbike', cykel: 'Cykel', inlines: 'Inlines' };
 on.star = s => { if (s.side) floatText('+' + CONFIG.stars.handPoints, 'stjarna'); };
 on.ready = () => { powers.reset(); flashText('Superkraft!'); };
@@ -289,8 +291,9 @@ on.heart = () => floatText('Ett hjärta!');
 on.score = () => {
   const g = game;
   $('poang').textContent = g.score;
+  $('svit').dataset.x = g.streak >= 10 ? 3 : g.streak >= 5 ? 2 : 1;
   $('svit').textContent = g.streak >= 2 ? `${g.streak} i rad${g.streak >= 10 ? ', ×3' : g.streak >= 5 ? ', ×2' : ''}` : '';
-  $('energi').querySelector('i').style.width = g.energy / CONFIG.stars.full * 100 + '%';
+  $('energi').querySelector('i').style.width = g.energy / CONFIG.stars.full * 100 + '%'; $('energi').classList.toggle('full', g.energy >= CONFIG.stars.full);
   [...$('hjartan').children].forEach((s, i) => s.classList.toggle('tom', i >= g.hearts)); $('hjartan').setAttribute('aria-label', `${g.hearts} hjärtan kvar`);
 };
 
@@ -302,7 +305,7 @@ function updateCue() {
   if (el.hidden === !!c) el.hidden = !c;
   if (!c) return;
   if (c.id !== cueFor && counting <= 0) { cueFor = c.id; sound.cue(c.cue); }   // en gång per hinder
-  if (c.cue !== cueShown) { cueShown = c.cue; el.querySelector('use').setAttribute('href', '#i-' + c.cue); el.querySelector('span').textContent = CUES[c.cue]; }
+  if (c.cue !== cueShown) { cueShown = c.cue; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + c.cue); el.querySelector('span').textContent = CUES[c.cue]; }
   el.style.setProperty('--kvar', c.left.toFixed(3)); el.classList.toggle('nu', c.now);
 }
 function floatText(text, cls = '') {
@@ -374,7 +377,7 @@ function updateCamera(dt) {
   view.look.lerp(playing ? aim.set(player.x * 0.32, 1.15, -7) : demo ? aim.set(0, 1.4, 0) : aim.set(0, 1.15, 0), k);
   // Skjuter bilden åt sidan så att panelen inte täcker figuren
   view.sx += ((playing || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing || !narrow ? 0 : 0.27) - view.sy) * k;
-  camera.position.copy(view.pos); camera.position.y += player.fly * 2.2;   // följer med upp när figuren flyger
+  camera.position.copy(view.pos); camera.position.y += player.fly * 2.2 - (calmMotion.matches ? 0 : 0.14 * player.land);   // följer med upp när figuren flyger
   if (game.shake > 0 && !calmMotion.matches) { const a = game.shake ** 2 * 0.22; camera.position.x += (Math.random() - 0.5) * a * 2; camera.position.y += (Math.random() - 0.5) * a * 2; }
   camera.lookAt(view.look.x, view.look.y + player.fly * 1.6, view.look.z); camera.aspect = aspect; camera.fov = (aspect < 1 ? 66 : 55) + fovExtra; fovExtra += ((calmMotion.matches ? 0 : Math.min(10, game.ride?.boost ?? 0)) - fovExtra) * k;   // vidare bild ger fartkänsla
   camera.setViewOffset(w, h, -view.sx * w, view.sy * h, w, h);   // uppdaterar även projektionen
@@ -402,7 +405,8 @@ function frame(now) {
   const running = () => (ui.mode === 'spel' && !game.waiting && counting <= 0) || (game.auto && ui.mode !== 'paus');
   if (ui.mode === 'spel' && running()) { frames++; playTime += dt; }
   if (running()) for (let n = Math.ceil(dt / 0.02), i = 0; i < n && running(); i++) step(dt / n);
-  if (ui.mode === 'spel') { updateCue(); updatePower(); if (!game.mode.climb) $('tid').firstElementChild.style.transform = `scaleX(${clamp(game.left / game.mode.seconds, 0, 1)})`; }
+  if (ui.mode !== 'paus' && !game.waiting) updateEffects(dt, game, player, running() ? game.speed * dt : 0, ui.mode === 'spel' && counting <= 0 ? nextCue() : null);
+  if (ui.mode === 'spel') { updateCue(); updatePower(); if (game.mode.climb) $('nivaRad').style.transform = `scaleX(${(game.time / CONFIG.climb.levelTime % 1).toFixed(3)})`; else $('tid').firstElementChild.style.transform = `scaleX(${clamp(game.left / game.mode.seconds, 0, 1)})`; }
   updateCamera(dt); renderer.render(scene, camera); adaptQuality(dt);
 }
 /* Miljön sparas på datorn och gäller alla spelare */

@@ -1,5 +1,6 @@
 /* Hur stjärnorna och superkrafterna ser ut. */
 import { damp } from './util.js';
+import { twirl } from './avatar.js';
 import { env, THREE, Mesh, Group, scene, build, matte, box, cyl, ball, blob, burst } from './world.js';
 
 const shape = new THREE.Shape();
@@ -17,8 +18,8 @@ export function takeStar(big) {
 export const giveStar = g => { g.visible = false; pool[g.userData.big].push(g); };
 
 export const BALL_Z = -3.4;
-const snowball = new Mesh(build([[ball, '#ffffff'], ...[[0.6, 0.7, 0.3], [-0.5, 0.2, 0.8], [0.1, -0.8, 0.5], [-0.7, -0.4, -0.5], [0.5, 0.1, -0.85], [-0.1, 0.8, -0.55]].map(p => [ball, '#8fbfe0', p.map(v => v * 0.92), [0, 0, 0], [0.2, 0.2, 0.2]])]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
-const boulder = new Mesh(build([[blob, '#a39c86'], ...[[0.6, 0.7, 0.3], [-0.5, 0.2, 0.8], [0.1, -0.8, 0.5], [-0.7, -0.4, -0.5], [0.5, 0.1, -0.85], [-0.1, 0.8, -0.55]].map((p, i) => [blob, i % 2 ? '#6d8f45' : '#7d7763', p.map(v => v * 0.82), [0, 0, 0], [0.3, 0.3, 0.3]])]), matte);   // djungelns rullande sten
+const snowball = new Mesh(build([[ball, '#ffffff', [0, 0, 0], [0, 0, 0], [1, 1, 1], 1.25], ...[[0.6, 0.7, 0.3], [-0.5, 0.2, 0.8], [0.1, -0.8, 0.5], [-0.7, -0.4, -0.5], [0.5, 0.1, -0.85], [-0.1, 0.8, -0.55]].map(p => [ball, '#8fbfe0', p.map(v => v * 0.92), [0, 0, 0], [0.2, 0.2, 0.2]])], 'ingen'), matte);
+const boulder = new Mesh(build([[blob, '#a39c86'], ...[[0.6, 0.7, 0.3], [-0.5, 0.2, 0.8], [0.1, -0.8, 0.5], [-0.7, -0.4, -0.5], [0.5, 0.1, -0.85], [-0.1, 0.8, -0.55]].map((p, i) => [blob, i % 2 ? '#6d8f45' : '#7d7763', p.map(v => v * 0.82), [0, 0, 0], [0.3, 0.3, 0.3]])], 'ingen'), matte);   // djungelns rullande sten
 boulder.visible = false; boulder.castShadow = true; scene.add(boulder);
 snowball.castShadow = true; snowball.visible = false;
 scene.add(snowball);
@@ -47,15 +48,17 @@ function drawRide(dt, game, player) {
   }
   if (name && models[name]) {
     const m = vehicle(name); size += (1 - size) * damp(10, dt); m.visible = true; m.scale.setScalar(Math.max(0.01, size));
-    m.position.set(player.x, player.y + (name === 'hoverboard' ? 0.03 * Math.sin(game.time * 5) : 0), 0); m.rotation.set(player.airT >= 0 ? 0.25 * Math.cos(Math.PI * player.airT) : 0, 0, Math.max(-0.3, Math.min(0.3, -player.vx * 0.045)));
+    m.position.set(player.x, player.y + (name === 'hoverboard' ? 0.03 * Math.sin(game.time * 5) : 0), 0); m.rotation.set(player.airT >= 0 ? 0.25 * Math.cos(Math.PI * player.airT) : 0, twirl(player.spin), Math.max(-0.3, Math.min(0.3, -player.vx * 0.045)));
   }
+  // Hoverboarden lämnar ett ljusspår, inlines slår gnistor och hjulen river upp snö eller damm
+  if (name && !game.auto && player.y < 0.1 && (dust -= dt) < 0) { dust = 0.07; name === 'hoverboard' ? burst(player.x, 0.25, 0.6, 1, ['#5ff0ff', '#b9ecff'], 0.7) : name === 'inlines' ? burst(player.x + (Math.random() - 0.5) * 0.4, 0.05, 0.3, 1, ['#ffd166', '#ffb627'], 2.2) : burst(player.x, 0.05, 0.7, 1, env.dust, 1.8); }
   if (tumble) { const q = tumble; q.t += dt; q.mesh.position.set(q.mesh.position.x + q.side * 4 * dt, Math.max(0, 6 * q.t - 8 * q.t * q.t), q.t * 3); q.mesh.rotation.x += dt * 7; q.mesh.rotation.z += dt * 5 * q.side; if (q.t > 0.9) { q.mesh.visible = false; tumble = null; } }
 }
-let ballSize = 0, trail = 0;
+let ballSize = 0, dust = 0, trail = 0;
 
 export function drawPowers(dt, game, player) {
   const name = game.power?.name;
-  ballSize += ((name === 'snoboll' ? 1.45 : 0) - ballSize) * damp(6, dt);
+  ballSize += ((name === 'snoboll' ? 1.05 + 0.75 * Math.min(1, game.power.t / game.power.time) : 0) - ballSize) * damp(6, dt);   // växer medan den rullar
   const b = env.name === 'djungel' ? boulder : snowball; snowball.visible = boulder.visible = false; b.visible = ballSize > 0.05;
   b.scale.setScalar(Math.max(0.01, ballSize)); b.position.set(player.x, ballSize, BALL_Z); b.rotation.x -= dt * game.speed / 1.4;
   drawRide(dt, game, player);

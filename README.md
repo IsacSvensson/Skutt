@@ -134,6 +134,8 @@ node test/webb/kamera.mjs
 | `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, poäng och hjärtan |
 | `public/js/recorder.js` | Loggen per hinder |
 | `public/js/djungel.js` | Djungelmiljön: hinder, tempel, växter och himlar |
+| `public/js/vinter.js` | Vintermiljön: granar, stugor, berg och frusna vattenfall |
+| `public/js/effekter.js` | Norrsken, fåglar, rök, moln, skärvor och pilarna på marken |
 | `public/js/world.js`, `avatar.js`, `krafter.js` | 3D-världen, figuren, stjärnor, superkrafter och färdmedel |
 | `server/` | Webbserver, API och SQLite |
 
