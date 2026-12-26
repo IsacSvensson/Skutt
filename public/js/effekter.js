@@ -70,7 +70,7 @@ function moveBits(dt, dist) {
 }
 
 /* Mjuk skugga rakt under figuren. Den krymper med höjden, så att hoppet blir lätt att läsa av. */
-const under = new Mesh(new THREE.PlaneGeometry(1.9, 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dot, color: '#0c2338', transparent: true, depthWrite: false })); under.position.y = 0.02; scene.add(under);
+const under = new Mesh(new THREE.PlaneGeometry(1.6, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dot, color: '#0c2338', transparent: true, depthWrite: false })); under.position.y = 0.02; scene.add(under);
 
 /* En krans av snö eller damm längs marken */
 export function ring(x, colors, n = 18, power = 4) { for (let i = 0; i < n; i++) burst(x, 0, 0, 1, colors, power, i / n * Math.PI * 2); }

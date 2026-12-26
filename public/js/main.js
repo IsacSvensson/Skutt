@@ -1,19 +1,20 @@
 /* Gränssnittet: menyer, kalibrering, tangentbord och spelloopen som knyter ihop allt. */
 import { CONFIG } from './config.js';
-import { $, clamp, mix, damp, store, calmMotion } from './util.js';
+import { $, clamp, mix, damp, smooth, store, calmMotion } from './util.js';
 import { sound, voice } from './sound.js';
 import { api, saveRound, sendQueue } from './api.js';
-import { figur } from './figur.js';
+import { plus } from './figur.js';
+import { portrait, LOOK } from './karaktar.js';
 import { modeFrom } from './rules.js';
 import { StandStill, PowerReader, Practice, PRACTICE_STEPS } from './reader.js';
 import { tracker, reader, on as camera_, loadTracker, openCamera, closeCamera, track, listCameras, currentCamera } from './tracker.js';
 import { env, setMiljo, V3, renderer, scene, camera, sun } from './world.js';
 import { updateEffects } from './effekter.js';
-import { dress, setAvatarPose } from './avatar.js';
+import { dress, setAvatarPose, updateAvatar } from './avatar.js';
 import { player, game, on, jump, setLane, resetRound, step, nextCue, powerReady, usePower } from './game.js';
 
 const ui = { mode: 'vem', since: 0 };
-const GUEST = { id: null, name: 'Gäst', jacket: '#d62839', hat: '#2f7fb5', limits: null };
+const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null };
 let who = GUEST, players = [];
 const powers = new PowerReader();
 const choice = name => document.querySelector(`input[name=${name}]:checked`).value;
@@ -38,9 +39,9 @@ async function showPlayers() {
   let list = [];
   try { list = players = await api('GET', 'profiles'); sendQueue(); }
   catch { showError('vemFel', 'Servern svarar inte, så poäng kan inte sparas just nu. Det går att spela som gäst.'); }
-  const buttons = list.map(p => { const b = document.createElement('button'); b.append(figur(p), p.name); b.onclick = () => choosePlayer(p); return b; });
-  const add = document.createElement('button'); add.id = 'nySpelare'; add.append(figur({ jacket: '#b9d9ef', hat: '#b9d9ef' }), 'Ny spelare');
-  add.onclick = () => { $('nyNamn').value = ''; showError('nyFel', ''); setMode('ny'); preview(); $('nyNamn').focus(); };
+  const buttons = list.map(p => { const b = document.createElement('button'); b.append(portrait(p), p.name); b.onclick = () => choosePlayer(p); return b; });
+  const add = document.createElement('button'); add.id = 'nySpelare'; add.append(plus(), 'Ny spelare');
+  add.onclick = () => openDresser(null);
   if ($('vemFel').hidden) buttons.push(add);
   $('spelare').replaceChildren(...buttons);
   show('gast', true);                    // först nu fungerar knappen
@@ -51,7 +52,7 @@ function choosePlayer(p) {
 }
 function setPlayer(p) {
   who = p; dress(p); store.set('spelare', p.id === null ? null : String(p.id));
-  $('menyNamn').textContent = p.id === null ? 'Hej!' : `Hej ${p.name}!`; $('menyFigur').replaceChildren(figur(p));
+  $('menyNamn').textContent = p.id === null ? 'Hej!' : `Hej ${p.name}!`; $('menyFigur').replaceChildren(portrait(p)); show('andra', p.id !== null);
 }
 
 /* Turas om: de valda spelarna spelar en runda var, utan att kameran stängs */
@@ -61,7 +62,7 @@ function showTurns() {
   show('turas', who.id !== null && players.length > 1);
   $('turval').replaceChildren(...players.map(p => {
     const l = document.createElement('label'), box = document.createElement('input'); box.type = 'checkbox'; box.checked = turns.has(p.id); box.disabled = p.id === who.id;
-    box.onchange = () => { box.checked ? turns.add(p.id) : turns.delete(p.id); }; l.append(box, figur(p), p.name); return l;
+    box.onchange = () => { box.checked ? turns.add(p.id) : turns.delete(p.id); }; l.append(box, portrait(p), p.name); return l;
   }));
 }
 function nextPlayer() {
@@ -73,14 +74,23 @@ function playAgain() {
   setPlayer(next); reader.setLimits(next.limits ?? {});
   calibration.open(!next.limits); calibration.start(); $('kalRubrik').textContent = `${next.name}s tur!`;
 }
-const preview = () => { const look = { jacket: choice('jacket'), hat: choice('hat') }; $('nyFigur').replaceChildren(figur(look)); dress(look); };
+/* Omklädningsrummet: en ny spelare, eller nytt utseende för den som redan finns */
+let dressing = null;
+const LOOKS = ['jacket', 'hat', 'hair', 'hairColor', 'skin'], chosenLook = () => Object.fromEntries(LOOKS.map(k => [k, choice(k)])), preview = () => dress(chosenLook());
+function openDresser(p) {
+  dressing = p; $('nyNamn').value = p?.name ?? ''; $('nyRubrik').textContent = p ? 'Ändra figur' : 'Ny spelare'; showError('nyFel', '');
+  const look = { ...LOOK, ...p }; for (const k of LOOKS) { const all = [...document.querySelectorAll(`input[name=${k}]`)]; (all.find(r => r.value === look[k]) ?? all[0]).checked = true; }
+  resetRound({ auto: true, demo: true }); setMode('ny'); preview(); if (!p) $('nyNamn').focus();
+}
+$('andra').onclick = () => openDresser(who);
 $('nyPanel').addEventListener('change', preview);
 $('nyPanel').onsubmit = async e => {
   e.preventDefault();
-  try { choosePlayer(await api('POST', 'profiles', { name: $('nyNamn').value, jacket: choice('jacket'), hat: choice('hat') })); }
+  const body = { name: $('nyNamn').value, ...chosenLook() }, old = dressing;
+  try { const p = await api(old ? 'PATCH' : 'POST', old ? 'profiles/' + old.id : 'profiles', body); players = players.map(x => (x.id === p.id ? p : x)); choosePlayer(p); }
   catch (err) { showError('nyFel', err.status ? err.message : 'Servern svarar inte. Försök igen.'); }
 };
-$('nyAvbryt').onclick = () => { dress(who); showPlayers(); };
+$('nyAvbryt').onclick = () => { dress(who); if (dressing) goMenu(); else { resetRound({ auto: true }); showPlayers(); } };
 $('gast').onclick = () => choosePlayer(GUEST);
 $('byt').onclick = () => { leaveCamera(); showPlayers(); };
 
@@ -101,7 +111,7 @@ async function fillList() {
     const li = document.createElement('li'), name = document.createElement('span'), small = document.createElement('small'), score = document.createElement('b');
     li.classList.toggle('nyss', r.id === newest);
     small.textContent = (r.level > 1 ? `Nivå ${r.level}, ` : '') + new Date(r.startedAt).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
-    name.append(r.name, small); score.textContent = r.score; li.append(String(i + 1), figur(r), name, score); return li;
+    name.append(r.name, small); score.textContent = r.score; li.append(String(i + 1), portrait(r), name, score); return li;
   }));
 }
 $('visaLista').onclick = () => openList('meny'); $('slutLista').onclick = () => openList('slut');
@@ -370,11 +380,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 const view = { pos: V3(-5.4, 1.9, -5.2), look: V3(0, 1.15, 0), sx: 0, sy: 0, ratio: Math.min(devicePixelRatio || 1, 1.75), w: 0, h: 0 }, aim = V3();
 let fovExtra = 0;
 function updateCamera(dt) {
-  const w = innerWidth, h = innerHeight, narrow = w <= 760, playing = ui.mode === 'spel' || ui.mode === 'paus' || (ui.mode === 'kalibrering' && calibration.resume), demo = ui.mode === 'kalibrering' && !!calibration.practice;
+  const w = innerWidth, h = innerHeight, narrow = w <= 760, playing = ui.mode === 'spel' || ui.mode === 'paus' || (ui.mode === 'kalibrering' && calibration.resume), demo = ui.mode === 'kalibrering' && !!calibration.practice, dresser = ui.mode === 'ny';
   if (w !== view.w || h !== view.h) { view.w = w; view.h = h; renderer.setPixelRatio(view.ratio); renderer.setSize(w, h, false); }
+  sun.position.z += ((playing || demo ? 5 : -6) - sun.position.z) * damp(3, dt);   // i menyn lyser solen på ansiktet, i spelet på ryggen
   const aspect = w / h, k = damp(3.2, dt), far = clamp(1.15 / aspect, 1, 1.7);   // i stående format backar kameran så att alla filer får plats
-  view.pos.lerp(playing ? aim.set(player.x * 0.32, 3.7 * mix(1, far, 0.6), 6.4 * far) : demo ? aim.set(0, 2.9, 6.8) : aim.set(-5.4, 1.9, -5.2), k);
-  view.look.lerp(playing ? aim.set(player.x * 0.32, 1.15, -7) : demo ? aim.set(0, 1.4, 0) : aim.set(0, 1.15, 0), k);
+  view.pos.lerp(playing ? aim.set(player.x * 0.32, 3.7 * mix(1, far, 0.6), 6.4 * far) : demo ? aim.set(0, 2.9, 6.8) : dresser ? aim.set(0, 1.35, narrow ? -6.4 : -4.3) : aim.set(-5.4, 1.9, -5.2), k);
+  view.look.lerp(playing ? aim.set(player.x * 0.32, 1.15, -7) : demo ? aim.set(0, 1.4, 0) : dresser ? aim.set(0, 0.98, 0) : aim.set(0, 1.15, 0), k);
   // Skjuter bilden åt sidan så att panelen inte täcker figuren
   view.sx += ((playing || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing || !narrow ? 0 : 0.27) - view.sy) * k;
   camera.position.copy(view.pos); camera.position.y += player.fly * 2.2 - (calmMotion.matches ? 0 : 0.14 * player.land);   // följer med upp när figuren flyger
@@ -402,16 +413,18 @@ function frame(now) {
   const lost = ui.mode === 'spel' && game.byCamera && performance.now() - tracker.seenAt > CONFIG.pose.LOST_AFTER * 1000;
   if (lost !== game.waiting) { game.waiting = lost; bigText(lost ? 'Kliv in i bild' : '', true); if (!lost && ui.mode === 'spel') countIn(); }
   if (ui.mode === 'spel' && !lost && counting > 0) countDown(dt);
-  const running = () => (ui.mode === 'spel' && !game.waiting && counting <= 0) || (game.auto && ui.mode !== 'paus');
+  const running = () => (ui.mode === 'spel' && !game.waiting && counting <= 0) || (game.auto && ui.mode !== 'paus' && ui.mode !== 'ny');
   if (ui.mode === 'spel' && running()) { frames++; playTime += dt; }
   if (running()) for (let n = Math.ceil(dt / 0.02), i = 0; i < n && running(); i++) step(dt / n);
+  // I omklädningsrummet står figuren framför kameran, vinkar och vänder sig långsamt, så att även ryggsäcken syns
+  if (ui.mode === 'ny') { const t = (now - ui.since) / 1000; updateAvatar(dt, { x: 0, y: 0, vx: 0, air: 0, duck: 0, stumble: 0, cadence: 5, auto: true, idle: true, turn: 0.35 * Math.sin(t * 0.7) + Math.PI * 2 * smooth(0, 1, clamp((t % 12 - 7) / 4, 0, 1)) }); }
   if (ui.mode !== 'paus' && !game.waiting) updateEffects(dt, game, player, running() ? game.speed * dt : 0, ui.mode === 'spel' && counting <= 0 ? nextCue() : null);
   if (ui.mode === 'spel') { updateCue(); updatePower(); if (game.mode.climb) $('nivaRad').style.transform = `scaleX(${(game.time / CONFIG.climb.levelTime % 1).toFixed(3)})`; else $('tid').firstElementChild.style.transform = `scaleX(${clamp(game.left / game.mode.seconds, 0, 1)})`; }
   updateCamera(dt); renderer.render(scene, camera); adaptQuality(dt);
 }
 /* Miljön sparas på datorn och gäller alla spelare */
 function chooseMiljo(name) {
-  setMiljo(name); $('bollNamn').textContent = env.ball; dress(who); resetRound({ auto: true });
+  setMiljo(name); $('bollNamn').textContent = env.ball; dress(who); $('menyFigur').replaceChildren(portrait(who)); showTurns(); resetRound({ auto: true });
   document.querySelector(`input[name=miljo][value=${env.name}]`).checked = true;
 }
 document.querySelectorAll('input[name=miljo]').forEach(r => { r.onchange = () => { store.set('miljo', r.value); chooseMiljo(r.value); }; });

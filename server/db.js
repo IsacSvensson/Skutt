@@ -45,14 +45,21 @@ function cleanLimits(v) {
   return JSON.stringify({ jump: num(v.jump, 0.03, 0.3, 'jump'), duck: num(v.duck, 0.05, 0.4, 'duck'), lane: num(v.lane, 0.08, 0.5, 'lane') });
 }
 
+/* Frisyr, hårfärg och hudton. Det som saknas får standardvärden eller behåller det gamla. */
+const HAIR = ['kort', 'lockar', 'flator', 'hastsvans'], LOOK = { hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c' };
+const lookOf = text => ({ ...LOOK, ...(text && JSON.parse(text)) });
+const cleanLook = (b, old) => JSON.stringify({ hair: oneOf(b.hair ?? old.hair, HAIR, 'frisyr'), hairColor: match(b.hairColor ?? old.hairColor, COLOR, 'hårfärg'), skin: match(b.skin ?? old.skin, COLOR, 'hudton') });
+
 export function openDatabase(dir) {
   if (dir !== ':memory:') mkdirSync(dir, { recursive: true });
   const db = new DatabaseSync(dir === ':memory:' ? ':memory:' : join(dir, 'snospurten.sqlite'));
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = DELETE; PRAGMA busy_timeout = 3000;');
   db.exec(SCHEMA);
+  // Kolumnen kom i version 2.6. Äldre databaser får den vid start, och spelarna behåller sina färger.
+  if (!db.prepare('PRAGMA table_info(profiles)').all().some(c => c.name === 'look')) db.exec('ALTER TABLE profiles ADD COLUMN look TEXT');
   const q = {}; // förberedda frågor återanvänds
   const sql = text => (q[text] ??= db.prepare(text));
-  const profileRow = r => ({ id: r.id, name: r.name, jacket: r.jacket, hat: r.hat, limits: r.limits ? JSON.parse(r.limits) : null });
+  const profileRow = r => ({ id: r.id, name: r.name, jacket: r.jacket, hat: r.hat, ...lookOf(r.look), limits: r.limits ? JSON.parse(r.limits) : null });
   const needProfile = id => sql('SELECT * FROM profiles WHERE id = ?').get(id) ?? (() => { throw new ApiError(404, 'Spelaren finns inte.'); })();
 
   return {
@@ -65,15 +72,15 @@ export function openDatabase(dir) {
       const name = cleanName(b.name);
       if (sql('SELECT count(*) n FROM profiles').get().n >= 24) throw new ApiError(400, 'Det finns redan 24 spelare.');
       if (this.profiles().some(p => p.name.toLowerCase() === name.toLowerCase())) throw new ApiError(409, 'Det finns redan en spelare med det namnet.');
-      const r = sql('INSERT INTO profiles (name, jacket, hat, created_at) VALUES (?, ?, ?, ?)')
-        .run(name, match(b.jacket, COLOR, 'jacka'), match(b.hat, COLOR, 'mössa'), Date.now());
+      const r = sql('INSERT INTO profiles (name, jacket, hat, look, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(name, match(b.jacket, COLOR, 'jacka'), match(b.hat, COLOR, 'mössa'), cleanLook(b, LOOK), Date.now());
       return profileRow(needProfile(Number(r.lastInsertRowid)));
     },
     changeProfile(id, b) {
       const old = needProfile(id), name = 'name' in b ? cleanName(b.name) : old.name;
       if (this.profiles().some(p => p.id !== id && p.name.toLowerCase() === name.toLowerCase())) throw new ApiError(409, 'Det finns redan en spelare med det namnet.');
-      sql('UPDATE profiles SET name = ?, jacket = ?, hat = ?, limits = ? WHERE id = ?').run(name,
-        'jacket' in b ? match(b.jacket, COLOR, 'jacka') : old.jacket, 'hat' in b ? match(b.hat, COLOR, 'mössa') : old.hat,
+      sql('UPDATE profiles SET name = ?, jacket = ?, hat = ?, look = ?, limits = ? WHERE id = ?').run(name,
+        'jacket' in b ? match(b.jacket, COLOR, 'jacka') : old.jacket, 'hat' in b ? match(b.hat, COLOR, 'mössa') : old.hat, cleanLook(b, lookOf(old.look)),
         'limits' in b ? cleanLimits(b.limits) : old.limits, id);
       return profileRow(needProfile(id));
     },
@@ -115,8 +122,8 @@ export function openDatabase(dir) {
     toplist(mode, scope, now = new Date()) {
       match(mode, MODE, 'mode'); oneOf(scope, ['alla', 'vecka'], 'scope');
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
-      return sql(`SELECT r.id, r.score, r.level, r.streak, r.started_at startedAt, p.id profileId, p.name, p.jacket, p.hat FROM rounds r JOIN profiles p ON p.id = r.profile_id
-        WHERE r.mode = ? AND r.input = 'kamera' AND r.finished = 1 AND r.score > 0 AND r.started_at >= ? ORDER BY r.score DESC, r.started_at LIMIT 10`).all(mode, scope === 'vecka' ? monday : 0);
+      return sql(`SELECT r.id, r.score, r.level, r.streak, r.started_at startedAt, p.id profileId, p.name, p.jacket, p.hat, p.look FROM rounds r JOIN profiles p ON p.id = r.profile_id
+        WHERE r.mode = ? AND r.input = 'kamera' AND r.finished = 1 AND r.score > 0 AND r.started_at >= ? ORDER BY r.score DESC, r.started_at LIMIT 10`).all(mode, scope === 'vecka' ? monday : 0).map(({ look, ...r }) => ({ ...r, ...lookOf(look) }));
     },
 
     /* ---------- Föräldrasidan ---------- */

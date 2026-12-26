@@ -134,9 +134,10 @@ node test/webb/kamera.mjs
 | `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, poäng och hjärtan |
 | `public/js/recorder.js` | Loggen per hinder |
 | `public/js/djungel.js` | Djungelmiljön: hinder, tempel, växter och himlar |
+| `public/js/karaktar.js`, `avatar.js` | Figurerna: utseende, ansiktsuttryck och porträtt, samt hur de rör sig |
 | `public/js/vinter.js` | Vintermiljön: granar, stugor, berg och frusna vattenfall |
 | `public/js/effekter.js` | Norrsken, fåglar, rök, moln, skärvor och pilarna på marken |
-| `public/js/world.js`, `avatar.js`, `krafter.js` | 3D-världen, figuren, stjärnor, superkrafter och färdmedel |
+| `public/js/world.js`, `krafter.js` | 3D-världen, stjärnor, superkrafter och färdmedel |
 | `server/` | Webbserver, API och SQLite |
 
 `@mediapipe/tasks-vision` är låst till 0.10.35, eftersom version 1.0 och senare skickar användningsdata till Google.

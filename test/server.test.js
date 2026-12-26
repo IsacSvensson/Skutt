@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDatabase } from '../server/db.js';
@@ -51,3 +52,12 @@ test('filer: säkerhetsregler finns och inget utanför public går att läsa', a
 test('att ta bort en spelare tar bort rundorna', async () => { await call('DELETE', '/api/profiles/' + a.id); assert.equal(db.raw.prepare('SELECT count(*) n FROM rounds WHERE profile_id = ?').get(a.id).n, 0); assert.equal(db.raw.prepare('SELECT count(*) n FROM obstacles o LEFT JOIN rounds r ON r.id = o.round_id WHERE r.id IS NULL').get().n, 0); });
 test('en backup per dag, sju sparas', () => { const dir = mkdtempSync(join(tmpdir(), 'spurt-')), d = openDatabase(dir); d.addProfile({ name: 'Test', ...look }); for (let i = 1; i < 12; i++) d.backup(new Date(2027, 0, i)); d.backup(new Date(2027, 0, 11)); d.close();
   const files = readdirSync(join(dir, 'backup')).sort(); assert.equal(files.length, 7); assert.equal(files.at(-1), 'snospurten-2027-01-11.sqlite'); });
+
+test('utseende: standardvärden, ändring, kontroll och gamla databaser', async () => {
+  const p = (await call('POST', '/api/profiles', { name: 'Lon', ...look })).data; assert.deepEqual([p.hair, p.hairColor, p.skin], ['kort', '#4a2c1a', '#f0b48c']);
+  const q = (await call('PATCH', '/api/profiles/' + p.id, { hair: 'flator', skin: '#70432b' })).data; assert.deepEqual([q.hair, q.hairColor, q.skin, q.jacket], ['flator', '#4a2c1a', '#70432b', look.jacket]);
+  for (const bad of [{ hair: 'x' }, { skin: 'red' }, { hairColor: 5 }]) assert.equal((await call('PATCH', '/api/profiles/' + p.id, bad)).status, 400);
+  const dir = mkdtempSync(join(tmpdir(), 'sno-')), old = new DatabaseSync(join(dir, 'snospurten.sqlite'));
+  old.exec("CREATE TABLE profiles (id INTEGER PRIMARY KEY, name TEXT NOT NULL, jacket TEXT NOT NULL, hat TEXT NOT NULL, limits TEXT, created_at INTEGER NOT NULL); INSERT INTO profiles VALUES (1, 'Gammal', '#111111', '#222222', NULL, 1)"); old.close();
+  const d = openDatabase(dir); assert.deepEqual(d.profiles()[0], { id: 1, name: 'Gammal', jacket: '#111111', hat: '#222222', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', limits: null }); d.close(); rmSync(dir, { recursive: true });
+});

@@ -212,3 +212,12 @@ body:not([data-lage=spel]) .iSpel{display:none}
 @media(max-width:760px){#signal{top:160px}}
 /* Korta texter visas längst ner, så att de aldrig skymmer figuren eller nästa signal */
 #stort.text{align-items:end;padding-bottom:9vh}
+
+/* ---------- Porträtt och omklädningsrum ---------- */
+canvas.figur{border-radius:50%;background:var(--is2)}
+#nyPanel{gap:12px;padding:22px 28px}
+#nyPanel .farger{gap:7px}#nyPanel .farger label{width:36px;height:36px}
+#nyPanel .seg span{min-height:40px;font-size:14px}
+#menyFigur .figur{width:72px;height:72px}
+.vem button{padding:10px 14px}
+@media(max-width:760px){#nyPanel{max-height:58%}}
