@@ -66,6 +66,7 @@ function placeRow(r, dt) {
     if (k.move === 'glid') o.rotation.z = early > 0 ? 0.09 * Math.sin(early * 9) : o.rotation.z * 0.9;
     o.position.set(x, y, z); o.scale.set(s, s * Math.max(0.02, up), s);
     o.userData.far(-z - 24); if (k.type === 'high' && z > 0.2 && o.visible) setFade(o, 1 - smooth(0.2, 2.6, z));
+    if (k.whirl) o.children.forEach(m => { m.rotation.y -= dt * k.whirl; });
     if (k.roll) o.children.forEach(m => { m.rotation.x += dt * (g.speed * 0.25 + 4); });
   }
 }

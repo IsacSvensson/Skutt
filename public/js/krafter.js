@@ -3,6 +3,7 @@ import { damp } from './util.js';
 import { twirl } from './avatar.js';
 import { env, THREE, Mesh, Group, scene, build, matte, box, cyl, ball, burst } from './world.js';
 import { lump, striped, swirlBall } from './former.js';
+import { meteorParts } from './tvspel.js';
 
 const shape = new THREE.Shape();
 for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? 0.46 : 1; shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
@@ -27,6 +28,7 @@ const ballParts = {
   vinter: () => [[lump([[0, 0, 0, 0.95], [0.38, 0.4, 0.25, 0.46], [-0.42, 0.08, 0.45, 0.46], [0.08, -0.48, 0.4, 0.45], [-0.4, -0.4, -0.3, 0.46], [0.25, 0.15, -0.58, 0.44], [-0.15, 0.58, -0.25, 0.42]], { detail: 9, k: 0.4 }), '#ffffff', [0, 0, 0], [0, 0, 0], [1, 1, 1], 1.15], ...bumps.map((p, i) => [ball, '#8fbfe6', p.map(v => v * 0.9), [0, 0, 0], [0.17 + (i % 3) * 0.03, 0.17, 0.17]])],
   djungel: () => [[lump([[0, 0, 0, 0.94], [0.4, 0.42, 0.25, 0.46], [-0.42, 0.15, 0.45, 0.46], [0.08, -0.48, 0.4, 0.46], [-0.4, -0.4, -0.32, 0.45], [0.3, 0.08, -0.56, 0.46], [-0.12, 0.6, -0.3, 0.4]], { k: 0.25, rough: 0.12, detail: 9 }), '#b7ad90'], ...bumps.map((p, i) => [lump([[0, 0, 0, 0.26], [0.18, 0.08, 0, 0.18]], { detail: 3 }), i % 2 ? '#6ea63f' : '#8f866c', p.map(v => v * 0.86)])],
   godis: () => [[swirlBall(1, { n: 20, twist: 0.13, pairs: 5, sides: 40 }), striped('#ff5f9a', '#fffafc'), [0, 0, 0], [0, Math.PI / 2, 0]], ...[-1, 1].map(s => [ball, '#ffd84f', [s * 0.95, 0, 0], [0, 0, 0], [0.12, 0.3, 0.3]])],
+  spel: () => meteorParts(9),
 };
 const ballGeos = {}, balls = {}; export const ballGeo = name => (ballGeos[name] ??= build(ballParts[name](), 'ingen'));
 const bigBall = name => (balls[name] ??= (() => { const m = new Mesh(ballGeo(name), matte); m.castShadow = true; scene.add(m); return m; })());

@@ -56,13 +56,30 @@ export function paintBiscuit(c, w, h, laneX) {
   dividers(c, h, X, '#ffffff', '#e5327c'); edges(c, w, h, 'rgba(255,240,247,0.98)', unit * 0.3);
 }
 
+/* TV-spel: stenblock i stora pixlar, med lysande knappar här och där */
+export function paintPixels(c, w, h, laneX) {
+  const { X, unit } = scale(w), s = w / 128, put = (k, x, y, a = 1, b = 1) => { c.fillStyle = k; c.fillRect(Math.round(x * s), Math.round(((y % 128) + 128) % 128 * s), Math.ceil(a * s), Math.ceil(b * s)); }; c.fillStyle = '#6d6a92'; c.fillRect(0, 0, w, h);
+  const tones = ['#b3b1cf', '#bdbbd8', '#a9a7c6', '#c6c4df'];
+  laneX.forEach((l, lane) => {
+    const left = Math.round(X(l - 1.08) / s), wide = Math.round(2.16 * unit / s), H = 16;
+    for (let j = 0; j < 8; j++) for (const [a, b] of j % 2 ? [[0, 0.5], [0.5, 1]] : [[0, 1]]) {
+      const x = left + Math.round(a * wide) + 0.5, W = Math.round((b - a) * wide) - 1, y = j * H + lane * 5, base = tones[Math.floor(R() * 4)];
+      for (let q = 0; q < H - 1; q++) put(base, x, y + q, W); put('#dad8ee', x, y, W); for (let q = 0; q < H - 1; q++) put('#cfcde6', x, y + q); put('#8a87ae', x, y + H - 2, W); for (let q = 1; q < H - 1; q++) put('#9391b5', x + W - 1, y + q);
+      for (let i = 0; i < W * 0.5; i++) put(i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(110,106,150,.26)', x + 1 + Math.floor(R() * (W - 3)), y + 1 + Math.floor(R() * (H - 4)), 1 + (R() < 0.3), 1);
+    }
+  });
+  for (const [x, y, k] of [[0, 1, '#f0665f'], [1, 3, '#5a9bf5'], [2, 0, '#ffd45a'], [0, 6, '#5fd07c'], [2, 5, '#b48af5']]) { const l = Math.round(X(laneX[x]) / s) + [-9, 6, 8, 7, -8][y % 5], t = y * 16 + x * 5 + 5; for (let q = 0; q < 5; q++) put(k, l - 2, t + q, 5); put('rgba(255,255,255,.6)', l - 2, t, 5); put('rgba(40,30,80,.35)', l - 2, t + 4, 5); }
+  dividers(c, h, X, '#241f4a', '#7af0ff', 12); edges(c, w, h, 'rgba(217,201,138,0.95)', unit * 0.25);
+}
+
 /* Markens yta bredvid banan. Ljus, eftersom färgerna ligger i marken och multipliceras. */
 export function paintGround(c, w, h, name) {
   c.fillStyle = '#f4f4f4'; c.fillRect(0, 0, w, h);
   const wrap = (x, y, r, fn) => { for (const a of [-w, 0, w]) for (const b of [-h, 0, h]) if (x + a + r > 0 && x + a - r < w && y + b + r > 0 && y + b - r < h) fn(x + a, y + b); };
   const soft = (x, y, r, col) => wrap(x, y, r, (X, Y) => { const g = c.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(X - r, Y - r, r * 2, r * 2); });
-  for (let i = 0; i < 44; i++) soft(R() * w, R() * h, 26 + R() * 60, i % 2 ? 'rgba(255,255,255,0.8)' : name === 'vinter' ? 'rgba(196,216,238,0.45)' : name === 'godis' ? 'rgba(255,205,226,0.45)' : 'rgba(196,220,170,0.6)');
+  for (let i = 0; i < 44; i++) soft(R() * w, R() * h, 26 + R() * 60, i % 2 ? 'rgba(255,255,255,0.8)' : name === 'vinter' ? 'rgba(196,216,238,0.45)' : name === 'godis' ? 'rgba(255,205,226,0.45)' : name === 'spel' ? 'rgba(206,226,190,0.4)' : 'rgba(196,220,170,0.6)');
   if (name === 'djungel') for (let i = 0; i < 620; i++) { const x = R() * w, y = R() * h, a = (R() - 0.5) * 0.9, l = 5 + R() * 8; wrap(x, y, l, (X, Y) => { c.strokeStyle = i % 2 ? 'rgba(255,255,225,.6)' : 'rgba(130,170,100,.55)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y + l * 0.5); c.lineTo(X + a * l, Y - l * 0.5); c.stroke(); }); }
   else if (name === 'godis') for (let i = 0; i < 70; i++) { const x = R() * w, y = R() * h, a = R() * 3; wrap(x, y, 9, (X, Y) => { c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = ['#ff7fae', '#7fdcf2', '#ffe06e', '#b19bff', '#92e8b4'][i % 5]; c.beginPath(); c.roundRect(-7, -2.4, 14, 5, 2.5); c.fill(); c.restore(); }); }
+  else if (name === 'spel') { const s = 16; for (let i = 0; i < 520; i++) { c.fillStyle = ['rgba(255,255,230,.55)', 'rgba(150,196,120,.42)', 'rgba(255,255,255,.4)', 'rgba(120,170,100,.32)'][i % 4]; c.fillRect(Math.floor(R() * w / s) * s, Math.floor(R() * h / s) * s, s, s); } }
   else for (let i = 0; i < 300; i++) { c.fillStyle = i % 3 ? 'rgba(255,255,255,.95)' : 'rgba(175,203,232,.55)'; c.beginPath(); c.arc(R() * w, R() * h, 0.8 + R() * 1.4, 0, 7); c.fill(); }
 }

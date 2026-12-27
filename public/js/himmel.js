@@ -17,12 +17,13 @@ export function paintSky(c, w, h, t) {
   else { soft(sx, h * 0.36, 130, '215,232,255', 0.35); c.fillStyle = '#f3f7e6'; c.beginPath(); c.arc(sx, h * 0.36, 24, 0, 7); c.fill(); for (const [x, y, r] of [[-8, -6, 5], [7, 5, 7], [-4, 10, 3]]) { c.fillStyle = 'rgba(170,185,190,.45)'; c.beginPath(); c.arc(sx + x, h * 0.36 + y, r, 0, 7); c.fill(); } }
   // Bulliga moln: mörkare undersida, ljus ovansida
   const light = t.cotton ?? (day ? blend(t.sky[3], '#ffffff', 0.65) : blend(t.sky[2], '#ffffff', 0.12)), under = blend(t.sky[2], t.sky[3], 0.45), num = s => (s[0] === '#' ? rgb(s) : s.match(/\d+/g)).join();
-  for (let i = 0; i < 9; i++) {
+  if (t.game) blockClouds({ c, w, h, wrap, light: day ? (t.storm ? '#dfe8ea' : t.lava ? '#ffd9b0' : '#ffffff') : '#5a3f9c', under: day ? (t.storm ? '#8fa3ab' : t.lava ? '#e0805a' : '#c9e8f7') : '#38246e' });
+  else for (let i = 0; i < 9; i++) {
     const x = (i + R() * 0.7) / 9 * w, y = h * (0.2 + R() * 0.3), s = 14 + R() * 22, puffs = Array.from({ length: 9 }, (_, j) => [x + (j - 4) * s * 0.62, y - Math.sin((j + 0.5) / 9 * P) * s * (0.5 + R() * 0.5), s * (0.55 + Math.sin((j + 0.5) / 9 * P) * 0.5)]);
     for (const [px, py, r] of puffs) soft(px, py + r * 0.3, r * 1.12, num(under), 0.75, 0.6);
     for (const [px, py, r] of puffs) soft(px, py, r, num(light), 0.85, 0.55);
   }
-  (t.jungle ? paintJungle : t.candy ? paintCandy : paintMountains)({ c, w, h, t, wrap, haze, soft });
+  (t.jungle ? paintJungle : t.candy ? paintCandy : t.game ? paintGame : paintMountains)({ c, w, h, t, wrap, haze, soft });
 }
 
 /* Fjäll med en solsida och en skuggsida, och skog nedanför */
@@ -95,5 +96,32 @@ function paintCandy({ c, w, h, t, wrap, haze }) {
     for (let i = 0; i < 26; i++) { const x = (i + R() * 0.7) / 26 * w, H = 16 + R() * 22, r = 6 + R() * 6; wrap(x, r, X2 => { c.strokeStyle = tone('#ffffff', far); c.lineWidth = 2.5; c.beginPath(); c.moveTo(X2, y(x) + 4); c.lineTo(X2, y(x) - H); c.stroke(); c.fillStyle = tone(['#5fd0e8', '#ff6f9f', '#ffd25f', '#9b7bf0', '#6fdc9f'][i % 5], far); c.beginPath(); c.arc(X2, y(x) - H, r, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 1.6; c.beginPath(); c.arc(X2, y(x) - H, r * 0.5, 0, 4.6); c.stroke(); }); }
     c.fillStyle = tone(col, far); c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 6) c.lineTo(x, y(x)); c.lineTo(w, h); c.fill();
   }
+  haze(h * 0.9, h);
+}
+
+/* Moln av fyrkanter */
+function blockClouds({ c, w, h, wrap, light, under }) {
+  const s = 12; for (let i = 0; i < 10; i++) {
+    const x = Math.round((i + R() * 0.6) / 10 * w / s) * s, y = Math.round(h * (0.14 + R() * 0.32) / s) * s, n = 5 + Math.floor(R() * 5), tops = Array.from({ length: n }, (_, j) => 1 + Math.round(Math.sin((j + 0.5) / n * P) * (1.4 + R() * 1.6)));
+    wrap(x, n * s, X => { c.fillStyle = light; tops.forEach((q, j) => c.fillRect(X + (j - n / 2) * s, y - q * s, s + 0.5, q * s + 0.5)); c.fillStyle = under; c.fillRect(X - n / 2 * s, y, n * s, s * 0.8); });
+  }
+}
+/* En rykande vulkan, blockberg, en stad av tv-apparater och långhalsar i silhuett */
+function paintGame({ c, w, h, t, wrap, haze, soft }) {
+  const night = t.stars > 0.9, hex = s => (s[0] === '#' ? s : '#' + s.match(/\d+/g).map(v => (+v).toString(16).padStart(2, '0')).join('')), tone = (col, far) => blend(night ? hex(blend(col, '#2a1f66', 0.5)) : t.lava ? hex(blend(col, '#8a3a4a', 0.3)) : col, t.sky[3], far), s = 8;
+  if (t.neon) { const X = w * 0.6, Y = h * 0.72, r = 92; for (let y = -r; y < r * 0.7; y += 4) { if (y > 0 && (y / 4) % 5 < 1 + y / 26) continue; const q = Math.sqrt(r * r - y * y); c.fillStyle = blend('#ffd84f', '#ff3f9a', (y + r) / (r * 1.8)); c.fillRect(X - q, Y + y, q * 2, 4); } soft(X, Y, 210, '255,110,190', 0.35); }
+  // Vulkanen
+  const vx = w * 0.27, base = h, H = h * 0.46; for (let i = 0; i < 14; i++) soft(vx + 18 + i * 11 + (R() - 0.5) * 16, base - H - 12 - i * 9, 20 + i * 4.4, t.storm ? '84,98,108' : t.lava ? '96,54,70' : night ? '92,72,140' : '196,200,212', 0.6, 0.35);
+  soft(vx, base - H, 88, '255,140,60', 0.65); for (let y = 0; y < H; y += s) { const k = 1 - y / H, q = Math.round((24 + 210 * k ** 1.7) / s) * s; c.fillStyle = tone('#7a5a66', 0.25 + k * 0.2); c.fillRect(vx - q, base - y - s, q * 2, s + 0.5); c.fillStyle = tone('#5a404e', 0.25 + k * 0.2); c.fillRect(vx + q * 0.35, base - y - s, q * 0.65, s + 0.5); }
+  for (const [d, long, k] of [[-10, 0.75, 0.25], [4, 1, -0.06], [14, 0.5, 0.42]]) for (let y = 0; y < H * long; y += s) { c.fillStyle = y % 24 ? '#ff7a2a' : '#ffd24a'; c.fillRect(Math.round((vx + d + k * y + Math.sin(y / 17) * 5) / s) * s, base - H + y, s * (y > H * 0.4 ? 1.6 : 1), s + 0.5); } haze(h * 0.62, h, 0.7);
+  if (t.storm) for (const X of [w * 0.08, w * 0.72]) { c.fillStyle = '#5a6f7c'; for (let y = 0; y < h * 0.66; y += 5) { const k = y / (h * 0.66), q = 6 + 62 * (1 - k) ** 1.9, x = X + Math.sin(y / 26) * 9 * k; c.globalAlpha = 0.72; c.fillRect(x - q, h * 0.32 + y, q * 2, (y / 5) % 3 ? 5 : 3); } c.globalAlpha = 1; }
+  // Blockberg i två lager
+  for (const [n, top, far, a, b] of [[11, 0.3, 0.55, t.ridge[0], t.ridge[1]], [9, 0.2, 0.26, t.ridge[0], t.ridge[1]]]) { for (let i = 0; i < n; i++) { const X = Math.round((i + R() * 0.6) / n * w / s) * s, T = h * top * (0.6 + R() * 0.5), W = 70 + R() * 60; wrap(X, W * 1.3, x => { for (let y = 0; y < T; y += s * 2) { const q = Math.round(W * (1 - (y / T) ** 1.4) / s) * s + s; c.fillStyle = blend(a, t.sky[3], far); c.fillRect(x - q, h - y - s * 2, q * 2, s * 2 + 0.5); c.fillStyle = blend(b, t.sky[3], far); c.fillRect(x + q * 0.3, h - y - s * 2, q * 0.7, s * 2 + 0.5); } }); } haze(h * (1 - top * 0.8), h, 0.7); }
+  // Tv-stapeln vid horisonten, med tända rutor
+  const set = (x, y, W, H, body, glass) => { c.fillStyle = tone(body, 0.12); c.beginPath(); c.roundRect(x - W / 2, y - H, W, H, 5); c.fill(); c.fillStyle = tone('#2a2d42', 0.15); c.fillRect(x - W * 0.42, y - H * 0.88, W * 0.66, H * 0.72); c.fillStyle = glass; c.fillRect(x - W * 0.37, y - H * 0.8, W * 0.56, H * 0.56); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x - W * 0.33, y - H * 0.74, W * 0.14, H * 0.1); c.fillStyle = tone('#ffd24a', 0.1); c.fillRect(x + W * 0.32, y - H * 0.8, W * 0.09, W * 0.09); c.fillRect(x + W * 0.32, y - H * 0.55, W * 0.09, W * 0.09); };
+  const X = w * 0.57, B = h * 0.97; for (const q of [[-66, 0, 74, 56, '#f0413c', '#7ae0ff'], [12, 0, 72, 60, '#2f7df0', '#ffe27a'], [86, 0, 66, 50, '#35b558', '#ff9ac8'], [-28, 58, 68, 52, '#ffcb2e', '#b8ff9a'], [50, 60, 72, 54, '#8a5cf0', '#ffb45a'], [10, 113, 62, 48, '#ff8a2e', '#7ae0ff']]) set(X + q[0], B - q[1], ...q.slice(2)); c.strokeStyle = tone('#c9d2e0', 0.1); c.lineWidth = 3; for (const a of [-1, 1]) { c.beginPath(); c.moveTo(X + 10, B - 161); c.lineTo(X + 10 + a * 20, B - 190); c.stroke(); } haze(h * 0.84, h, 0.6);
+  // Långhalsar
+  for (const [x, k, d, far] of [[0.4, 1, 1, 0.3], [0.435, 0.72, 1, 0.34], [0.83, 0.95, -1, 0.3], [0.96, 0.7, -1, 0.36]]) { const Q = x * w, y = h * 0.965; c.strokeStyle = c.fillStyle = tone('#2f7f86', far); c.lineCap = c.lineJoin = 'round'; const L = (list, lw) => { c.lineWidth = lw * k; c.beginPath(); list.forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](Q + a * d * k, y - b * k)); c.stroke(); }; c.beginPath(); c.ellipse(Q, y - 40 * k, 30 * k, 17 * k, 0, 0, 7); c.fill(); L([[-17, 30], [-17, 0]], 10); L([[16, 30], [16, 0]], 10); L([[22, 46], [36, 72], [42, 104]], 10); L([[42, 106], [54, 104]], 10); L([[-26, 42], [-48, 26], [-66, 22]], 6); }
+  for (const [at, amp, far, col] of [[0.94, 14, 0.38, '#7fce66'], [0.985, 10, 0.12, '#5cb548']]) { c.fillStyle = tone(col, far); for (let x = 0; x < w; x += s) { const y = Math.round((h * at - amp * Math.sin(x / w * P * 8 + at * 40) - amp * 0.5 * Math.sin(x / w * P * 18)) / s) * s; c.fillRect(x, y, s + 0.5, h - y); if (R() < 0.13) { c.fillStyle = tone('#8f6440', far); c.fillRect(x, y - s, s, s); c.fillStyle = tone(['#3f8f3a', '#f08ab4', '#e8962e'][Math.floor(R() * 3)], far); c.fillRect(x - s, y - s * 3, s * 3, s * 2); c.fillRect(x, y - s * 4, s, s); c.fillStyle = tone(col, far); } } }
   haze(h * 0.9, h);
 }

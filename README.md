@@ -4,7 +4,7 @@ Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled 
 
 - **Fjälltoppen:** tre hjärtan och en ny, svårare nivå var 30:e sekund. Tio klarade hinder i rad ger ett hjärta tillbaka.
 - **Bossar:** var femte nivå i Fjälltoppen kommer en boss, om det är valt i menyn.
-- **Tre miljöer:** vinter, djungel med tempelruiner och lianer, eller en godisvärld med pepparkakshus och chokladfall. Väljs i menyn. Reglerna och topplistorna är gemensamma.
+- **Fyra miljöer:** vinter, djungel med tempelruiner och lianer, en godisvärld med pepparkakshus och chokladfall, eller en TV-spelsvärld med klossar, dinosaurier, vulkaner och jättelika tv-apparater. Väljs i menyn. Reglerna och topplistorna är gemensamma.
 - **Stjärnor och superkrafter:** stjärnorna laddar superkraften, som startas med en rörelse.
 - **Tidsrunda:** jämnt tempo i 60, 90 eller 180 sekunder. Ingen kan förlora.
 - Varje barn har en egen spelare med färger, topplisteplaceringar och gränser som passar just dess hopp.
@@ -90,14 +90,14 @@ docker compose up -d
 | Superkraft | Rörelse | Vad händer |
 |---|---|---|
 | Flyg | Armarna rakt ut i en knapp halv sekund | Figuren flyger över hindren i minst 5 sekunder |
-| Jättesnöboll | Spring på stället, eller trumma med händerna i midjehöjd, i ett par sekunder | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling och i godisvärlden en karamell. Små lyft räcker, även om bara ena benet syns. |
+| Jättesnöboll | Spring på stället, eller trumma med händerna i midjehöjd, i ett par sekunder | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling, i godisvärlden en karamell och i TV-spelsvärlden en meteor. Små lyft räcker, även om bara ena benet syns. |
 | Färdmedel | Händerna på huvudet i cirka en halv sekund, som en hjälm | Skateboard, hoverboard, kickbike, cykel eller inlines. Farten ökar hela tiden tills man kör in i ett hinder. Då försvinner färdmedlet i stället för ett hjärta, och farten går tillbaka till den vanliga. |
 
 När superkraften är redo är banan fri i några sekunder, så att barnet hinner göra rörelsen. Det upprepas var tolfte sekund tills kraften används.
 
 **Hinder.** Låga hinder hoppar man över, höga duckar man under och blockader kliver man förbi. Några hinder glider mellan filerna eller skjuter upp ur marken, men de är alltid på plats när signalen visas. Från nivå 2 kommer tunnlar där man ska hålla sig nere i knappt en sekund. Från nivå 5 kommer dubbelhinder: kliv till den fria filen och hoppa eller ducka där.
 
-**Bossar.** Frostjätten, Gorillakungen eller Geléjätten kommer på nivå 5, 10, 15 och så vidare. Bossen kastar några hinder i taget och blir sedan trött i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast mot bossen. Nivåns klocka står still under kampen. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Boss var femte nivå* i menyn för att spela utan.
+**Bossar.** Frostjätten, Gorillakungen, Geléjätten eller Vulkanosaurien kommer på nivå 5, 10, 15 och så vidare. Bossen kastar några hinder i taget och blir sedan trött i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast mot bossen. Nivåns klocka står still under kampen. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Boss var femte nivå* i menyn för att spela utan.
 
 **Turas om.** Välj flera spelare i menyn. Efter varje runda håller nästa barn upp händerna, och kameran ställs in på nytt av sig själv.
 
@@ -130,8 +130,9 @@ node test/webb/kraft.mjs
 node test/webb/fard.mjs
 node test/webb/djungel.mjs
 node test/webb/godis.mjs
+node test/webb/spel.mjs
 node test/webb/kamera.mjs
-node test/webb/boss.mjs               # MILJO=djungel eller MILJO=godis byter miljö
+node test/webb/boss.mjs               # MILJO=djungel, godis eller spel byter miljö
 node test/webb/hinder.mjs
 ```
 
@@ -142,7 +143,7 @@ node test/webb/hinder.mjs
 | `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, bosskampens gång, poäng och hjärtan |
 | `public/js/boss.js`, `bossar.js` | Hur bossarna rör sig och ser ut |
 | `public/js/recorder.js` | Loggen per hinder |
-| `public/js/vinter.js`, `djungel.js`, `godis.js` | De tre miljöerna: hinder, landmärken, djur och växter |
+| `public/js/vinter.js`, `djungel.js`, `godis.js`, `tvspel.js` | De fyra miljöerna: hinder, landmärken, djur och växter |
 | `public/js/former.js` | Mjuka grundformer som miljöerna och figurerna byggs av |
 | `public/js/mark.js`, `bana.js`, `himmel.js` | Terrängen, banans yta och himlarna |
 | `public/js/karaktar.js`, `avatar.js` | Figurerna: utseende, ansiktsuttryck och porträtt, samt hur de rör sig |

@@ -7,7 +7,8 @@ import { paintSky } from './himmel.js';
 import { makeWinter } from './vinter.js';
 import { JUNGLE_THEMES, paintSign, makeJungle } from './djungel.js';
 import { CANDY_THEMES, paintCandySign, makeCandy } from './godis.js';
-import { paintPiste, paintStones, paintBiscuit, paintGround } from './bana.js';
+import { GAME_THEMES, paintGameSign, makeGame } from './tvspel.js';
+import { paintPiste, paintStones, paintBiscuit, paintPixels, paintGround } from './bana.js';
 
 /* Världen buktar: marken rullar över ett krön och vägen svänger mjukt. Det görs på grafikkortet för allt som ritas,
    så reglerna räknar fortfarande med en rak bana. bend.x = sidled, bend.y = nedåt. */
@@ -29,7 +30,7 @@ const THEMES = {
   dag: { sky: ['#2b78bd', '#6fb0de', '#b5d9ee', '#dcedf7', '#e4f1fa'], ridge: ['#ffffff', '#b7cfe2'], stars: 0, hemi: ['#e4f2ff', '#dfe6ee', 2.0], sun: ['#fff1d6', 2.7] },
   skymning: { sky: ['#1d4f80', '#4b88b8', '#a9cbdc', '#f6cdb0', '#fbd3b6'], ridge: ['#e9f1f7', '#b9cfdf'], stars: 0.6, hemi: ['#cfe6ff', '#e9c6b4', 1.9], sun: ['#ffd7ab', 2.6] },
   natt: { sky: ['#0a1c38', '#14325c', '#27507f', '#46719c', '#5b86ad'], ridge: ['#8fb0d0', '#41658c'], stars: 1, hemi: ['#a9c9f5', '#8aa4c4', 1.55], sun: ['#cfe0ff', 1.5] },
-  ...JUNGLE_THEMES, ...CANDY_THEMES,
+  ...JUNGLE_THEMES, ...CANDY_THEMES, ...GAME_THEMES,
   norrsken: { sky: ['#06142a', '#0a2340', '#123650', '#2b5a74', '#4f8097'], ridge: ['#9cc3d6', '#3d6a84'], stars: 1, aurora: true, hemi: ['#a9cdf0', '#86aac0', 1.55], sun: ['#c4f5e6', 1.4] },
 };
 const scene = new THREE.Scene(), start = THEMES.skymning;
@@ -190,6 +191,7 @@ const ENV = {
   vinter: { make: makeWinter, path: paintPiste, sign: paintSnowSign, under: '#dbe8f4', air: { color: '#ffffff', size: 0.13, n: 420 } },
   djungel: { make: makeJungle, path: paintStones, sign: paintSign, under: '#5d9a45', air: { color: '#fff09a', size: 0.1, n: 150, float: true } },
   godis: { make: makeCandy, path: paintBiscuit, sign: paintCandySign, under: '#f7b6d2', air: { color: '#ffffff', size: 0.12, n: 190, float: true } },
+  spel: { make: makeGame, path: paintPixels, sign: paintGameSign, under: '#5cb548', air: { color: '#9ff0ff', size: 0.1, n: 130, float: true } },
 };
 const glowDot = canvasTexture(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(255,255,255,${(1 - i / 8) ** 2.4})`); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
 /* Sektionerna längre bort ritas med grövre former: [avstånd i meter, ruta i meter]. Skillnaden syns inte där, men antalet trianglar blir en bråkdel. */

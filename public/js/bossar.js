@@ -1,4 +1,4 @@
-/* De tre bossarnas former. Alla är byggda av samma delar, så att de rör sig på samma sätt i boss.js:
+/* Bossarnas former. Alla är byggda av samma delar, så att de rör sig på samma sätt i boss.js:
    kropp och huvud, två armar och två ben. Armen och benet hänger rakt ned från sitt fäste. Bossen tittar mot spelaren (+z). */
 import * as THREE from '/vendor/three/three.module.js';
 import { lump, limb, rbox, turned, spin, fade, swirl, striped, swirlBall, curve, blade } from './former.js';
@@ -56,4 +56,23 @@ function jelly() {
     leg: [[lump([[0, 0, 0, 0.75], [0, -0.75, 0, 0.62], [0, -1.35, 0.2, 0.6]], { k: 0.4, detail: 6 }), fade('#93186a', '#e64a9e', -1.7, 0.2), O, O, I, 1.05], cream(0, -1.35, 0.85, 0.7)],
   };
 }
-export const BOSSES = { vinter: yeti, djungel: gorilla, godis: jelly };
+
+/* Vulkanosaurien: en dinosaurie med en vulkan på ryggen, lavasprickor och en spelkontroll i halsband */
+function volcanosaur() {
+  const SKIN = fade('#2a7f4c', '#7fd45c', 0.8, 5), BELLY = '#ffe9a8', LAVA = '#ff6a1c', HOT = '#ffd24a', DARK = '#2a2d42', cone = (x, y, z, r, h, k, turn = O) => [turned([[1, 0], [0.55, 0.55], [0.001, 1]], { sides: 6 }), k, [x, y, z], turn, [r, h, r]];
+  const crack = (pts, k = LAVA) => [limb(pts, pts.map((_, i) => 0.085 * (1 - 0.5 * i / pts.length)), 6), k, O, O, I, 1.7];
+  return {
+    body: [[lump([[0, 2.4, 0, 1.55], [0, 3.6, 0, 1.3], [0, 1.85, 0, 1.4], [1.05, 3.9, 0, 0.7], [-1.05, 3.9, 0, 0.7], [0, 4.4, 0.1, 0.85], [0, 1.7, -1.1, 1]], { k: 0.5, detail: 9 }), SKIN], [ball, BELLY, [0, 2.55, 0.92], O, [1.08, 1.4, 0.86]], ...[1.75, 2.2, 2.65, 3.1].map(y => { const q = 0.98 * Math.sqrt(1 - ((y - 2.55) / 1.45) ** 2); return [limb([-1, -0.5, 0, 0.5, 1].map(a => [a * q * 0.85, y + a * a * 0.08, 0.92 + 0.87 * Math.sqrt(Math.max(0, 1 - ((y - 2.55) / 1.4) ** 2 - (a * q * 0.85 / 1.08) ** 2))]), 0.035, 5), '#d9b06a']; }),
+      [limb(curve([[0, 1.7, -1.4], [0.5, 1, -2.6], [1.5, 0.9, -3.3], [2.6, 1.6, -3.4]], 9), [1, 0.9, 0.78, 0.66, 0.54, 0.43, 0.33, 0.23, 0.13, 0.04], 12), SKIN], ...[[0.35, 2, -2.3], [0.95, 1.65, -2.95], [1.7, 1.45, -3.25]].map(([x, y, z], i) => cone(x, y, z, 0.24 - i * 0.03, 0.6 - i * 0.1, LAVA)),
+      // Vulkanen sitter på ryggen och syns över axlarna
+      [turned([[1.75, 2.6, 0.06], [1.45, 3.6, 0.06], [1.02, 5, 0.05], [0.78, 5.9, 0.04], [0.62, 5.95], [0.5, 5.6]], { sides: 28, lobes: 7, twist: 0.3 }), fade('#54424e', '#a4706a', 2.6, 6), [0.95, 0, -1.15], [-0.1, 0, -0.14]], [ball, LAVA, [1.78, 5.62, -1.75], O, [0.55, 0.14, 0.55], 1.9], ...[[1.8, 6.15, -1.7, 0.22], [2.1, 6.6, -1.6, 0.16], [1.5, 6.75, -1.7, 0.18], [1.85, 7.2, -1.7, 0.13]].map(([x, y, z, r], i) => [ball, i % 2 ? HOT : LAVA, [x, y, z], O, [r, r * 1.25, r], 1.8]),
+      crack([[1.95, 5.7, -1.1], [2, 5.1, -0.72], [1.85, 4.6, -0.42]]), crack([[-1.2, 3.2, 0.75], [-1.38, 2.75, 0.72], [-1.22, 2.3, 0.95], [-1.3, 1.9, 0.85]]), crack([[1.25, 3, 0.8], [1.42, 2.5, 0.65], [1.28, 2.1, 0.88]], HOT),
+      [limb(curve([[-1, 4.45, 0.35], [-0.6, 3.95, 1.05], [0, 3.72, 1.42], [0.6, 3.95, 1.05], [1, 4.45, 0.35]], 12), 0.06, 6), DARK], [rbox(1, 0.5, 0.2, 0.1), WHITE, [0, 3.55, 1.52]], ...[-1, 1].map(a => [ball, WHITE, [a * 0.48, 3.42, 1.52], [0, 0, a * 0.4], [0.18, 0.32, 0.12]]), [rbox(0.26, 0.08, 0.06, 0.02), DARK, [-0.28, 3.6, 1.63]], [rbox(0.08, 0.26, 0.06, 0.02), DARK, [-0.28, 3.6, 1.63]], ...[['#35b558', 0, -0.09], ['#f0413c', 0.09, 0], ['#2f7df0', 0, 0.09], ['#ffcb2e', -0.09, 0]].map(([k, x, y]) => [dot, k, [0.28 + x, 3.6 + y, 1.63], O, [0.05, 0.05, 0.04], 1.3])],
+    head: [[lump([[0, 0.95, -0.05, 0.98], [0, 0.72, 0.75, 0.62], [0, 0.68, 1.22, 0.5], [-0.45, 1.45, 0.42, 0.38], [0.45, 1.45, 0.42, 0.38]], { k: 0.4, detail: 9 }), fade('#3a9a50', '#8fe068', 0.2, 1.9)], [lump([[0, 0.12, 0.55, 0.6], [0, 0.08, 1.1, 0.46]], { k: 0.4, detail: 6 }), '#5cb850'], [ball, '#6a1730', [0, 0.36, 0.95], O, [0.6, 0.18, 0.72]], [ball, '#ff7f92', [0, 0.3, 1.25], O, [0.3, 0.09, 0.45]],
+      ...[-0.42, -0.21, 0, 0.21, 0.42].flatMap(x => [cone(x, 0.5, 1.6 - x * x * 1.5, 0.085, 0.24, WHITE, [P, 0, 0]), cone(x * 0.85, 0.24, 1.5 - x * x * 1.5, 0.075, 0.2, WHITE)]), ...[-1, 1].map(a => [ball, '#1c4a30', [a * 0.19, 0.96, 1.6], O, [0.08, 0.07, 0.05]]), ...[[1.95, 0.25], [1.95, -0.3], [1.55, -0.8]].map(([y, z], i) => cone(0, y - 0.15, z, 0.24, 0.62, i % 2 ? HOT : LAVA, [-0.2 - i * 0.4, 0, 0])), ...[-1, 1].map(a => cone(a * 0.72, 1.7, 0, 0.17, 0.6, '#f5ecd4', [0, 0, a * -0.6]))],
+    eyes: [...eyes(1.5, 0.78, 0.43, 0.31, '#e0621c'), ...brows(1.86, 0.88, 0.46, 0.3, '#1f5a38')], dizzy: dizzy(1.5, 0.78, 0.43, 0.33),
+    arm: [[lump([[0, 0, 0, 0.58], [0.12, -0.8, 0.05, 0.46], [0.12, -1.55, 0.2, 0.46], [0.1, -2, 0.32, 0.5]], { k: 0.4, detail: 7 }), fade('#2a7f4c', '#7fd45c', -2.6, 0.3)], ...[-0.28, 0.02, 0.32].map(x => cone(0.08 + x, -2.35, 0.55, 0.12, 0.42, WHITE, [P - 0.5, 0, 0])), crack([[0.5, -0.4, 0.2], [0.55, -0.9, 0.22], [0.48, -1.35, 0.4]])],
+    leg: [[lump([[0, 0, 0, 0.82], [0, -0.75, 0, 0.62], [0, -1.35, 0.3, 0.55]], { k: 0.4, detail: 6 }), fade('#256f44', '#4fae52', -1.7, 0.3)], ...[-0.34, 0, 0.34].map(x => [ball, WHITE, [x, -1.58, 0.85], O, [0.14, 0.14, 0.22]])],
+  };
+}
+export const BOSSES = { vinter: yeti, djungel: gorilla, godis: jelly, spel: volcanosaur };

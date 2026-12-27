@@ -20,7 +20,7 @@ const wing = new THREE.BufferGeometry();
 wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.35, -1, 0, 0.15, 0, 0, 0.25, 0, 0, -0.35, 0, 0, 0.25, 1, 0, 0.15, -0.1, 0, 0.2, 0.1, 0, 0.2, 0, 0, -0.65], 3));
 wing.setAttribute('normal', new THREE.Float32BufferAttribute(Array(9).fill([0, 1, 0]).flat(), 3)); wing.setAttribute('color', new THREE.Float32BufferAttribute(Array(27).fill(1), 3));
 const birds = new THREE.InstancedMesh(wing, makeMatte({ flap: true, side: THREE.DoubleSide }), 8), at = new THREE.Object3D(); birds.frustumCulled = false; scene.add(birds);
-const BIRDS = { vinter: ['#33475a'], djungel: ['#e2483d', '#2f9fd0', '#f2b632'], godis: ['#ff7fb0', '#6fcdf2', '#ffd84f', '#b497ff'] };
+const BIRDS = { vinter: ['#33475a'], djungel: ['#e2483d', '#2f9fd0', '#f2b632'], godis: ['#ff7fb0', '#6fcdf2', '#ffd84f', '#b497ff'], spel: ['#c9476a', '#6a5cd0', '#1f9f93', '#ff8a2e'] };
 let birdsFor = '';
 function moveBirds(t) {
   if (birdsFor !== env.name) { birdsFor = env.name; for (let i = 0; i < 8; i++) birds.setColorAt(i, new Color(BIRDS[env.name][i % BIRDS[env.name].length])); birds.instanceColor.needsUpdate = true; }
@@ -36,10 +36,10 @@ const PUFFS = 8, smoke = makePoints(5 * PUFFS, 1.5); smoke.material.opacity = 0.
 const clouds = makePoints(16, 5.5); clouds.material.opacity = 0.5; clouds.visible = false;
 const sky = Array.from({ length: 16 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (3 + Math.random() * 9), y: 2.5 + Math.random() * 5, z: -i * 6 }));
 function moveSmoke(t) {
-  const p = smoke.geometry.attributes.position;
+  const p = smoke.geometry.attributes.position, ash = env.name === 'spel'; smoke.material.size = ash ? 5 : 1.5; smoke.material.color.set(ash ? '#8d8494' : '#ffffff');   // vulkanens rök är större och mörkare
   chunks.forEach((c, i) => { const s = c.userData[env.name]?.userData.smoke; for (let j = 0; j < PUFFS; j++) {
     const k = (t * 0.16 + j / PUFFS + i * 0.3) % 1, mist = env.name === 'djungel';
-    if (s) p.setXYZ(i * PUFFS + j, s.x + (mist ? Math.sin(j * 2.4) * 2.2 * k : k * 1.4 + Math.sin(k * 6 + j) * 0.2), s.y + k * (mist ? 1.6 : 4.2), c.position.z + s.z + (mist ? Math.cos(j * 2.4) * 2 * k : 0)); else p.setY(i * PUFFS + j, -99);
+    if (s) p.setXYZ(i * PUFFS + j, s.x + (mist ? Math.sin(j * 2.4) * 2.2 * k : k * (ash ? 5 : 1.4) + Math.sin(k * 6 + j) * (ash ? 0.9 : 0.2)), s.y + k * (mist ? 1.6 : ash ? 9 : 4.2), c.position.z + s.z + (mist ? Math.cos(j * 2.4) * 2 * k : 0)); else p.setY(i * PUFFS + j, -99);
   } });
   p.needsUpdate = true;
 }
