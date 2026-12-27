@@ -47,6 +47,7 @@ function fakePlayer() {
     const pr = S.calibration.practice;
     if (pr) { if (step !== pr.i) { step = pr.i; setTimeout(() => { const s = pr.step; if (/hoppa/.test(s)) P.do('jump'); else if (s === 'ducka') P.do('duck'); else P.goal = { vanster: -0.35, hoger: 0.35, mitten: 0 }[s]; }, 700); } return; }
     step = null; if (S.ui.mode !== 'spel') return;
+    if (S.game.bonus?.items.length && !P.lazy) { const c = S.nextCue(); P.pose = null; P.hand = c?.cue === 'upp' && c.left < 0.6 ? 1 : 0; if (c && !c.id.acted && c.left < 0.65 && c.cue !== 'upp' && c.cue !== 'bra') { if (c.cue !== 'hoppa') { c.id.acted = true; P.goal = (c.lane - 1) * 0.38; } else if (c.left < 0.2) { c.id.acted = true; P.do('jump'); } } return; }
     const star = S.game.stars.find(s => !s.done && s.side); P.hand = star && -star.z / S.game.speed < 0.8 ? star.side : 0;
     P.pose = S.game.boss?.tired || (S.game.chase?.running && !P.lazy) ? 'snoboll' : P.power && S.powerReady() ? P.power : null;
     const r = S.game.rows.find(r => !r.done); if (r?.then && !r.jumped && r.acted && -r.z / S.game.speed < 0.5) { r.jumped = true; P.long = 0; P.do(r.then === 'low' ? 'jump' : 'duck'); } if (!r || r.acted || S.game.power) return; const eta = -r.z / S.game.speed;

@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '3.1.0',
+  version: '3.2.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -28,21 +28,30 @@ export const CONFIG = {
      hits träffar tar ett av de tre hjärtana. Efter maxRounds omgångar ger den upp ändå, så alla kommer vidare. */
   boss: { every: 5, bars: 3, hits: 6, attacks: 3, moreAttacks: 1, maxAttacks: 6, window: 5, maxRounds: 5, minGap: 1.7, intro: 2.6, outro: 2.4, ahead: 2, near: 13, points: 100, hitPoints: 3 },
 
-  /* Jakten: något kommer bakifrån på nivå 2, 4, 7, 9 och så vidare. Banan är fri och man springer på stället i run sekunder.
+  /* Händelserna mellan bossarna: jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2.
+     calm = hur ofta en nivå är utan händelse, other = hur ofta det blir den andra sorten än sist.
+     Händelsen börjar någonstans mellan after[0] och after[1] av nivån. Den första kommer tidigt (first), så att även den som får korta rundor hinner vara med. */
+  events: { from: 2, calm: 0.3, other: 0.65, first: [0.02, 0.12], after: [0.15, 0.6] },
+
+  /* Bonusbanan: inga hinder, bara saker att samla. rest = sekunder mellan två grupper, step = mellan två saker i en grupp.
+     Det som är i luften tas med ett hopp (jump = hur sent det räknas) eller en uppsträckt hand. På slutet kommer en skatt som alla får.
+     share = så stor del som ger en laddad superkraft, annars blir det energy stjärnor. */
+  bonus: { intro: 2, outro: 2.2, rest: 0.95, turn: 0.75, step: 0.17, jump: 0.45, points: 2, extraPoints: 4, share: 0.6, energy: 4 },
+
+  /* Jakten: något kommer bakifrån. Banan är fri och man springer på stället i run sekunder.
      Varje rörelse ger försprång (push), och jägaren tar in hela tiden (drag). I loggen ger spelarna ungefär en rörelse i sekunden,
      och det räcker precis för att komma undan (safe). Ingen kan förlora. Nivåns klocka står still under tiden.
-     För variationens skull turas jägarna om, och jakten börjar någonstans mellan after[0] och after[1] av nivån.
-     Den första kommer tidigt (first), så att även den som får korta rundor hinner vara med.
+     För variationens skull turas jägarna om.
      Varje spelare har sin egen hetta (heat): den ökar när man kommer undan lätt och minskar när det var nära. Från hetta 1 spurtar jägaren två gånger (rush). */
-  chase: { levels: [2, 4], first: [0.02, 0.12], after: [0.15, 0.6], heat: { step: 0.04, max: 5, easy: 0.72 }, rush: { at: [3.5, 8], time: 1.8, times: 2.6 }, intro: 2.6, run: 14, outro: 2.2, push: 0.2, drag: 0.075, start: 0.45, safe: 0.45, points: 50, stepPoints: 2, energy: 3,
+  chase: { heat: { step: 0.04, max: 5, easy: 0.72 }, rush: { at: [3.5, 8], time: 1.8, times: 2.6 }, intro: 2.6, run: 14, outro: 2.2, push: 0.2, drag: 0.075, start: 0.45, safe: 0.45, points: 50, stepPoints: 2, energy: 3,
     names: { lavin: 'Lavinen', boll: 'Jättesnöbollen', sten: 'Jättestenen', karamell: 'Karamellfloden', godisboll: 'Jättekaramellen', dino: 'Dinosaurien', tornado: 'Tornadon' } },
 
   // Miljöerna följer samma regler. themes = himlar som byts varannan nivå i Fjälltoppen, start = himlen i menyn och tidsrundan
   miljo: {
-    vinter: { themes: ['dag', 'skymning', 'natt', 'norrsken'], start: 'skymning', dust: ['#ffffff', '#d9ecf8', '#a9cbe4'], ball: 'Jättesnöboll', boss: 'Frostjätten', chase: ['lavin', 'boll'] },
-    djungel: { themes: ['djungel', 'solnedgang', 'djungelnatt', 'guldstaden'], start: 'djungel', dust: ['#c9b98d', '#8f8a70', '#6fa545'], ball: 'Jättebumling', boss: 'Gorillakungen', chase: ['sten', 'dino'] },
-    godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell', boss: 'Geléjätten', chase: ['karamell', 'godisboll'] },
-    spel: { themes: ['pixelhimmel', 'lavahimmel', 'neonnatt', 'ovader'], start: 'pixelhimmel', dust: ['#ffffff', '#ffd24a', '#ff8a2e', '#8f7a88'], ball: 'Jättemeteor', boss: 'Vulkanosaurien', chase: ['dino', 'tornado'] },
+    vinter: { themes: ['dag', 'skymning', 'natt', 'norrsken'], start: 'skymning', dust: ['#ffffff', '#d9ecf8', '#a9cbe4'], ball: 'Jättesnöboll', boss: 'Frostjätten', chase: ['lavin', 'boll'], bonus: 'Stjärnregnet', glow: 'norrsken' },
+    djungel: { themes: ['djungel', 'solnedgang', 'djungelnatt', 'guldstaden'], start: 'djungel', dust: ['#c9b98d', '#8f8a70', '#6fa545'], ball: 'Jättebumling', boss: 'Gorillakungen', chase: ['sten', 'dino'], bonus: 'Skattkammaren', glow: 'guldstaden' },
+    godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell', boss: 'Geléjätten', chase: ['karamell', 'godisboll'], bonus: 'Godisregnet', glow: 'regnbage' },
+    spel: { themes: ['pixelhimmel', 'lavahimmel', 'neonnatt', 'ovader'], start: 'pixelhimmel', dust: ['#ffffff', '#ffd24a', '#ff8a2e', '#8f7a88'], ball: 'Jättemeteor', boss: 'Vulkanosaurien', chase: ['dino', 'tornado'], bonus: 'Myntregnet', glow: 'neonnatt' },
   },
 
   // Stjärnor laddar superkraften. De ligger mellan hindren när det finns tid att ta dem.

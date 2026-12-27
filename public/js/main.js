@@ -11,7 +11,7 @@ import { tracker, reader, on as camera_, loadTracker, openCamera, closeCamera, t
 import { env, setMiljo, V3, renderer, scene, camera, sun } from './world.js';
 import { updateEffects } from './effekter.js';
 import { dress, setAvatarPose, updateAvatar } from './avatar.js';
-import { player, game, on, jump, setLane, resetRound, step, nextCue, powerReady, usePower, hitBoss, bossDone, runStep, chaseDone } from './game.js';
+import { player, game, on, jump, setLane, resetRound, step, nextCue, powerReady, usePower, hitBoss, bossDone, runStep, chaseDone, bonusDone } from './game.js';
 
 const ui = { mode: 'vem', since: 0 };
 const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null };
@@ -245,9 +245,9 @@ let lastKey = 'fjall', startedAt = 0, frames = 0, playTime = 0;
 function startRound(again = false) {
   lastKey = chosenMode(); startedAt = Date.now(); frames = playTime = 0; newest = null; counting = 0; powers.reset();
   if (game.byCamera) { const b = reader.base; reader.setBase(b, reader.home); tooClose = 0; }
-  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, chases: $('jakter').checked, heat: +store.get('jakt.' + who.id) || 0 });
+  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, events: [$('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), heat: +store.get('jakt.' + who.id) || 0 });
   $('hjartan').replaceChildren(...Array.from({ length: game.mode.hearts }, () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.innerHTML = '<use href="#i-hjarta"/>'; return s; }));
-  document.body.classList.remove('medBoss', 'medJakt'); show('boss', false); show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
+  document.body.classList.remove('medBoss', 'medJakt', 'medBonus'); show('boss', false); show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
   on.score(); setMode('spel');
   if (again && game.byCamera) countIn(); else { flashText('Kör!'); sound.go(); }   // en ny runda börjar med 3-2-1, då mäts normalläget om
 }
@@ -256,7 +256,7 @@ function resume() { if (ui.mode === 'paus') { setMode('spel'); countIn(); } }
 
 /* Packar ihop rundan och skickar den till servern */
 function report(finished) {
-  const g = game, r = reader; bossDone(); chaseDone();
+  const g = game, r = reader; bossDone(); chaseDone(); bonusDone();
   if (who.id === null || !g.total) return Promise.resolve(null);
   if (g.byCamera && powerReady() && powers.t > 1) endTry(null);   // redo, men aldrig använd
   const id = newest = crypto.randomUUID(), round1 = v => Math.round(v * 10) / 10;
@@ -309,6 +309,13 @@ on.chase = (what, f) => {
   document.body.classList.toggle('medBoss', busy); document.body.classList.toggle('medJakt', busy); show('boss', busy); show('niva', !busy && game.mode.climb);
   if (!busy) { $('bossOrk').setAttribute('aria-label', 'Bossens ork'); syncBody(); }
 };
+on.bonus = (what, f) => {
+  const name = CONFIG.miljo[env.name].bonus, busy = what !== 'slut';
+  $('boss').firstElementChild.textContent = f.got ? `${name}: ${f.got}` : name; $('boss').querySelector('i').style.transform = `scaleX(${f.share.toFixed(3)})`; if (what === 'tog') return;
+  if (what === 'in') { $('bossOrk').setAttribute('aria-label', 'Samlat'); flashText(name + '!', 1900); }
+  if (what === 'klar') flashText(f.got === f.total ? 'Du tog alla!' : `Du tog ${f.got} av ${f.total}!`, 2100);
+  document.body.classList.toggle('medBonus', busy); show('boss', busy); show('niva', !busy && game.mode.climb); if (!busy) $('bossOrk').setAttribute('aria-label', 'Bossens ork');
+};
 on.power = name => { if (name) { flashText(POWERS[name]); $('aktiv').firstElementChild.textContent = POWERS[name].replace('!', ''); } };
 on.ride = name => { if (name) { flashText(RIDE_NAMES[name] + '!'); $('fard').firstElementChild.textContent = RIDE_NAMES[name]; } else floatText('Hoppsan!', 'krock'); };
 function updatePower() {
@@ -329,14 +336,14 @@ on.score = () => {
 };
 
 /* ---------- Feedback på skärmen ---------- */
-const CUES = { hoppa: 'Hoppa', ducka: 'Ducka', vanster: 'Kliv åt vänster', hoger: 'Kliv åt höger', bra: 'Stå kvar', handV: 'Ta stjärnan!', handH: 'Ta stjärnan!', nere: 'Ducka länge', spring: 'Spring och kasta!', jakt: 'Spring på stället!' };
+const CUES = { hoppa: 'Hoppa', ducka: 'Ducka', vanster: 'Kliv åt vänster', hoger: 'Kliv åt höger', bra: 'Stå kvar', handV: 'Ta stjärnan!', handH: 'Ta stjärnan!', nere: 'Ducka länge', spring: 'Spring och kasta!', jakt: 'Spring på stället!', upp: 'Upp med handen!' };
 let cueShown = '', cueFor = null;
 function updateCue() {
   const c = game.waiting ? null : nextCue(), el = $('signal');
   if (el.hidden === !!c) el.hidden = !c;
   if (!c) return;
   if (c.id !== cueFor && counting <= 0) { cueFor = c.id; sound.cue(c.cue); }   // en gång per hinder
-  if (c.cue !== cueShown) { cueShown = c.cue; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + (c.cue === 'jakt' ? 'snoboll' : c.cue)); el.querySelector('span').textContent = CUES[c.cue]; }
+  if (c.cue !== cueShown) { cueShown = c.cue; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + ({ jakt: 'snoboll', upp: 'handH' }[c.cue] ?? c.cue)); el.querySelector('span').textContent = CUES[c.cue]; }
   el.style.setProperty('--kvar', c.left.toFixed(3)); el.classList.toggle('nu', c.now);
 }
 function floatText(text, cls = '') {
@@ -445,7 +452,8 @@ function frame(now) {
   if (ui.mode === 'spel') { updateCue(); updatePower(); if (game.mode.climb) $('nivaRad').style.transform = `scaleX(${(game.clock / CONFIG.climb.levelTime % 1).toFixed(3)})`; else $('tid').firstElementChild.style.transform = `scaleX(${clamp(game.left / game.mode.seconds, 0, 1)})`; }
   updateCamera(dt); renderer.render(scene, camera); adaptQuality(dt);
 }
-/* Valet av bossar och jakter sparas också på datorn */
+/* Valet av bossar, jakter och bonusbanor sparas också på datorn */
+$('bonus').checked = store.get('bonus') !== 'av'; $('bonus').onchange = () => store.set('bonus', $('bonus').checked ? 'på' : 'av');
 $('jakter').checked = store.get('jakter') !== 'av'; $('jakter').onchange = () => store.set('jakter', $('jakter').checked ? 'på' : 'av');
 $('bossar').checked = store.get('bossar') !== 'av'; $('bossar').onchange = () => store.set('bossar', $('bossar').checked ? 'på' : 'av');
 /* Miljön sparas på datorn och gäller alla spelare */

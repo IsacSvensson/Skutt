@@ -7,9 +7,10 @@ const state = (s, ms = 25000) => page.waitForFunction(s => (snospurten.game.chas
 const near = () => ev(() => { const g = snospurten.game; g.hearts = 2; g.safeUntil = 1e9; g.clock = 29.5; });
 try {
   await page.click('#gast'); await page.click(`label:has(> [value=${miljo}])`); assert.ok(await ev(() => document.getElementById('jakter').checked));
-  await ev(() => { snospurten.CONFIG.chase.after = snospurten.CONFIG.chase.first = [0.2, 0.2]; });
+  await ev(() => { snospurten.CONFIG.events.after = snospurten.CONFIG.events.first = [0.2, 0.2]; });
   if (want) await ev(async k => { const { CONFIG } = await import('/js/config.js'); for (const m of Object.values(CONFIG.miljo)) m.chase = [k]; }, want);
   await page.click('#startKamera'); await mode(page, 'kalibrering'); await page.click('#kalibrera'); await mode(page, 'spel'); await ev(() => { P.play = true; });
+  await ev(() => { snospurten.game.events.at = l => [2, 4].includes(l) ? 'jakt' : null; });   // ordningen är annars slumpad
   // Första jakten: spelaren springer och kommer undan
   await near(); await state('in'); assert.equal(await ev(() => snospurten.game.level), 2); const clock = await ev(() => snospurten.game.clock);
   assert.ok(await page.isVisible('#boss')); assert.ok(!await page.isVisible('#niva')); console.log('jägare', await page.textContent('#boss span'));
@@ -25,6 +26,6 @@ try {
   await state('ut'); assert.deepEqual(await ev(() => [snospurten.game.chase.won, snospurten.game.hearts]), [false, 2]); await state('ingen'); const log = await ev(() => snospurten.game.tally.chases); console.log('logg', JSON.stringify(log)); assert.equal(log.length, 2);
   assert.deepEqual(log.map(l => l[5]), [0, 1]); assert.equal(await ev(() => localStorage.getItem('snospurten.jakt.' + snospurten.who.id)), null); assert.equal(await ev(() => snospurten.game.heat), 0);
   // Avstängda jakter kommer inte
-  await page.keyboard.press('Escape'); await page.click('#pausMeny'); await mode(page, 'meny'); await page.click('#jaktRad'); await page.click('#startTangent'); await mode(page, 'spel'); await ev(() => { snospurten.game.safeUntil = 1e9; snospurten.game.clock = 37; }); await page.waitForTimeout(2500); assert.equal(await ev(() => snospurten.game.chase ?? snospurten.game.chaseDue), 0);
+  await page.keyboard.press('Escape'); await page.click('#pausMeny'); await mode(page, 'meny'); await page.click('#jaktRad'); await page.click('#bonusRad'); await page.click('#startTangent'); await mode(page, 'spel'); await ev(() => { snospurten.game.safeUntil = 1e9; snospurten.game.clock = 37; }); await page.waitForTimeout(2500); assert.equal(await ev(() => snospurten.game.chase ?? snospurten.game.bonus ?? snospurten.game.eventDue), null);
   assert.deepEqual(t.outside, []); assert.deepEqual(t.log, []); console.log('KLART');
 } catch (e) { console.log('FEL', e.message, t.log.slice(-5)); process.exitCode = 1; await shot('fel'); } finally { await t.close(); }

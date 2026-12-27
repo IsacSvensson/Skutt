@@ -112,7 +112,6 @@ export class Fight {
 
 /* Jakten: spelaren springer på stället för att hålla försprånget lead (0 = precis bakom, 1 = långt efter).
    state: vanta = de sista hindren passerar, in = jägaren kommer, spring = nu springer man, ut = jägaren ger upp */
-export const chaseAt = level => CONFIG.chase.levels.includes(level % CONFIG.boss.every);
 export class Chase {
   constructor(level, kind, heat = 0) { Object.assign(this, { level, kind, heat, state: 'vanta', t: 0, time: 0, lead: CONFIG.chase.start, steps: 0, won: null }); }
   get running() { return this.state === 'spring'; }
@@ -127,6 +126,50 @@ export class Chase {
     if (this.state === 'vanta') return clear ? this.go('in') : null;
     if (this.state === 'in' && this.t >= c.intro) return this.go('spring');
     if (this.running) { this.lead = Math.max(0, this.lead - (c.drag + c.heat.step * this.heat) * (this.rushing ? c.rush.times : 1) * dt); if (this.t >= c.run) { this.won = this.lead >= c.safe; return this.go('ut'); } }
+    return this.state === 'ut' && this.t >= c.outro ? 'slut' : null;
+  }
+}
+
+/* Bestämmer vad som händer på varje nivå mellan bossarna, så att två rundor inte blir likadana.
+   kinds = det som är valt i menyn, last = det som kom först i förra rundan */
+export class Events {
+  constructor(kinds, bosses = true, last = '', random = Math.random) { Object.assign(this, { kinds, bosses, last, random, past: [] }); }
+  at(level) {
+    const c = CONFIG.events, p = this.past, first = level <= c.from; if (level < c.from || !this.kinds.length || (this.bosses && level % CONFIG.boss.every === 0)) return null;
+    const same = p.at(-1) && p.at(-1) === p.at(-2) ? p.at(-1) : null, before = p.findLast(Boolean) ?? this.last, list = this.kinds.filter(k => k !== same), others = list.filter(k => k !== before);
+    let what = null;
+    if (list.length && (first || p.at(-1) === null || this.random() >= c.calm)) { const from = others.length && (others.length === list.length || this.random() < c.other) ? others : list.filter(k => k === before); what = from[Math.floor(this.random() * from.length)]; }
+    p.push(what); return what;
+  }
+}
+
+/* Bonusbanans innehåll: grupper av saker, t = sekunder från början. Man behöver aldrig kliva mer än en fil i taget.
+   rad = stå i filen, hopp = hoppa, hand = sträck upp en hand, skatt = kommer till alla */
+export function bonusPlan(lane, heart = false, random = Math.random) {
+  const c = CONFIG.bonus, groups = []; let t = 0.4, here = lane;
+  const add = (type, n, rest) => { groups.push({ type, lane: here, t, items: Array.from({ length: n }, (_, i) => ({ kind: type, n: i, t: t + i * c.step, lane: here, side: type === 'hand' ? (i % 2 ? 1 : -1) : 0, y: type === 'hopp' ? 1.9 + 0.55 * Math.sin((i + 0.5) / n * Math.PI) : type === 'hand' ? 2.5 : 1.05 })) }); t += (n - 1) * c.step + rest; };
+  const move = () => { const l = [0, 1, 2].filter(x => Math.abs(x - here) === 1); here = l[Math.floor(random() * l.length)]; }, mix = list => { const l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  add('rad', 5, c.rest);
+  for (const what of [...mix(['kliv', 'hopp', 'hand']), ...mix(['vag', 'hopp', 'hand'])]) {
+    if (what === 'kliv') { move(); add('rad', 5, c.rest); } else if (what === 'vag') { move(); add('rad', 3, c.turn); move(); add('rad', 3, c.rest); } else add(what, what === 'hopp' ? 4 : 4, c.rest);
+  }
+  const gift = { type: 'skatt', lane: here, t, items: [] }; for (let i = 0; i < 5; i++) for (const l of [0, 1, 2]) gift.items.push({ kind: heart && i === 2 && l === 1 ? 'hjarta' : 'rad', free: true, n: i * 3 + l, t: t + i * c.step, lane: l, side: 0, y: 1.05 }); groups.push(gift);
+  return { groups, length: t + 5 * c.step + 0.4 };
+}
+
+/* Bonusbanan: state vanta = de sista hindren passerar, in = porten syns, samla = nu samlar man, ut = resultatet visas */
+export class Bonus {
+  constructor(level) { Object.assign(this, { level, state: 'vanta', t: 0, got: 0, total: 0, items: [], groups: [], length: 0, kinds: { rad: [0, 0], hopp: [0, 0], hand: [0, 0] } }); }
+  get running() { return this.state === 'samla'; }
+  get share() { return this.total ? this.got / this.total : 0; }
+  go(state) { this.state = state; this.t = 0; return state; }
+  fill(plan) { this.length = plan.length; this.groups = plan.groups; this.items = plan.groups.flatMap((q, g) => q.items.map(i => Object.assign(i, { g }))); this.total = this.items.filter(i => i.kind !== 'hjarta').length; for (const i of this.items) if (!i.free) this.kinds[i.kind][1]++; }
+  take(item) { item.taken = 0; if (item.kind === 'hjarta') return; this.got++; if (!item.free) this.kinds[item.kind][0]++; }
+  update(dt, clear) {
+    const c = CONFIG.bonus; this.t += dt;
+    if (this.state === 'vanta') return clear ? this.go('in') : null;
+    if (this.state === 'in' && this.t >= c.intro) return this.go('samla');
+    if (this.running && this.t >= this.length) return this.go('ut');
     return this.state === 'ut' && this.t >= c.outro ? 'slut' : null;
   }
 }

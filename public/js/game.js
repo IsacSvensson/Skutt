@@ -1,7 +1,7 @@
 /* Spelets gång: figurens fysik, hinder, poäng, hjärtan och nivåer. Ritar inget gränssnitt självt. */
 import { CONFIG } from './config.js';
 import { clamp, damp, mix, pick, smooth, calmMotion } from './util.js';
-import { modeFrom, Planner, Fight, Chase, chaseAt, freeLane, withRide, rideBoost } from './rules.js';
+import { modeFrom, Planner, Fight, Chase, Bonus, Events, bonusPlan, freeLane, withRide, rideBoost } from './rules.js';
 import { Recorder } from './recorder.js';
 import { sound } from './sound.js';
 import { env, burst, moveWorld, setTheme, updateTheme, kinds, byType, takeObstacle, giveBack, setFade } from './world.js';
@@ -9,25 +9,28 @@ import { updateAvatar } from './avatar.js';
 import { ring, shatter } from './effekter.js';
 import { takeStar, giveStar, drawPowers, BALL_Z } from './krafter.js';
 import { drawChase, hideChase, chaseBurst, chaseKind } from './jakt.js';
+import { drawBonus, hideBonus, showBonus } from './bonus.js';
 import { drawBoss, throwAtBoss, bossDistance, bossAt } from './boss.js';
 
 export const player = { lane: 1, x: 0, vx: 0, airT: -1, y: 0, duck: 0, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9] };
 export const game = { mode: null, planner: null, recorder: null, auto: true, byCamera: false, rows: [], time: 0, left: 0, speed: 12, nextZ: 0, level: 1,
-  score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo: false, stars: [], energy: 0, power: null, ride: null, tally: null, clock: 0, bosses: false, boss: null, bossDue: 0, chases: false, chase: null, chaseDue: 0, chaseFrom: 0, heat: 0 };
+  score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo: false, stars: [], energy: 0, power: null, ride: null, tally: null, clock: 0, bosses: false, boss: null, bossDue: 0, events: new Events([]), eventDue: null, chase: null, heat: 0, bonus: null };
 // Kopplas till gränssnittet i main.js
-export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, boss() {}, chase() {} };
+export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, boss() {}, chase() {}, bonus() {} };
 
 export function jump() { if (player.airT < 0 && game.power?.name !== 'flyga') { player.airT = 0; if (!game.auto) sound.jump(); } }
 export function setLane(l) { if (game.chase?.turned) return; l = clamp(l, 0, 2); if (l !== player.lane) { player.lane = l; if (!game.auto) sound.step(); } }
 
+let lastFirst = '';   // så att nästa runda gärna börjar med något annat
 /* auto = figuren springer själv bakom menyn */
-export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, lane = 1, limits = CONFIG.pose.limits, bosses = false, chases = false, heat = 0 } = {}) {
+export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, lane = 1, limits = CONFIG.pose.limits, bosses = false, events = [], heat = 0 } = {}) {
   const g = game;
   g.rows.forEach(r => r.items.forEach(giveBack));
   g.stars.forEach(s => giveStar(s.mesh));
   const mode = modeFrom(key), d = mode.at(0);
+  const used = mode.climb && !auto ? events : [];
   Object.assign(g, { mode, auto, planner: new Planner(), recorder: auto ? null : new Recorder(limits), rows: [], time: 0, left: mode.seconds, speed: d.speed, nextZ: -d.speed * 3.4, level: 1,
-    score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo, stars: [], energy: 0, power: null, ride: null, tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [] }, readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, boss: null, bossDue: 0, chases: chases && mode.climb && !auto, chase: null, chaseDue: 0, heat }); hideChase();
+    score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo, stars: [], energy: 0, power: null, ride: null, tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [], bonuses: [] }, readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, boss: null, bossDue: 0, events: new Events(used, bosses, lastFirst), eventDue: null, chase: null, heat, bonus: null }); hideChase(); hideBonus();
   Object.assign(player, { lane, airT: -1, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9] });
   g.planner.lane = lane; g.planner.maybe = [lane];
   setTheme(mode.climb && !auto ? env.themes[0] : env.start);
@@ -101,7 +104,7 @@ function moveBoss(dt) {
 export function bossDone() { const g = game, b = g.boss; if (!b) return; g.tally.bosses.push([b.level, b.won, b.hits, b.round, +b.time.toFixed(1)]); g.boss = null; on.boss('slut', b); }
 
 /* ---------- Jakten ---------- */
-function startChase() { const g = game; g.chase = new Chase(g.chaseDue, chaseKind(), g.heat); g.chaseDue = 0; clearAhead(1, 9); }
+function startChase() { const g = game; g.chase = new Chase(g.eventDue.level, chaseKind(), g.heat); g.eventDue = null; clearAhead(1, 9); }
 /* Spelaren springer på stället: varje rörelse ger försprång */
 export function runStep() {
   const g = game; if (!g.chase?.step()) return false;
@@ -124,6 +127,32 @@ function moveChase(dt) {
 // Skrivs i loggen: nivå, jägare, om man kom undan, rörelser, försprånget på slutet och hettan
 export function chaseDone() { const g = game, f = g.chase; if (!f) return; g.tally.chases.push([f.level, f.kind, f.won, f.steps, +f.lead.toFixed(2), f.heat]); g.heat = f.nextHeat; g.chase = null; on.chase('slut', f); }
 
+/* ---------- Bonusbanan ---------- */
+const levelTheme = level => env.themes[Math.floor((level - 1) / 2) % env.themes.length];
+function startBonus() { const g = game; g.bonus = new Bonus(g.eventDue.level); g.eventDue = null; clearAhead(1, 9); }
+function moveBonus(dt, dist) {
+  const g = game, p = player, f = g.bonus, c = CONFIG.bonus; if (!f) return;
+  g.nextZ = Math.min(g.nextZ, -g.speed * 3);
+  const now = f.update(dt, !g.rows.some(r => !r.done || r.z < 1));
+  if (now === 'in') {
+    f.fill(bonusPlan(p.lane, g.hearts < g.mode.hearts)); for (const i of f.items) { i.z = -g.speed * (c.intro + i.t); i.x = CONFIG.laneX[i.lane] + i.side * 0.65; }
+    showBonus(g.speed, c.intro); setTheme(CONFIG.miljo[env.name].glow); sound.bonus(); on.bonus('in', f);
+  }
+  for (const i of f.items) {
+    i.z += dist; if (i.taken !== undefined || i.gone || i.z < (i.free ? -g.speed * 0.22 : -0.3)) continue;
+    const high = i.kind === 'hopp' || i.kind === 'hand', near = Math.abs(p.x - CONFIG.laneX[i.lane]) < (high ? 2.7 : 1.1);   // det i luften nås även från filen bredvid
+    const move = i.kind === 'hopp' ? g.time - p.lastAir < c.jump : i.kind === 'hand' ? !g.byCamera || g.time - Math.max(...p.handAt) < CONFIG.stars.handTime : true;
+    if (i.free || (near && move)) {
+      f.take(i); if (i.kind === 'hjarta') { if (g.hearts < g.mode.hearts) { g.hearts++; on.heart(); } sound.heart(); } else { g.score += high ? c.extraPoints : c.points; sound.star([0, 2, 4, 7, 9, 12, 14, 16][f.got % 8]); }
+      burst(p.x, high ? 2.2 : 1.1, 0, high ? 7 : 4, ['#ffd166', '#fff3c4', '#ffffff'], 3.5); on.score(); on.bonus('tog', f);
+    } else if (i.z > g.speed * (high ? 0.3 : 0.15)) i.gone = true;
+  }
+  if (now === 'ut') { sound.win(); p.spin = calmMotion.matches ? 0 : 1; ring(p.x, ['#ffd166', '#ffffff', '#ff8791'], 26, 6); setTheme(levelTheme(g.level)); on.bonus('klar', f); }
+  if (now === 'slut') { const full = CONFIG.stars.full, was = g.energy; g.energy = f.share >= c.share ? full : Math.min(full, was + c.energy); bonusDone(); clearAhead(0, 3); if (g.energy >= full) { g.readyAt = g.time; g.calmAt = 0; sound.ready(); on.ready(); } on.score(); }
+}
+// Skrivs i loggen: nivå, tagna, totalt och hur många av varje sort
+export function bonusDone() { const g = game, f = g.bonus; if (!f) return; if (f.total) g.tally.bonuses.push([f.level, f.got, f.total, f.kinds]); g.bonus = null; on.bonus('slut', f); }
+
 /* Stjärnor tas genom att stå i rätt fil, eller med handen uppsträckt på rätt sida */
 function moveStars(dist) {
   const g = game, p = player;
@@ -143,7 +172,7 @@ function moveStars(dist) {
 }
 
 /* ---------- Superkrafter ---------- */
-export const powerReady = () => !game.auto && !game.power && !game.boss && !game.chase && game.energy >= CONFIG.stars.full;
+export const powerReady = () => !game.auto && !game.power && !game.boss && !game.chase && !game.bonus && game.energy >= CONFIG.stars.full;
 export function usePower(name) {
   const g = game; if (!powerReady() || (name === 'aka' && g.ride)) return false;
   g.energy = 0; if (name !== 'aka') g.power = { name, t: 0, time: CONFIG.powers[name].time }; g.tally[name]++; g.tally.waits.push(+(g.time - g.readyAt).toFixed(1));
@@ -239,22 +268,22 @@ function crashed(row) {
 /* Ett steg i simuleringen */
 export function step(dt) {
   const g = game, p = player;
-  g.time += dt; if (!g.boss && !g.chase) g.clock += dt;                                  // nivån står still under bosskampen och jakten
+  g.time += dt; if (!g.boss && !g.chase && !g.bonus) g.clock += dt;                                  // nivån står still under bosskampen, jakten och bonusbanan
   const d = moveRide(dt, g.mode.at(g.clock)), want = g.chase?.turned ? d.speed * (0.85 + 0.6 * g.chase.lead) : d.speed; g.speed += (want - g.speed) * damp(g.speed > want ? 3 : 1.5, dt);
-  if (d.level !== g.level) { g.level = d.level; if (!g.auto) { const t = env.themes; setTheme(t[Math.floor((d.level - 1) / 2) % t.length]); sound.level(); on.level(d.level); if (g.bosses && d.level % CONFIG.boss.every === 0) g.bossDue = d.level; if (g.chases && chaseAt(d.level)) { g.chaseDue = d.level; g.chaseFrom = mix(...(d.level === CONFIG.chase.levels[0] ? CONFIG.chase.first : CONFIG.chase.after), Math.random()); } } }
-  if (g.bossDue && !g.power && !g.ride && !g.chase) startBoss();                          // väntar tills superkraften eller färdmedlet är slut
-  if (g.chaseDue && !g.power && !g.ride && !g.boss && !g.bossDue && !g.chase && (g.clock / CONFIG.climb.levelTime) % 1 > g.chaseFrom) startChase();
+  if (d.level !== g.level) { g.level = d.level; if (!g.auto) { setTheme(levelTheme(d.level)); sound.level(); on.level(d.level); if (g.bosses && d.level % CONFIG.boss.every === 0) g.bossDue = d.level; const what = g.events.at(d.level), e = CONFIG.events; if (what) { if (d.level === e.from) lastFirst = what; g.eventDue = { what, level: d.level, from: mix(...(d.level === e.from ? e.first : e.after), Math.random()) }; } } }
+  if (g.bossDue && !g.power && !g.ride && !g.chase && !g.bonus) startBoss();                          // väntar tills superkraften eller färdmedlet är slut
+  if (g.eventDue && !g.power && !g.ride && !g.boss && !g.bossDue && !g.chase && !g.bonus && (g.clock / CONFIG.climb.levelTime) % 1 > g.eventDue.from) g.eventDue.what === 'jakt' ? startChase() : startBonus();
   const dist = g.speed * dt;
   moveWorld(dist, dt); updateTheme(dt);
 
   for (const r of g.rows) {
     r.z += dist; placeRow(r, dt);
   }
-  g.nextZ += dist; moveBoss(dt); moveChase(dt);
+  g.nextZ += dist; moveBoss(dt); moveChase(dt); moveBonus(dt, dist);
   // Fri bana medan barnet gör superkraftens rörelse
   if (powerReady() && g.byCamera && g.time >= g.calmAt) { g.calmAt = g.time + CONFIG.powers.calmEvery; clearAhead(1.2, CONFIG.powers.calm); }
   moveStars(dist);
-  while (!g.demo && !g.chase && g.nextZ > -(g.boss ? bossDistance(g.speed) : CONFIG.viewDistance) && !(g.boss && (g.boss.state !== 'kast' || g.boss.left <= 0)) && (g.auto || -g.nextZ / g.speed < g.left - 0.6)) addRow(); // inget hinder efter att tiden är slut
+  while (!g.demo && !g.chase && !g.bonus && g.nextZ > -(g.boss ? bossDistance(g.speed) : CONFIG.viewDistance) && !(g.boss && (g.boss.state !== 'kast' || g.boss.left <= 0)) && (g.auto || -g.nextZ / g.speed < g.left - 0.6)) addRow(); // inget hinder efter att tiden är slut
   if (g.auto) autopilot();
 
   // Figurens fysik
@@ -270,7 +299,7 @@ export function step(dt) {
 
   runPower(dt);
   for (const r of g.rows) if (!r.done && r.z >= 0) judge(r);
-  drawPowers(dt, g, p); drawBoss(dt, g); drawChase(dt, g);
+  drawPowers(dt, g, p); drawBoss(dt, g); drawChase(dt, g); drawBonus(dt, g, p, dist);
   g.recorder?.tick(g.time);
   const cut = g.auto ? 5 : 13;
   while (g.rows[0] && g.rows[0].z - g.rows[0].length > cut) g.rows.shift().items.forEach(giveBack);
@@ -289,6 +318,7 @@ function autopilot() {
 /* Vad spelaren ska göra härnäst: { cue, left } där left går från 1 till 0, eller null */
 export function nextCue() {
   if (game.chase?.running) return { id: game.chase, cue: 'jakt', left: clamp(1 - game.chase.t / CONFIG.chase.run, 0, 1), now: true };
+  if (game.bonus?.running || game.bonus?.state === 'in') return bonusCue(game.bonus);
   const r = game.rows.find(r => !r.done), eta = r ? -r.z / game.speed : 99;
   const s = game.byCamera && game.stars.find(s => !s.done && s.side), se = s ? -s.z / game.speed : 99;
   if (s && se < 1.3 && se < eta) return { id: s, cue: s.side < 0 ? 'handV' : 'handH', left: clamp(se / 1.3, 0, 1), now: se < 0.5 };
@@ -301,4 +331,11 @@ export function nextCue() {
   if (cue === 'bra' && r.then) return { id: (r.act ??= {}), cue: r.then === 'low' ? 'hoppa' : 'ducka', left: clamp(eta / r.cue, 0, 1), now: eta < 0.55 };
   if (r.hold) cue = 'nere';
   return { id: r, cue, lane, left: clamp(eta / r.cue, 0, 1), now: eta < 0.55 && cue !== 'bra' };
+}
+/* På bonusbanan visar signalen vad som krävs för nästa grupp */
+function bonusCue(f) {
+  const q = f.groups.find(q => q.items.at(-1).z < 0 && q.type !== 'skatt'); if (!q) return null; q.z = q.items[0].z;
+  const eta = -q.z / game.speed, left = clamp(eta / 1.6, 0, 1), now = eta < 0.5; if (eta > 1.6) return null;
+  if (q.type === 'hopp') return { id: q, cue: 'hoppa', left, now }; if (q.type === 'hand') return { id: q, cue: 'upp', left, now };
+  return { id: q, lane: q.lane, left, now: now && q.lane !== player.lane, cue: q.lane === player.lane ? 'bra' : q.lane < player.lane ? 'vanster' : 'hoger' };
 }

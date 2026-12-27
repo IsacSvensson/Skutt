@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../public/js/config.js';
 import { measure, PoseReader, Settle, PowerReader, RunMeter, StandStill, Practice } from '../public/js/reader.js';
-import { modeFrom, Planner, Fight, Chase, chaseAt, freeLane, withRide, rideBoost } from '../public/js/rules.js';
+import { modeFrom, Planner, Fight, Chase, Bonus, Events, bonusPlan, freeLane, withRide, rideBoost } from '../public/js/rules.js';
 import { Recorder } from '../public/js/recorder.js';
 
 /* En påhittad kropp. up = hur högt kroppen är (i kroppslängder), down = hur djup duckningen är */
@@ -170,7 +170,7 @@ test('jakten: en rörelse i sekunden räcker, den som står still går också vi
   // Hettan söker sig till en nivå som passar farten: raska barn får det spännande, lugna får det lätt
   const settle = perSec => { let heat = 0; const leads = []; for (let i = 0; i < 14; i++) { const f = new Chase(2, 'sten', heat); let owed = 0; while (f.update(0.05, true) !== 'slut') if (f.running) { owed += perSec * 0.05; while (owed >= 1) { owed--; f.step(); } } heat = f.nextHeat; leads.push(f.lead); assert.ok(heat >= 0 && heat <= c.heat.max); } return { heat, lead: leads.at(-1), wins: leads.filter(l => l >= c.safe).length }; };
   const slow = settle(1), fast = settle(3.3); assert.ok(slow.heat <= 1 && slow.wins >= 10, JSON.stringify(slow)); assert.ok(fast.heat >= 3 && fast.lead < 0.75 && fast.wins >= 12, JSON.stringify(fast));
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 9, 10, 12].filter(chaseAt), [2, 4, 7, 9, 12]); for (const [n, m] of Object.entries(CONFIG.miljo)) { assert.ok(m.chase.length >= 2, n); for (const k of m.chase) assert.ok(c.names[k], k); }
+  for (const [n, m] of Object.entries(CONFIG.miljo)) { assert.ok(m.chase.length >= 2, n); for (const k of m.chase) assert.ok(c.names[k], k); }
 });
 
 test('normalläget rättas när barnet har flyttat sig efter kalibreringen', () => {
@@ -179,6 +179,30 @@ test('normalläget rättas när barnet har flyttat sig efter kalibreringen', () 
   const still = () => 0, hop = s => Math.max(0, 0.2 * Math.sin(s * 7)), n = o => o.filter(x => x.jumped).length;
   for (const off of [-0.14, 0.16, -0.2, 0.285]) { const { r, out } = run(off, [[2.5, still], [0.45, hop], [0.6, still]]); assert.ok(Math.abs(r.rise) < 0.03, `${off}: ${r.rise}`); assert.equal(n(out.filter(x => x.t > 2.4)), 1, 'hoppet räknas'); assert.equal(r.rebased, 1); }
   const deep = run(0, [[2, still], [2.5, () => -0.4], [0.5, still]]); assert.ok(deep.out.filter(x => x.t > 2.3 && x.t < 4.4).every(x => x.ducking), 'djup duckning hålls'); assert.equal(deep.r.rebased, 0); assert.equal(n(deep.out), 0);
+});
+
+test('händelserna: alltid en på nivå 2, aldrig på bossnivån, aldrig samma tre gånger i rad', () => {
+  const both = ['jakt', 'bonus'], seen = new Set(), firsts = { jakt: 0, bonus: 0 }; let calm = 0, all = 0;
+  for (let i = 0; i < 2000; i++) {
+    const e = new Events(both, true, 'jakt'), l = Array.from({ length: 24 }, (_, k) => e.at(k + 1)); assert.equal(l[0], null); assert.ok(l[1]); firsts[l[1]]++; seen.add(l.slice(1, 4).join());
+    for (const k of [5, 10, 15, 20]) assert.equal(l[k - 1], null); assert.ok(l[2] || l[3], 'minst en till före bossen');
+    const real = l.filter((_, k) => k > 0 && (k + 1) % 5); real.forEach((w, k) => { all++; if (!w) calm++; assert.ok(!(w && w === real[k - 1] && w === real[k - 2])); assert.ok(!(w === null && real[k - 1] === null)); });
+  }
+  assert.ok(seen.size >= 8, String(seen.size)); assert.ok(firsts.bonus > firsts.jakt && firsts.jakt > 400, JSON.stringify(firsts)); assert.ok(calm / all > 0.15 && calm / all < 0.35, String(calm / all));
+  const one = new Events(['jakt'], false), o = Array.from({ length: 12 }, (_, k) => one.at(k + 1)); assert.ok(o[1] === 'jakt' && o.filter(Boolean).length >= 5 && !o.includes('bonus')); assert.ok(new Events([]).at(2) === null);
+});
+
+test('bonusbanan: går alltid att samla, och alla får skatten på slutet', () => {
+  const c = CONFIG.bonus;
+  for (let i = 0; i < 1000; i++) {
+    const lane = i % 3, p = bonusPlan(lane, i % 2 === 0); assert.equal(p.groups[0].lane, lane); assert.ok(p.length > 11 && p.length < 18, String(p.length)); let at = lane, end = -9;
+    for (const g of p.groups) { assert.ok(Math.abs(g.lane - at) <= 1 && g.lane >= 0 && g.lane <= 2); assert.ok(g.t - end >= c.turn - 1e-9 || end < 0); at = g.lane; end = g.items.at(-1).t; }
+    const t = p.groups.map(g => g.type); assert.equal(t.at(-1), 'skatt'); assert.equal(t.filter(x => x === 'hopp').length, 2); assert.equal(t.filter(x => x === 'hand').length, 2);
+    assert.equal(p.groups.flatMap(g => g.items).filter(x => x.kind === 'hjarta').length, i % 2 === 0 ? 1 : 0);
+  }
+  const b = new Bonus(2), said = []; assert.equal(b.update(1, false), null); let t = 0; for (; t < 40; t += 0.05) { const e = b.update(0.05, true); if (e) said.push(e); if (e === 'in') b.fill(bonusPlan(1, true)); if (e === 'slut') break; }
+  assert.deepEqual(said, ['in', 'samla', 'ut', 'slut']); assert.ok(t < 23); b.items.filter(x => x.free).forEach(x => b.take(x)); assert.equal(b.got, 14); assert.ok(b.share > 0.2 && b.share < 0.5);
+  for (const [n, m] of Object.entries(CONFIG.miljo)) assert.ok(m.bonus && m.themes.includes(m.glow), n);
 });
 
 test('den som sitter hukad länge flyttar inte normalläget', () => {
