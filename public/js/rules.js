@@ -109,3 +109,22 @@ export class Fight {
     return this.state === 'ut' && this.t >= c.outro ? 'slut' : null;
   }
 }
+
+/* Jakten: spelaren springer på stället för att hålla försprånget lead (0 = precis bakom, 1 = långt efter).
+   state: vanta = de sista hindren passerar, in = jägaren kommer, spring = nu springer man, ut = jägaren ger upp */
+export const chaseAt = level => CONFIG.chase.levels.includes(level % CONFIG.boss.every);
+export class Chase {
+  constructor(level, kind) { Object.assign(this, { level, kind, state: 'vanta', t: 0, time: 0, lead: CONFIG.chase.start, steps: 0, won: null }); }
+  get running() { return this.state === 'spring'; }
+  get turned() { return this.state !== 'vanta'; }      // kameran visar figuren framifrån
+  go(state) { this.state = state; this.t = 0; return state; }
+  step() { if (!this.running) return false; this.steps++; this.lead += CONFIG.chase.push * (1 - this.lead); return true; }
+  /* clear = banan är fri. Svarar med det nya läget när det ändras, 'slut' när allt är över. */
+  update(dt, clear) {
+    const c = CONFIG.chase; this.t += dt; if (this.turned) this.time += dt;
+    if (this.state === 'vanta') return clear ? this.go('in') : null;
+    if (this.state === 'in' && this.t >= c.intro) return this.go('spring');
+    if (this.running) { this.lead = Math.max(0, this.lead - c.drag * dt); if (this.t >= c.run) { this.won = this.lead >= c.safe; return this.go('ut'); } }
+    return this.state === 'ut' && this.t >= c.outro ? 'slut' : null;
+  }
+}

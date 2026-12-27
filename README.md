@@ -4,6 +4,7 @@ Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled 
 
 - **Fjälltoppen:** tre hjärtan och en ny, svårare nivå var 30:e sekund. Tio klarade hinder i rad ger ett hjärta tillbaka.
 - **Bossar:** var femte nivå i Fjälltoppen kommer en boss, om det är valt i menyn.
+- **Jakter:** redan på nivå 2 kommer något bakifrån, till exempel en lavin eller en dinosaurie. Spring på stället för att komma undan.
 - **Fyra miljöer:** vinter, djungel med tempelruiner och lianer, en godisvärld med pepparkakshus och chokladfall, eller en TV-spelsvärld med klossar, dinosaurier, vulkaner och jättelika tv-apparater. Väljs i menyn. Reglerna och topplistorna är gemensamma.
 - **Stjärnor och superkrafter:** stjärnorna laddar superkraften, som startas med en rörelse.
 - **Tidsrunda:** jämnt tempo i 60, 90 eller 180 sekunder. Ingen kan förlora.
@@ -97,13 +98,15 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 
 **Hinder.** Låga hinder hoppar man över, höga duckar man under och blockader kliver man förbi. Några hinder glider mellan filerna eller skjuter upp ur marken, men de är alltid på plats när signalen visas. Från nivå 2 kommer tunnlar där man ska hålla sig nere i knappt en sekund. Från nivå 5 kommer dubbelhinder: kliv till den fria filen och hoppa eller ducka där.
 
-**Bossar.** Frostjätten, Gorillakungen, Geléjätten eller Vulkanosaurien kommer på nivå 5, 10, 15 och så vidare. Bossen kastar några hinder i taget och blir sedan trött i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast mot bossen. Nivåns klocka står still under kampen. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Boss var femte nivå* i menyn för att spela utan.
+**Bossar.** Frostjätten, Gorillakungen, Geléjätten eller Vulkanosaurien kommer på nivå 5, 10, 15 och så vidare. Bossen kastar några hinder i taget och blir sedan trött i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast mot bossen. Nivåns klocka står still under kampen. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
+
+**Jakter.** På nivå 2, 4, 7, 9, 12 och så vidare vänder sig kameran och visar vad som kommer bakifrån. Banan är fri i 14 sekunder, och man springer på stället eller trummar med händerna för att öka försprånget. Ungefär en rörelse i sekunden räcker. Den som kommer undan får 50 poäng och ett hjärta om något saknas. Ingen kan förlora, och nivåns klocka står still. Jägarna turas om och kommer vid olika tidpunkter: lavinen och jättesnöbollen i vintern, jättestenen och dinosaurien i djungeln, karamellfloden och jättekaramellen i godisvärlden samt dinosaurien och tornadon i TV-spelsvärlden. Kryssa ur *Jakter* i menyn för att spela utan.
 
 **Turas om.** Välj flera spelare i menyn. Efter varje runda håller nästa barn upp händerna, och kameran ställs in på nytt av sig själv.
 
 **Ljud.** Varje rörelse har ett eget ljud. Finns en svensk röst installerad på datorn läses rörelserna också upp. Röster som skickar text till internet används inte.
 
-Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, vilken rörelsetangent som helst kastar på en trött boss, Esc pausar, C kalibrerar om och M styr ljudet. Rundor utan kamera sparas men räknas inte på topplistan.
+Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, vilken rörelsetangent som helst kastar på en trött boss eller springer i jakten, Esc pausar, C kalibrerar om och M styr ljudet. Rundor utan kamera sparas men räknas inte på topplistan.
 
 | Problem | Prova |
 |---|---|
@@ -136,6 +139,7 @@ node test/webb/nara.mjs
 node test/webb/kamera.mjs
 node test/webb/boss.mjs               # MILJO=djungel, godis eller spel byter miljö
 node test/webb/hinder.mjs
+node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med flera
 ```
 
 | Fil | Innehåll |
@@ -144,6 +148,7 @@ node test/webb/hinder.mjs
 | `public/js/reader.js` | Rörelsetolkning, kalibrering och övning |
 | `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, bosskampens gång, poäng och hjärtan |
 | `public/js/boss.js`, `bossar.js` | Hur bossarna rör sig och ser ut |
+| `public/js/jakt.js` | Jägarna: hur de byggs och rör sig |
 | `public/js/recorder.js` | Loggen per hinder |
 | `public/js/vinter.js`, `djungel.js`, `godis.js`, `tvspel.js` | De fyra miljöerna: hinder, landmärken, djur och växter |
 | `public/js/former.js` | Mjuka grundformer som miljöerna och figurerna byggs av |

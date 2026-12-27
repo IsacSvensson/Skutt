@@ -1,0 +1,122 @@
+/* Jakten på skärmen: lavinen, den rullande stenen, karamellfloden, dinosaurien och tornadon som kommer bakifrån.
+   Reglerna finns i Chase i rules.js. Jägaren står bakom figuren (+z) och rör sig mot kameran (−z). */
+import { clamp, damp, mix, pick, smooth, calmMotion } from './util.js';
+import { CONFIG } from './config.js';
+import { env, THREE, Mesh, Group, scene, build, matte, burst } from './world.js';
+import { lump, limb, rbox, turned, swirl, swirlBall, striped, fade, spin, curve } from './former.js';
+import { ring } from './effekter.js';
+import { sound } from './sound.js';
+
+const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], ball = new THREE.SphereGeometry(1, 18, 12), rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v); };
+const add = (to, parts, shade = 'form') => { const m = new Mesh(build(parts, shade), matte); m.castShadow = true; to.add(m); return m; };
+
+/* En hög våg tvärs över hela dalen. Lagren gungar, klumpar rullar över krönet och saker virvlar med. */
+function wave({ layers, lumps, low, high, things }) {
+  const root = new Group(), rows = layers.map(l => add(root, l)), n = 46, geo = build([[lumps, fade(low, high, -0.8, 0.7)]], 'form'), im = new THREE.InstancedMesh(geo, matte, n), o = new THREE.Object3D();
+  im.frustumCulled = false; root.add(im);
+  const loose = Array.from({ length: 10 }, (_, i) => { const m = add(root, things[i % things.length]); m.userData = { x: (i - 4.5) * 2.5 + rnd(i) * 1.6, a: i * 2.4, s: 0.85 + rnd(i, 3) * 0.4 }; return m; });
+  return { root, near: 6.4, far: 19, dust: 15, draw(t, dt, sink) {
+    rows.forEach((m, i) => { m.position.set(Math.sin(t * 1.9 + i * 2) * 0.7, Math.sin(t * 3.4 + i * 1.7) * 0.32 * (1 - sink), 0); });
+    for (let i = 0; i < n; i++) {   // toppen rör sig framåt och framsidan nedåt
+      const a = (t * (1.5 + rnd(i, 2) * 0.8) + rnd(i) * 9) * (1 - sink * 0.3), s = 0.75 + rnd(i, 4) * 0.95; o.position.set((i / n - 0.5) * 36 + Math.sin(t + i) * 0.4, 2.5 + 2.7 * Math.cos(a), 0.9 - 2.5 * Math.sin(a)); o.rotation.set(-a * 2, i, 0); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    for (const m of loose) { const u = m.userData, a = t * 1.35 + u.a; m.position.set(u.x, 3.1 + 3.3 * Math.cos(a), 0.6 - 3.1 * Math.sin(a)); m.rotation.set(-a * 1.7, u.a + t * 0.6, a * 0.7); m.scale.setScalar(u.s); }
+    root.scale.set(1, 1 - 0.86 * sink, 1 + 0.5 * sink);
+  } };
+}
+const heap = (n, y, z, r, color, k = 0) => Array.from({ length: n }, (_, i) => { const s = r * (0.82 + rnd(i, y) * 0.42); return [ball, color, [(i / (n - 1) - 0.5) * 40 + rnd(i, 7 + k), y + (rnd(i, 5 + k) - 0.5) * r * 0.7, z + (rnd(i, 9) - 0.5) * 0.8], O, [s * 1.15, s, s]]; });
+
+/* En jätte som rullar mitt på banan, med några små som studsar bredvid. Den går i bitar på slutet. */
+const R = 3.1;
+const bumpy = (r, high, f) => { const g = new THREE.SphereGeometry(r, 40, 28), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = 1 + high / r * (Math.sin(x * f + 1) * Math.sin(y * f + 2) + Math.sin(z * f + 4) * Math.sin(x * f * 0.6 - y)); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; };
+function roller(parts, little, bits) {
+  const root = new Group(), big = new Group(); root.add(big); add(big, parts, 'ingen');
+  const small = [[-4.6, 1, 0.9], [4.4, 2.2, 1.1], [-3.4, -2.4, 0.6], [3.6, -2, 0.65]].map(([x, z, r], i) => { const m = add(root, little[i % 2], 'ingen'); m.scale.setScalar(r); m.userData = { x, z, r }; return m; });
+  return { root, near: 5.6, far: 17, dust: 7, draw(t, dt, sink, v) {
+    big.rotation.x -= dt * v / R * (1 - sink); big.position.set(Math.sin(t * 1.2) * 0.7, R + Math.abs(Math.sin(t * 5)) * 0.16 * (1 - sink), 0); root.rotation.z = Math.sin(t * 1.2) * 0.03;
+    small.forEach((m, i) => { const u = m.userData; m.position.set(u.x + Math.sin(t * 2 + i) * 0.3, u.r + Math.abs(Math.sin(t * (6 + i) + i)) * 0.7 * (1 - sink), u.z); m.rotation.x -= dt * v / u.r * 0.7 * (1 - sink); });
+  }, end(z) { big.visible = false; for (let i = 0; i < 4; i++) burst((i - 1.5) * 1.6, 1.5 + i, z - 1, 34, bits, 12); sound.smash(); }, start() { big.visible = true; } };
+}
+const onto = (parts, p, r) => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = a => new THREE.Vector3(...a), at = (a, b, c) => m.compose(v(a), q.setFromEuler(new THREE.Euler(...b)), v(c)); return parts.map(([g, c, a = O, b = O, k = I, ...rest]) => [g.clone().applyMatrix4(at(a, b, k)).applyMatrix4(at(p, r, I)), c, O, O, I, ...rest]); };
+/* Saker från skidbacken som följer med i lavinen och snöbollen */
+const FIR = () => [[turned([[0.12, 0], [0.12, 0.5]], { sides: 7 }), '#7a5236'], ...[0, 1, 2].map(i => [turned([[0.85 - i * 0.2, 0], [0.4 - i * 0.1, 0.45], [0.001, 0.95]], { sides: 9 }), i % 2 ? '#2f7d5b' : '#246a4c', [0, 0.4 + i * 0.5, 0]])];
+const SKI = () => [[rbox(0.2, 2.2, 0.07, 0.03), '#d62839', [-0.2, 0, 0], [0, 0, 0.12]], [rbox(0.2, 2.2, 0.07, 0.03), '#ffb627', [0.2, 0, 0.1], [0, 0, -0.12]]], SLED = () => [[rbox(0.9, 0.14, 1.5, 0.06), '#d62839', [0, 0.25, 0]], ...[-0.38, 0.38].map(x => [limb([[x, 0, 0.8], [x, 0, -0.6], [x, 0.25, -0.95]], 0.05, 6), '#6b4a30'])];
+const MAN = () => [[ball, '#ffffff', [0, 0, 0], O, [0.62, 0.62, 0.62]], [turned([[0.12, 0], [0.001, 0.6]], { sides: 7 }), '#ff8a2e', [0, 0, -0.55], [-P / 2, 0, 0]], ...[-0.22, 0.22].map(x => [ball, '#1b2f45', [x, 0.18, -0.55], O, [0.08, 0.08, 0.06]]), [turned([[0.62, 0], [0.62, 0.06], [0.4, 0.07], [0.38, 0.55], [0.001, 0.56]], { sides: 14 }), '#22303c', [0, 0.45, 0]]];
+
+const CHASERS = {
+  lavin() {
+    const SNOW = fade('#8fb8da', '#ffffff', 0, 6);
+    return wave({ layers: [heap(17, 5, 2.6, 2.1, SNOW), heap(19, 3.2, 1.2, 1.9, SNOW, 1), heap(21, 1.1, -0.2, 1.55, SNOW, 2)], lumps: new THREE.IcosahedronGeometry(1, 2), low: '#9cc3e2', high: '#ffffff', things: [FIR(), SKI(), FIR(), MAN(), SLED()] });
+  },
+  karamell() {
+    const SYRUP = fade('#a9540f', '#ffbf5e', 0, 6), roll = (y, z, r, k) => [limb(Array.from({ length: 30 }, (_, i) => [(i / 29 - 0.5) * 42, y + 0.32 * Math.sin(i * 1.1 + k), z + 0.35 * Math.sin(i * 0.8 + k * 2)]), Array.from({ length: 30 }, (_, i) => r * (1 + 0.13 * Math.sin(i * 1.7 + k))), 14), SYRUP, O, O, I, 1.06];
+    const lolly = [[swirlBall(0.75, { flat: 0.4, n: 10, twist: 0.35, pairs: 4, sides: 20 }), striped('#ff5f9a', '#ffffff'), [0, 0.8, 0]], [limb([[0, 0.2, 0], [0, -1.2, 0]], 0.07, 7), '#ffffff']], candy = k => [[ball, k, O, O, [0.62, 0.5, 0.5], 1.05], ...[-1, 1].map(a => [turned([[0.05, 0], [0.42, 0.5], [0.36, 0.52]], { sides: 10, lobes: 5 }), k, [a * 0.55, 0, 0], [0, 0, -a * P / 2], I, 1.1])];
+    const bear = [[lump([[0, 0, 0, 0.55], [0, 0.75, 0, 0.42], [-0.32, 1.1, 0, 0.17], [0.32, 1.1, 0, 0.17], [-0.5, 0.15, -0.15, 0.2], [0.5, 0.15, -0.15, 0.2], [-0.28, -0.5, -0.15, 0.24], [0.28, -0.5, -0.15, 0.24]], { k: 0.25, detail: 5 }), fade('#e01f49', '#ff8a9c', -0.6, 1.2), O, O, I, 1.08]];
+    return wave({ layers: [[roll(4.9, 2.2, 1.75, 0)], [roll(3.2, 1.1, 1.9, 1)], [roll(1.1, 0, 1.5, 2)]], lumps: new THREE.IcosahedronGeometry(0.8, 2), low: '#b8651b', high: '#ffd68a', things: [lolly, candy('#7fd36b'), bear, candy('#5fb8f0'), candy('#c08cff')] });
+  },
+  sten() {
+    return roller([[bumpy(R - 0.06, 0.1, 1.9), '#a99c80'], [new THREE.TorusGeometry(R - 0.08, 0.2, 8, 40), '#d9ab45', O, [0, P / 2, 0], I, 1.1],
+      ...[0, 1, 2, 3, 4, 5].flatMap(i => { const a = i / 6 * 2 * P, s = i % 2 ? 1.35 : -1.35; return [[lump([[0, 0, 0, 0.6], [0.45, 0.1, 0.2, 0.4], [-0.3, 0.25, 0.3, 0.4]], { detail: 4 }), i % 2 ? '#6ea63f' : '#558a38', [s * 1.1, Math.cos(a) * 2.45, Math.sin(a) * 2.45]], [new THREE.TorusGeometry(0.55, 0.12, 7, 20), '#6f6450', [-s, Math.cos(a) * 2.66, Math.sin(a) * 2.66], [P / 2 - a, 0, 0]], [ball, '#6f6450', [-s, Math.cos(a) * 2.72, Math.sin(a) * 2.72], O, [0.2, 0.2, 0.2]]]; })],
+    [0, 1].map(i => [[lump([[0, 0, 0, 0.9], [0.4, 0.3, 0.2, 0.5], [-0.4, -0.2, 0.3, 0.5]], { k: 0.3, detail: 5, rough: 0.08 }), i ? '#8f866c' : '#b7ad90']]), ['#a99c80', '#8f866c', '#d9ab45', '#6ea63f']);
+  },
+  /* En jättesnöboll som har rullat över en skidort: skidor, pulka, gran och en snögubbe sticker ut */
+  boll() {
+    const out = (parts, a, x) => onto(parts, [x, Math.cos(a) * 2.7, Math.sin(a) * 2.7], [a, 0, 0]);
+    return roller([[bumpy(R - 0.04, 0.07, 2.6), '#f2f8ff', O, O, I, 1.02],
+      ...out(SKI(), 0.2, -0.8), ...out(FIR(), 1.5, 0.9), ...out(SKI(), 2.6, 1.3), ...out(MAN(), 3.5, -0.4), ...out(FIR(), 4.5, -1.4), ...out(SLED(), 5.4, 0.7)],
+    [0, 1].map(() => [[lump([[0, 0, 0, 0.92], [0.4, 0.3, 0.2, 0.5], [-0.4, -0.2, 0.3, 0.5]], { k: 0.3, detail: 5 }), '#e3eefa']]), ['#ffffff', '#dceaf8', '#d62839', '#2f7d5b']);
+  },
+  /* En jättekaramell med ränder, strössel och små karameller runt omkring */
+  godisboll() {
+    const TINT = ['#ffd84f', '#6fcdf2', '#7fd36b', '#ffffff', '#b497ff'];
+    return roller([[swirlBall(R, { n: 20, twist: 0.17, pairs: 5, sides: 40 }), striped('#ff4f93', '#fff4fa'), O, [0, P / 2, 0], I, 1.03], ...Array.from({ length: 34 }, (_, i) => { const x = (rnd(i) - 0.5) * 4.6, a = i * 2.4, r = Math.sqrt(R * R - x * x); return [ball, TINT[i % 5], [x, Math.cos(a) * r, Math.sin(a) * r], O, [0.24, 0.24, 0.24], 1.08]; })],
+    [0, 1].map(i => [[swirlBall(1, { n: 12, twist: 0.2, pairs: 4, sides: 20 }), striped(i ? '#6fcdf2' : '#ffb84f', '#ffffff'), O, [0, P / 2, 0]]]), ['#ff4f93', '#ffffff', ...TINT]);
+  },
+  dino() {
+    const root = new Group(), hips = new Group(), SKIN = fade('#2f9a4a', '#a4e562', 1, 5.4), BELLY = '#ffe9a8', SPIKE = '#ff8a2e', WHITE = '#ffffff', INK = '#1b2f45'; root.add(hips);
+    const tooth = (x, y, z, up) => [turned([[0.12, 0], [0.001, 0.34]], { sides: 6 }), WHITE, [x, y, z], [up ? 0 : P, 0, 0], I, 1.1];
+    add(hips, [[lump([[0, 3.1, 0.3, 1.25], [0, 3.5, -0.7, 1.05], [0, 4.2, -1.3, 0.75], [0, 3, 1.4, 0.95]], { k: 0.7, detail: 9 }), SKIN], [ball, BELLY, [0, 2.95, -0.45], [0.5, 0, 0], [0.92, 1.2, 0.9]], [limb(curve([[0, 3.1, 1.6], [0.1, 3.3, 3], [0.3, 3.8, 4.3], [0.2, 4.6, 5.3]], 9), [0.85, 0.78, 0.68, 0.58, 0.48, 0.38, 0.28, 0.2, 0.12, 0.04], 12), SKIN], ...[[4.95, -0.9], [4.6, 0.2], [4.35, 1.2], [4.2, 2.3], [4.35, 3.3]].map(([y, z], i) => [turned([[0.3, 0], [0.001, 0.75]], { sides: 6 }), SPIKE, [0, y - 0.25, z], [0.25, 0, 0], [1, 1 - i * 0.12, 1]])]);
+    const head = new Group(), jaw = new Group(); head.position.set(0, 4.7, -1.6); hips.add(head); head.add(jaw); jaw.position.set(0, -0.25, -0.1);
+    add(head, [[lump([[0, 0.35, 0, 0.85], [0, 0.25, -0.9, 0.66], [0, 0.2, -1.6, 0.52], [-0.45, 0.8, -0.35, 0.34], [0.45, 0.8, -0.35, 0.34]], { k: 0.45, detail: 9 }), fade('#3aa64e', '#a4e562', -0.4, 1.1)], ...[-1, 1].flatMap(a => [[ball, WHITE, [a * 0.44, 0.88, -0.66], O, [0.27, 0.3, 0.16], 1.08], [ball, INK, [a * 0.4, 0.84, -0.8], O, [0.12, 0.16, 0.07]], [limb([[a * 0.16, 1.02, -0.86], [a * 0.44, 1.2, -0.82], [a * 0.74, 1.26, -0.68]], [0.07, 0.1, 0.05], 6), '#1f6b38'], [ball, '#1f6b38', [a * 0.2, 0.5, -2], O, [0.08, 0.07, 0.05]]]), ...[-0.42, -0.21, 0, 0.21, 0.42].map(x => tooth(x, -0.1, -1.85 + x * x * 1.6, false)), [turned([[0.24, 0], [0.001, 0.6]], { sides: 6 }), SPIKE, [0, 1.05, 0.1], [0.3, 0, 0]]]);
+    add(jaw, [[lump([[0, -0.1, -0.5, 0.5], [0, -0.12, -1.2, 0.42]], { k: 0.4, detail: 6 }), '#7fcf55'], [ball, '#7a1f3a', [0, 0.16, -0.9], O, [0.42, 0.14, 0.72]], [ball, '#ff7f92', [0, 0.26, -1.05], O, [0.24, 0.08, 0.5]], ...[-0.3, 0, 0.3].map(x => tooth(x, 0.12, -1.5 + x * x * 1.6, true))]);
+    const leg = [[lump([[0, 0, 0, 0.85], [0, -0.8, -0.25, 0.62], [0, -1.6, 0.15, 0.42], [0, -2.2, -0.1, 0.42], [0, -2.45, -0.5, 0.36]], { k: 0.45, detail: 7 }), fade('#2a8a43', '#5fc452', -2.6, 0.4)], ...[-0.28, 0, 0.28].map(x => [ball, WHITE, [x, -2.6, -0.88], O, [0.11, 0.11, 0.2]])], arm = [[limb([[0, 0, 0], [0, -0.45, -0.25], [0, -0.55, -0.7]], [0.24, 0.2, 0.15], 9), '#5fc452'], ...[-0.09, 0.09].map(x => [ball, WHITE, [x, -0.55, -0.88], O, [0.06, 0.06, 0.13]])];
+    const joint = (at, parts) => { const g = new Group(); g.position.set(...at); hips.add(g); add(g, parts); return g; }, legs = [-1, 1].map(a => joint([a * 1.05, 2.85, 0.5], leg)), arms = [-1, 1].map(a => joint([a * 0.85, 3.75, -1.35], arm));
+    return { root, near: 7, far: 19, dust: 3, draw(t, dt, sink, v) {
+      const run = t * 7.5, k = 1 - sink; legs.forEach((l, i) => { l.rotation.x = Math.sin(run + i * P) * 0.85 * k; }); arms.forEach((a, i) => { a.rotation.x = Math.sin(run * 2 + i) * 0.35; });
+      hips.position.y = Math.abs(Math.sin(run)) * 0.35 * k - 1.6 * smooth(0.2, 0.7, sink); hips.rotation.set(0.07 * Math.sin(run * 2) * k - 0.42 * smooth(0.1, 0.7, sink), 0, 0.07 * Math.sin(run) * k); head.rotation.set(0.14 * Math.sin(run * 2 + 1) * k, 0.2 * Math.sin(t * 1.4) + sink * 0.3 * Math.sin(t * 6), 0); jaw.rotation.x = -0.28 - 0.26 * Math.sin(t * 4.2) * k;
+      root.position.x = Math.sin(t * 0.9) * 0.9 * k;
+    } };
+  },
+  tornado() {
+    const root = new Group(), funnel = add(root, [[swirl(Array.from({ length: 24 }, (_, i) => [0.45 * Math.sin(i * 0.5), i * 0.45, 0.4 * Math.cos(i * 0.45)]), Array.from({ length: 24 }, (_, i) => 0.5 + 2.9 * (i / 23) ** 1.5 + 0.15 * Math.sin(i * 1.9)), { sides: 28, pairs: 4, twist: 0.3 }), striped('#767fa6', '#dfe5f8')], [lump(spin(9, a => [[Math.cos(a) * 2.6, 10.4, Math.sin(a) * 2.6, 1.5]]).concat([[0, 10.8, 0, 2.2]]), { k: 0.8, detail: 8 }), fade('#6b7398', '#e6eafa', 9.4, 12)]], 'ingen');
+    const foot = add(root, [[lump(spin(8, a => [[Math.cos(a) * 1.3, 0.15, Math.sin(a) * 1.3, 0.65]]), { k: 0.4, detail: 5 }), fade('#a89a7c', '#ddd2b4', 0, 0.9)]]);
+    const block = (k, w) => [[rbox(w, 0.7, 0.9, 0.06), k], ...Array.from({ length: Math.round(w / 0.5) }, (_, i) => [turned([[0.16, 0], [0.16, 0.14], [0.001, 0.15]], { sides: 10 }), k, [(i + 0.5) * 0.5 - w / 2, 0.35, 0]])], set = k => [[rbox(1.5, 1.15, 0.9, 0.16), k], [rbox(1.1, 0.82, 0.12, 0.08), '#2a2d42', [-0.1, 0, -0.42]], [rbox(0.94, 0.66, 0.06, 0.05), '#5ff0ff', [-0.1, 0, -0.48], O, I, 1.4], ...[-1, 1].map(a => [limb([[0, 0.5, 0], [a * 0.45, 1.25, 0]], 0.035, 5), '#c9ced8'])];
+    const cow = [[rbox(1.3, 0.8, 0.7, 0.05), '#ffffff'], [rbox(0.55, 0.55, 0.55, 0.05), '#ffffff', [0.8, 0.35, 0]], [rbox(0.2, 0.3, 0.6, 0.04), '#ffb3c4', [1.05, 0.22, 0]], [rbox(0.45, 0.4, 0.74, 0.04), '#33303c', [-0.25, 0.1, 0]], ...[[-0.45, -0.22], [-0.45, 0.22], [0.45, -0.22], [0.45, 0.22]].map(([x, z]) => [rbox(0.2, 0.6, 0.2, 0.03), '#33303c', [x, -0.65, z]])];
+    const loose = [cow, block('#e8413c', 1.5), set('#ff8a2e'), block('#ffd24a', 2), block('#2f7fe0', 1), set('#1f9f93'), block('#35b558', 1.5)].map((q, i) => { const m = add(root, q); m.userData = { a: i * 0.9, y: 1.8 + i * 1.15, r: 2.3 + i * 0.32, w: 2.9 - i * 0.16 }; return m; });
+    return { root, near: 5.6, far: 17, dust: 3.5, draw(t, dt, sink) {
+      funnel.rotation.y = -t * 5.5; foot.rotation.y = -t * 3; root.position.x = Math.sin(t * 1.1) * 1.7 * (1 - sink); root.rotation.z = 0.06 * Math.sin(t * 1.7);
+      for (const m of loose) { const u = m.userData, a = u.a - t * u.w; m.position.set(Math.cos(a) * u.r * (1 + sink * 1.4), Math.max(0.5, u.y * (1 - sink * sink) + 0.4 * Math.sin(t * 2 + u.a)), Math.sin(a) * u.r * (1 + sink * 1.4)); m.rotation.set(t * 1.3 + u.a, -a, t * 0.8); }
+      const k = 1 - 0.97 * smooth(0.15, 0.95, sink); funnel.scale.set(k, mix(1, k, 0.5), k); foot.scale.setScalar(k);
+    } };
+  },
+};
+
+const made = {}; let shown = null, z = 60, clock = 0, sink = 0, puff = 0, rumble = 0, ended = false;
+export function hideChase() { if (shown) shown.root.visible = false; shown = null; }
+/* Jägaren kommer bakifrån, håller avståndet som försprånget anger och ger till sist upp och blir efter */
+export function drawChase(dt, game) {
+  const f = game.chase, on = f?.turned;
+  if (on && !shown) { shown = made[f.kind] ??= CHASERS[f.kind](); if (!shown.root.parent) scene.add(shown.root); shown.root.visible = true; shown.start?.(); z = 58; clock = 0; sink = 0; ended = false; }
+  const c = shown; if (!c) return;
+  clock += dt; const over = !on || f.state === 'ut', calm = calmMotion.matches;
+  if (!over) z += (mix(c.near, c.far, f.lead) - z) * damp(f.state === 'in' ? 1.9 : 1.6, dt);
+  else { z += game.speed * dt * smooth(0, 0.5, sink); sink = Math.min(1, sink + dt / 1.5); if (!ended && sink > 0.18) { ended = true; c.end?.(z); if (!c.end) { burst(0, 0.5, z - 2, 40, env.dust, 9); sound.land(1); } } if (z > 66 || (sink >= 1 && !on && z > 45)) return hideChase(); }
+  c.root.position.z = z; c.draw(clock, dt, sink, game.speed);
+  if (over) return;
+  if ((puff -= dt) < 0) { puff = 0.07; burst((Math.random() - 0.5) * c.dust, 0.3, z - 3, 2, env.dust, 5); }
+  if ((rumble -= dt) < 0) { rumble = 0.62; sound.rumble(1 - clamp((z - 5) / 30, 0, 0.85)); }
+  if (!calm) game.shake = Math.max(game.shake, 0.5 * clamp(1 - (z - c.near) / 9, 0, 1));
+}
+export const chaseBurst = x => { ring(x, env.dust, 5, 2.4); };
+export const chaseKind = () => { const list = CONFIG.miljo[env.name].chase, k = pick(list.length > 1 ? list.filter(n => n !== last) : list); last = k; return k; }; let last = '';

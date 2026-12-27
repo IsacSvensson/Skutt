@@ -53,8 +53,8 @@ export const sound = {
     if (name === 'vanster' || name === 'hoger') { const pan = name === 'vanster' ? -1 : 1; this.tone(587, { len: 0.09, vol: 0.3, pan }); this.tone(587, { len: 0.12, vol: 0.3, pan, at: 0.14 }); }
     if (name === 'handV' || name === 'handH') this.tone(1319, { len: 0.2, vol: 0.18, type: 'sine', pan: name === 'handV' ? -0.8 : 0.8 });
     if (name === 'nere') { this.tone(520, { len: 0.1, vol: 0.2 }); this.tone(390, { to: 160, len: 0.55, vol: 0.28, at: 0.1 }); }
-    if (name === 'spring') [523, 659, 523, 659].forEach((f, i) => this.tone(f, { at: i * 0.08, len: 0.08, vol: 0.22 }));
-    voice.say({ hoppa: 'Hoppa!', ducka: 'Ducka!', nere: 'Ducka länge!', spring: 'Spring!', vanster: 'Vänster!', hoger: 'Höger!' }[name]);
+    if (name === 'spring' || name === 'jakt') [523, 659, 523, 659].forEach((f, i) => this.tone(f, { at: i * 0.08, len: 0.08, vol: 0.22 }));
+    voice.say({ hoppa: 'Hoppa!', ducka: 'Ducka!', nere: 'Ducka länge!', spring: 'Spring!', jakt: 'Spring!', vanster: 'Vänster!', hoger: 'Höger!' }[name]);
   },
   star(n) { this.tone(1047 * 2 ** (n / 12), { len: 0.1, vol: 0.16, type: 'sine' }); },
   ready() { [523, 784, 1047, 1568].forEach((f, i) => this.tone(f, { at: i * 0.08, len: 0.3, vol: 0.22 })); voice.say('Superkraft!'); },
@@ -65,6 +65,7 @@ export const sound = {
   smash() { this.noise(0.3, 0.7, 1300); this.tone(140, { to: 45, len: 0.28, type: 'square', vol: 0.14 }); this.tone(880, { to: 1320, len: 0.12, vol: 0.12, at: 0.06 }); },
   toss() { this.tone(300, { to: 700, len: 0.2, type: 'sine', vol: 0.18 }); this.noise(0.18, 0.25, 1600); },
   boss() { [98, 98, 131, 87].forEach((f, i) => this.tone(f, { at: i * 0.22, len: 0.3, type: 'sawtooth', vol: 0.2 })); this.noise(0.7, 0.5, 400); },
+  rumble(k) { this.noise(0.75, 0.25 + 0.6 * k, 170 + 120 * k); },
   hurt() { this.noise(0.12, 0.45, 1800); this.tone(420, { to: 180, len: 0.14, type: 'square', vol: 0.12 }); },
   dizzy() { [880, 740, 880, 740].forEach((f, i) => this.tone(f, { at: i * 0.11, len: 0.12, type: 'sine', vol: 0.2 })); },
   win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tone(f, { at: i * 0.11, len: 0.28, vol: 0.28 })); this.noise(0.8, 0.5, 2600); },

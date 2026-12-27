@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../public/js/config.js';
 import { measure, PoseReader, Settle, PowerReader, RunMeter, StandStill, Practice } from '../public/js/reader.js';
-import { modeFrom, Planner, Fight, freeLane, withRide, rideBoost } from '../public/js/rules.js';
+import { modeFrom, Planner, Fight, Chase, chaseAt, freeLane, withRide, rideBoost } from '../public/js/rules.js';
 import { Recorder } from '../public/js/recorder.js';
 
 /* En påhittad kropp. up = hur högt kroppen är (i kroppslängder), down = hur djup duckningen är */
@@ -161,6 +161,13 @@ test('bossen: ett hjärta per omgång, alla kommer vidare', () => {
   assert.equal(play(10, 4).rows, c.bars * (c.attacks + c.moreAttacks)); assert.ok(play(60, 4).rows <= c.bars * c.maxAttacks); const f = new Fight(5); assert.equal(f.hit(), false, 'bara när den är trött');
   // Löpningen ger ungefär en träff per steg
   const r = new RunMeter(); let hits = 0; for (let t = 0; t < c.window; t += 1 / 11) if (r.add(figure({ scale: 0.6, knee: wave2(t), lift: 0.05 }), 1 / 11)) hits++; assert.ok(hits >= c.hits, String(hits));
+});
+
+test('jakten: en rörelse i sekunden räcker, den som står still går också vidare', () => {
+  const c = CONFIG.chase, play = perSec => { const f = new Chase(2, 'lavin'); let t = 0, owed = 0, e; const states = []; assert.equal(f.step(), false, 'bara när man ska springa'); assert.equal(f.update(1, false), null, 'väntar på de sista hindren');
+    while (t < 60) { t += 0.05; e = f.update(0.05, true); if (e) states.push(e); if (f.running) { owed += perSec * 0.05; while (owed >= 1) { owed--; f.step(); } assert.ok(f.lead >= 0 && f.lead <= 1); } if (e === 'slut') break; } return { f, t, states }; };
+  for (const [rate, won] of [[4, true], [1, true], [0.8, true], [0.3, false], [0, false]]) { const p = play(rate); assert.equal(p.f.won, won, String(rate)); assert.deepEqual(p.states, ['in', 'spring', 'ut', 'slut']); assert.ok(p.t < 20); }
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 9, 10, 12].filter(chaseAt), [2, 4, 7, 9, 12]); for (const [n, m] of Object.entries(CONFIG.miljo)) { assert.ok(m.chase.length >= 2, n); for (const k of m.chase) assert.ok(c.names[k], k); }
 });
 
 test('normalläget rättas när barnet har flyttat sig efter kalibreringen', () => {

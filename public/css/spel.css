@@ -194,6 +194,8 @@ body:not([data-lage=spel]) .iSpel{display:none}
 #boss i{display:block;height:100%;background:#ff5a4d;transform-origin:left;transition:transform .15s}
 #boss div::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33.3% - 1.5px),#fff 0 calc(33.3% + 1.5px),transparent 0 calc(66.6% - 1.5px),#fff 0 calc(66.6% + 1.5px),transparent 0)}
 #signal{top:78px}
+.medJakt #boss i{background:#35c46a}.medJakt #boss div::after{display:none}   /* i jakten visar mätaren försprånget */
+#extraRad{display:flex;gap:26px}
 .medBoss #signal{left:76%}   /* så att bossen syns */
 #svit[data-x="2"]:not(:empty){background:#b5480f}
 #svit[data-x="3"]:not(:empty){background:var(--rod2)}

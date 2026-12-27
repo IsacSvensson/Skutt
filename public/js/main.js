@@ -11,7 +11,7 @@ import { tracker, reader, on as camera_, loadTracker, openCamera, closeCamera, t
 import { env, setMiljo, V3, renderer, scene, camera, sun } from './world.js';
 import { updateEffects } from './effekter.js';
 import { dress, setAvatarPose, updateAvatar } from './avatar.js';
-import { player, game, on, jump, setLane, resetRound, step, nextCue, powerReady, usePower, hitBoss, bossDone } from './game.js';
+import { player, game, on, jump, setLane, resetRound, step, nextCue, powerReady, usePower, hitBoss, bossDone, runStep, chaseDone } from './game.js';
 
 const ui = { mode: 'vem', since: 0 };
 const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null };
@@ -97,7 +97,7 @@ $('byt').onclick = () => { leaveCamera(); showPlayers(); };
 /* ---------- Meny och topplista ---------- */
 function leaveCamera() { calibration.stop(); game.byCamera = false; closeCamera(); reader.base = null; keepAwake(false); }
 function goMenu() { leaveCamera(); showError('menyFel', ''); show('ovaIgen', !!who.limits); setMode('meny'); resetRound({ auto: true }); }
-document.querySelectorAll('input[name=lage]').forEach(r => { r.onchange = () => { show('tidVal', choice('lage') === 'tid'); show('bossRad', choice('lage') === 'fjall'); }; });
+document.querySelectorAll('input[name=lage]').forEach(r => { r.onchange = () => { show('tidVal', choice('lage') === 'tid'); show('extraRad', choice('lage') === 'fjall'); }; });
 
 for (const key of ['fjall', ...[60, 90, 180].flatMap(s => ['lugnt', 'lagom', 'snabbt'].map(t => `tid-${s}-${t}`))]) $('listLage').add(new Option(modeFrom(key).name, key));
 let listFrom = 'meny', newest = null, listId = 0;
@@ -207,7 +207,7 @@ camera_.seen = (m, dt, move, world) => {
   if (move && ui.mode === 'spel' && game.byCamera && (counting > 0 || game.waiting)) { if (counting > 0) settle.add(m, performance.now() / 1000); syncBody(); }
   else if (move && ui.mode === 'spel' && game.byCamera) {
     m.hands.forEach((up, i) => { if (up) player.handAt[i] = game.time; });
-    if (game.boss?.tired && runner.add(m, dt)) hitBoss();
+    if ((game.boss?.tired || game.chase?.running) && runner.add(m, dt)) { hitBoss(); runStep(); }
     if (powerReady()) { const name = powers.update(m, dt, move.laneChanged || move.ducking); if (name && usePower(name)) endTry(name); else if (name) { powers.held = 0; powers.steps = []; } }
     if (reader.close && performance.now() - toldAt > CONFIG.pose.CLOSE_EVERY * 1000) { toldAt = performance.now(); tooClose++; flashText('Backa lite!'); voice.say('Backa lite'); }
     if (move.jumped) jump();
@@ -233,7 +233,7 @@ function updateHandsUp(up, dt) {
 /* ---------- Runda ---------- */
 /* 3-2-1 innan spelet fortsätter efter paus, omkalibrering eller när spelaren kommer tillbaka i bild */
 let counting = 0, countShown = 0, settle = new Settle(), toldAt = 0, tooClose = 0;
-function syncBody() { if (game.byCamera) { player.lane = reader.lane; player.duckCam = reader.ducking; } }
+function syncBody() { if (game.byCamera) { if (!game.chase?.turned) player.lane = reader.lane; player.duckCam = reader.ducking; } }
 function countIn() { counting = CONFIG.countIn; countShown = 0; settle = new Settle(); player.duckKey = false; syncBody(); }
 function countDown(dt) {
   const n = Math.ceil(counting); if (n !== countShown) { countShown = n; bigText(String(n)); sound.tick(); }
@@ -245,9 +245,9 @@ let lastKey = 'fjall', startedAt = 0, frames = 0, playTime = 0;
 function startRound(again = false) {
   lastKey = chosenMode(); startedAt = Date.now(); frames = playTime = 0; newest = null; counting = 0; powers.reset();
   if (game.byCamera) { const b = reader.base; reader.setBase(b, reader.home); tooClose = 0; }
-  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked });
+  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, chases: $('jakter').checked });
   $('hjartan').replaceChildren(...Array.from({ length: game.mode.hearts }, () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.innerHTML = '<use href="#i-hjarta"/>'; return s; }));
-  document.body.classList.remove('medBoss'); show('boss', false); show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
+  document.body.classList.remove('medBoss', 'medJakt'); show('boss', false); show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
   on.score(); setMode('spel');
   if (again && game.byCamera) countIn(); else { flashText('Kör!'); sound.go(); }   // en ny runda börjar med 3-2-1, då mäts normalläget om
 }
@@ -256,7 +256,7 @@ function resume() { if (ui.mode === 'paus') { setMode('spel'); countIn(); } }
 
 /* Packar ihop rundan och skickar den till servern */
 function report(finished) {
-  const g = game, r = reader; bossDone();
+  const g = game, r = reader; bossDone(); chaseDone();
   if (who.id === null || !g.total) return Promise.resolve(null);
   if (g.byCamera && powerReady() && powers.t > 1) endTry(null);   // redo, men aldrig använd
   const id = newest = crypto.randomUUID(), round1 = v => Math.round(v * 10) / 10;
@@ -298,6 +298,15 @@ on.boss = (what, b) => {
   if (what === 'vinst') flashText(`${name} är besegrad!`, 2200); if (what === 'flykt') flashText(`${name} sprang sin väg!`, 2200);
   bar.style.transform = `scaleX(${b.hp / b.full})`; document.body.classList.toggle('medBoss', what !== 'slut'); show('boss', what !== 'slut'); show('niva', what === 'slut' && game.mode.climb);
 };
+on.chase = (what, f) => {
+  const name = CONFIG.chase.names[f.kind], busy = what !== 'slut', bar = $('boss').querySelector('i');
+  if (what === 'in') { $('boss').firstElementChild.textContent = name; $('bossOrk').setAttribute('aria-label', 'Försprång'); flashText(name + ' kommer!', 1900); }
+  if (what === 'spring') { runner.reset(); flashText('Spring!'); }
+  if (what === 'vinst') flashText('Du kom undan!', 2000); if (what === 'nara') flashText('Puh, det var nära!', 2000);
+  bar.style.transform = `scaleX(${f.lead.toFixed(3)})`; if (what === 'nu' || what === 'steg') return;
+  document.body.classList.toggle('medBoss', busy); document.body.classList.toggle('medJakt', busy); show('boss', busy); show('niva', !busy && game.mode.climb);
+  if (!busy) { $('bossOrk').setAttribute('aria-label', 'Bossens ork'); syncBody(); }
+};
 on.power = name => { if (name) { flashText(POWERS[name]); $('aktiv').firstElementChild.textContent = POWERS[name].replace('!', ''); } };
 on.ride = name => { if (name) { flashText(RIDE_NAMES[name] + '!'); $('fard').firstElementChild.textContent = RIDE_NAMES[name]; } else floatText('Hoppsan!', 'krock'); };
 function updatePower() {
@@ -318,14 +327,14 @@ on.score = () => {
 };
 
 /* ---------- Feedback på skärmen ---------- */
-const CUES = { hoppa: 'Hoppa', ducka: 'Ducka', vanster: 'Kliv åt vänster', hoger: 'Kliv åt höger', bra: 'Stå kvar', handV: 'Ta stjärnan!', handH: 'Ta stjärnan!', nere: 'Ducka länge', spring: 'Spring och kasta!' };
+const CUES = { hoppa: 'Hoppa', ducka: 'Ducka', vanster: 'Kliv åt vänster', hoger: 'Kliv åt höger', bra: 'Stå kvar', handV: 'Ta stjärnan!', handH: 'Ta stjärnan!', nere: 'Ducka länge', spring: 'Spring och kasta!', jakt: 'Spring på stället!' };
 let cueShown = '', cueFor = null;
 function updateCue() {
   const c = game.waiting ? null : nextCue(), el = $('signal');
   if (el.hidden === !!c) el.hidden = !c;
   if (!c) return;
   if (c.id !== cueFor && counting <= 0) { cueFor = c.id; sound.cue(c.cue); }   // en gång per hinder
-  if (c.cue !== cueShown) { cueShown = c.cue; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + c.cue); el.querySelector('span').textContent = CUES[c.cue]; }
+  if (c.cue !== cueShown) { cueShown = c.cue; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + (c.cue === 'jakt' ? 'snoboll' : c.cue)); el.querySelector('span').textContent = CUES[c.cue]; }
   el.style.setProperty('--kvar', c.left.toFixed(3)); el.classList.toggle('nu', c.now);
 }
 function floatText(text, cls = '') {
@@ -368,14 +377,14 @@ addEventListener('keydown', e => {
   if (counting > 0 && !['arrowleft', 'a', 'arrowright', 'd'].includes(k)) return;
   const left = () => setLane(player.lane - 1), right = () => setLane(player.lane + 1), down = () => { player.duckKey = true; };
   const act = { arrowleft: left, a: left, arrowright: right, d: right, arrowup: jump, w: jump, ' ': jump, arrowdown: down, s: down }[k];
-  if (act) { e.preventDefault(); if (!e.repeat) { act(); hitBoss(); } }        // när bossen är trött är varje tryck ett kast
+  if (act) { e.preventDefault(); if (!e.repeat) { act(); hitBoss(); runStep(); } }        // när bossen är trött är varje tryck ett kast, i jakten ett steg
 });
 // 1, 2 och 3 startar superkrafterna när man spelar utan kamera
 addEventListener('keydown', e => { const name = { 1: 'flyga', 2: 'snoboll', 3: 'aka' }[e.key]; if (name && ui.mode === 'spel' && counting <= 0) usePower(name); });
 addEventListener('keyup', e => { if (['arrowdown', 's'].includes(e.key.toLowerCase())) player.duckKey = false; });
 addEventListener('blur', () => { player.duckKey = false; });
 let swipe = null;
-$('scen').addEventListener('pointerdown', e => { sound.unlock(); swipe = { x: e.clientX, y: e.clientY }; if (ui.mode === 'spel' && counting <= 0 && !game.waiting) hitBoss(); });
+$('scen').addEventListener('pointerdown', e => { sound.unlock(); swipe = { x: e.clientX, y: e.clientY }; if (ui.mode === 'spel' && counting <= 0 && !game.waiting) { hitBoss(); runStep(); } });
 $('scen').addEventListener('pointermove', e => {
   if (!swipe || ui.mode !== 'spel' || counting > 0) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
@@ -388,14 +397,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 
 /* ---------- Kameran i 3D-världen ---------- */
 const view = { pos: V3(-5.4, 1.9, -5.2), look: V3(0, 1.15, 0), sx: 0, sy: 0, ratio: Math.min(devicePixelRatio || 1, 1.75), w: 0, h: 0 }, aim = V3();
-let fovExtra = 0;
+let fovExtra = 0, turn = 0;
 function updateCamera(dt) {
   const w = innerWidth, h = innerHeight, narrow = w <= 760, playing = ui.mode === 'spel' || ui.mode === 'paus' || (ui.mode === 'kalibrering' && calibration.resume), demo = ui.mode === 'kalibrering' && !!calibration.practice, dresser = ui.mode === 'ny';
   if (w !== view.w || h !== view.h) { view.w = w; view.h = h; renderer.setPixelRatio(view.ratio); renderer.setSize(w, h, false); }
-  sun.position.z += ((playing || demo ? 5 : -6) - sun.position.z) * damp(3, dt);   // i menyn lyser solen på ansiktet, i spelet på ryggen
-  const aspect = w / h, k = damp(3.2, dt), far = clamp(1.15 / aspect, 1, 1.7);   // i stående format backar kameran så att alla filer får plats
-  view.pos.lerp(playing ? aim.set(player.x * 0.32, 3.7 * mix(1, far, 0.6), 6.4 * far) : demo ? aim.set(0, 2.9, 6.8) : dresser ? aim.set(0, 1.35, narrow ? -6.4 : -4.3) : aim.set(-5.4, 1.9, -5.2), k);
-  view.look.lerp(playing ? aim.set(player.x * 0.32, 1.15, -7) : demo ? aim.set(0, 1.4, 0) : dresser ? aim.set(0, 0.98, 0) : aim.set(0, 1.15, 0), k);
+  // I jakten svänger kameran runt figuren och visar vad som kommer bakifrån
+  turn = clamp(turn + (playing && game.chase?.turned ? 1 : -1) * dt / (calmMotion.matches ? 0.01 : 1.1), 0, 1); const swing = smooth(0, 1, turn), side = Math.PI * swing;
+  sun.position.z += (((playing && swing < 0.5) || demo ? 5 : -6) - sun.position.z) * damp(3, dt);   // i menyn lyser solen på ansiktet, i spelet på ryggen
+  const aspect = w / h, k = damp(mix(3.2, 14, Math.min(1, turn * 4)), dt), far = clamp(1.15 / aspect, 1, 1.7);   // i stående format backar kameran så att alla filer får plats
+  view.pos.lerp(playing ? aim.set(player.x * 0.32 * (1 - swing) - Math.sin(side) * 5 - 1.1 * swing, mix(3.7 * mix(1, far, 0.6), 2.5 * mix(1, far, 0.3), swing), Math.cos(side) * mix(6.4, 7, swing) * far) : demo ? aim.set(0, 2.9, 6.8) : dresser ? aim.set(0, 1.35, narrow ? -6.4 : -4.3) : aim.set(-5.4, 1.9, -5.2), k);
+  view.look.lerp(playing ? aim.set(player.x * 0.32 * (1 - swing), mix(1.15, 2.2, swing), -7 * Math.cos(side)) : demo ? aim.set(0, 1.4, 0) : dresser ? aim.set(0, 0.98, 0) : aim.set(0, 1.15, 0), k);
   // Skjuter bilden åt sidan så att panelen inte täcker figuren
   view.sx += ((playing || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing || !narrow ? 0 : 0.27) - view.sy) * k;
   camera.position.copy(view.pos); camera.position.y += player.fly * 2.2 - (calmMotion.matches ? 0 : 0.14 * player.land);   // följer med upp när figuren flyger
@@ -432,7 +443,8 @@ function frame(now) {
   if (ui.mode === 'spel') { updateCue(); updatePower(); if (game.mode.climb) $('nivaRad').style.transform = `scaleX(${(game.clock / CONFIG.climb.levelTime % 1).toFixed(3)})`; else $('tid').firstElementChild.style.transform = `scaleX(${clamp(game.left / game.mode.seconds, 0, 1)})`; }
   updateCamera(dt); renderer.render(scene, camera); adaptQuality(dt);
 }
-/* Valet av bossar sparas också på datorn */
+/* Valet av bossar och jakter sparas också på datorn */
+$('jakter').checked = store.get('jakter') !== 'av'; $('jakter').onchange = () => store.set('jakter', $('jakter').checked ? 'på' : 'av');
 $('bossar').checked = store.get('bossar') !== 'av'; $('bossar').onchange = () => store.set('bossar', $('bossar').checked ? 'på' : 'av');
 /* Miljön sparas på datorn och gäller alla spelare */
 function chooseMiljo(name) {
@@ -445,4 +457,4 @@ showPlayers();
 requestAnimationFrame(frame);
 
 // Handtag för felsökning och tester, till exempel snospurten.reader.rise i konsolen
-window.snospurten = { env, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss, get counting() { return counting; }, get who() { return who; } };
+window.snospurten = { env, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss, runStep, get counting() { return counting; }, get who() { return who; } };

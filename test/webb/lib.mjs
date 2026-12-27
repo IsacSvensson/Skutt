@@ -48,7 +48,7 @@ function fakePlayer() {
     if (pr) { if (step !== pr.i) { step = pr.i; setTimeout(() => { const s = pr.step; if (/hoppa/.test(s)) P.do('jump'); else if (s === 'ducka') P.do('duck'); else P.goal = { vanster: -0.35, hoger: 0.35, mitten: 0 }[s]; }, 700); } return; }
     step = null; if (S.ui.mode !== 'spel') return;
     const star = S.game.stars.find(s => !s.done && s.side); P.hand = star && -star.z / S.game.speed < 0.8 ? star.side : 0;
-    P.pose = S.game.boss?.tired ? 'snoboll' : P.power && S.powerReady() ? P.power : null;
+    P.pose = S.game.boss?.tired || (S.game.chase?.running && !P.lazy) ? 'snoboll' : P.power && S.powerReady() ? P.power : null;
     const r = S.game.rows.find(r => !r.done); if (r?.then && !r.jumped && r.acted && -r.z / S.game.speed < 0.5) { r.jumped = true; P.long = 0; P.do(r.then === 'low' ? 'jump' : 'duck'); } if (!r || r.acted || S.game.power) return; const eta = -r.z / S.game.speed;
     if (r.type !== 'block' && eta < 0.45 + Math.random() * 0.1) { r.acted = true; P.long = r.hold || 0; P.do(r.type === 'low' ? 'jump' : 'duck'); }
     if (r.type === 'block' && eta < 1.1) { r.acted = true; const l = S.player.lane; if (r.blocked.includes(l)) P.goal = ([0, 1, 2].filter(x => !r.blocked.includes(x)).sort((a, b) => Math.abs(a - l) - Math.abs(b - l))[0] - 1) * 0.38; }
