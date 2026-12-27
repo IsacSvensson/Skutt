@@ -10,7 +10,7 @@ import { calibration } from './ui/kalibrering.js';
 /* ang: 0 = bakom figuren, −π = rakt framför, π/2 = från sidan med färden åt höger. soft = sekunder innan kameran är framme. */
 const shot = (ang, rad, h, look = [0, 1.15, 0], more) => ({ ang, rad, h, look: V3(...look), shift: 0, fov: 0, roll: 0, near: 0.1, soft: 0.3, ...more });
 const SHOTS = {
-  meny: shot(-2.34, 7.5, 1.9), klader: shot(-Math.PI, 4.3, 1.35, [0, 0.98, 0]), ovning: shot(0, 6.8, 2.9, [0, 1.4, 0]), slut: shot(-2.75, 5.4, 1.5, [0, 1.2, 0], { soft: 0.55 }),
+  meny: shot(-2.34, 7.5, 1.9, undefined, { near: 2.6 }), klader: shot(-Math.PI, 4.3, 1.35, [0, 0.98, 0]), ovning: shot(0, 6.8, 2.9, [0, 1.4, 0]), slut: shot(-2.75, 5.4, 1.5, [0, 1.2, 0], { soft: 0.55 }),
   spel: shot(0, 6.4, 3.7, [0, 1.15, -7]), bakat: shot(-2.985, 7.1, 2.5, [0, 2.2, 7], { soft: 0.36 }),
 };
 export const view = { ang: -2.34, rad: 7.5, h: 1.9, shift: 0, look: V3(0, 1.15, 0), fov: 0, roll: 0, sx: 0, sy: 0, face: 1, speed: { ang: 0, rad: 0, h: 0, shift: 0, x: 0, y: 0, z: 0, fov: 0, roll: 0 } };
@@ -23,7 +23,7 @@ let dip = 0, dipV = 0, landed = 0, clock = 0, rush = 0;
 const noise = (t, k) => Math.sin(t * 31 + k * 7.1) * 0.6 + Math.sin(t * 47.3 + k * 3.7) * 0.4;
 
 export function updateCamera(dt) {
-  const { w, h } = fit(), aspect = w / h, narrow = w <= 760, calm = calmMotion.matches, resume = ui.mode === 'kalibrering' && calibration.resume, playing = ui.mode === 'spel' || ui.mode === 'paus' || resume, scene = playing ? game.scene : null;
+  const { w, h } = fit(), aspect = w / h, narrow = w <= 760 && h > w, calm = calmMotion.matches, resume = ui.mode === 'kalibrering' && calibration.resume, playing = ui.mode === 'spel' || ui.mode === 'paus' || resume, scene = playing ? game.scene : null;
   const name = playing ? (scene?.front ? 'bakat' : 'spel') : ui.mode === 'kalibrering' && calibration.practice ? 'ovning' : ui.mode === 'ny' ? 'klader' : ui.mode === 'slut' ? 'slut' : 'meny', s = scene?.view ?? SHOTS[name], v = view.speed; clock += dt;
   // Smal skärm: kameran backar så att alla filer får plats
   const far = playing ? clamp(1.15 / aspect, 1, 1.7) : name === 'klader' && narrow ? 1.5 : 1, own = !!scene?.view, soft = calm ? 0.06 : s.soft;

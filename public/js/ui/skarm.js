@@ -17,6 +17,10 @@ export function setMode(mode) {
   document.activeElement?.blur(); bigText('');
 }
 
+/* Gränssnittet är ritat för 1280 × 720 och växer med skärmen, så att allt går att läsa på två meters håll även på en stor tv */
+const fitUi = () => document.documentElement.style.setProperty('--z', Math.min(2.6, Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720))).toFixed(3));
+addEventListener('resize', fitUi); fitUi();
+
 let timer;
 export function bigText(text, words = false) { clearTimeout(timer); const el = $('stort'); el.textContent = text; el.hidden = !text; el.classList.toggle('text', words); }
 export function flashText(text, ms = 1100) { bigText(text, true); timer = setTimeout(() => bigText(''), ms); }

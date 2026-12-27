@@ -7,7 +7,7 @@
 <link rel="icon" href="/ikon.svg">
 <link rel="stylesheet" href="/css/spel.css">
 </head>
-<body data-lage="vem">
+<body data-lage="vem" data-varld="vinter">
 
 <canvas id="scen" aria-label="Spelbanan i 3D"></canvas>
 
@@ -30,11 +30,31 @@
   <symbol id="i-spring" viewBox="0 0 48 48"><circle cx="22" cy="9" r="4.5"/><path d="M22 16v13M22 29l9-1v9M22 29l-4 15M22 19l-9 5 4 6M22 19l10 3 5-7"/><circle cx="42" cy="9" r="3"/></symbol>
   <symbol id="i-stjarna" viewBox="0 0 48 48"><path d="M24 4l6 14 15 1-12 10 4 15-13-8-13 8 4-15L3 19l15-1z"/></symbol>
   <symbol id="i-hjarta" viewBox="0 0 48 48"><path d="M24 42C8 30 5 22 5 16A10 10 0 0 1 24 12a10 10 0 0 1 19 4c0 6-3 14-19 26z"/></symbol>
+  <symbol id="i-kamera" viewBox="0 0 48 48"><rect x="4" y="13" width="27" height="23" rx="6"/><path d="M31 22l13-7v18l-13-7"/></symbol>
+  <symbol id="i-tangent" viewBox="0 0 48 48"><rect x="17" y="6" width="14" height="14" rx="4"/><rect x="2" y="25" width="14" height="14" rx="4"/><rect x="17" y="25" width="14" height="14" rx="4"/><rect x="32" y="25" width="14" height="14" rx="4"/></symbol>
+  <symbol id="i-pokal" viewBox="0 0 48 48"><path d="M14 6h20v11a10 10 0 0 1-20 0zM14 10H6c0 8 3 11 9 12M34 10h8c0 8-3 11-9 12M24 27v9M15 42h18"/></symbol>
+  <symbol id="i-samling" viewBox="0 0 48 48"><path d="M14 6h20l9 12-19 24L5 18zM5 18h38M18 18l6 24 6-24M14 6l4 12 6-12 6 12 4-12"/></symbol>
+  <symbol id="i-byt" viewBox="0 0 48 48"><circle cx="16" cy="14" r="7"/><path d="M4 41c0-9 5-14 12-14s12 5 12 14M31 8a7 7 0 0 1 0 13M34 28c6 1 10 6 10 13"/></symbol>
+  <symbol id="i-klader" viewBox="0 0 48 48"><path d="M17 6L5 13l4 9 5-2v22h20V20l5 2 4-9-12-7c-2 5-12 5-14 0z"/></symbol>
+  <symbol id="i-berg" viewBox="0 0 48 48"><path d="M3 41L18 15l8 13 5-8 14 21zM18 15V4l9 4-9 4"/></symbol>
+  <symbol id="i-klocka" viewBox="0 0 48 48"><circle cx="24" cy="27" r="16"/><path d="M24 17v10l7 5M19 4h10M24 4v7"/></symbol>
+  <symbol id="i-boss" viewBox="0 0 48 48"><path d="M9 21C5 18 3 12 4 5c5 2 8 5 10 9M39 21c4-3 6-9 5-16-5 2-8 5-10 9M24 12c-9 0-15 7-15 16s6 15 15 15 15-6 15-15-6-16-15-16zM17 25l1 1M31 25l-1 1M16 34c5 4 11 4 16 0"/></symbol>
+  <symbol id="i-jakt" viewBox="0 0 48 48"><circle cx="29" cy="8" r="4.5"/><path d="M27 16l-9 4-2 8M27 16l-3 12 8 5v11M24 28l-4 7-11 1M28 18l6 5 7-1M3 14h9M2 22h7"/></symbol>
+  <symbol id="i-bonus" viewBox="0 0 48 48"><path d="M29 14l4 9 9 1-7 6 2 10-8-5-9 5 3-10-7-6 9-1zM6 6l8 8M4 18l6 5M18 4l5 6"/></symbol>
+  <symbol id="i-aventyr" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M32 16l-5 11-11 5 5-11z"/></symbol>
+  <symbol id="i-hem" viewBox="0 0 48 48"><path d="M5 23L24 6l19 17M11 19v22h26V19M20 41V29h8v12"/></symbol>
+  <symbol id="i-spela" viewBox="0 0 48 48"><path d="M14 7l25 17-25 17z" fill="currentColor"/></symbol>
+  <symbol id="i-igen" viewBox="0 0 48 48"><path d="M40 24a16 16 0 1 1-5-12M36 3v10H26"/></symbol>
+  <symbol id="i-bak" viewBox="0 0 48 48"><path d="M28 9L13 24l15 15"/></symbol>
+  <symbol id="i-hopp" viewBox="0 0 48 48"><path d="M8 10l14 14L8 38M26 10l14 14-14 14"/></symbol>
+  <symbol id="i-rost" viewBox="0 0 48 48"><path d="M6 8h36v24H24l-10 9v-9H6zM15 17h18M15 24h11"/></symbol>
+  <symbol id="i-sikte" viewBox="0 0 48 48"><circle cx="24" cy="24" r="13"/><path d="M24 3v10M24 35v10M3 24h10M35 24h10"/></symbol>
+  <symbol id="i-paus" viewBox="0 0 48 48"><path d="M17 11v26M31 11v26"/></symbol>
 </svg>
 
 <!-- HUD -->
 <div id="hud">
-  <div id="poangruta"><span id="poang">0</span><span id="svit"></span><div id="hjartan" role="img" hidden></div>
+  <div id="poangruta"><div id="poangrad"><span id="poang">0</span><span id="svit"></span></div><div id="hjartan" role="img" hidden></div>
     <div id="energi" role="img" aria-label="Superkraft"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-stjarna"/></svg><span><i></i></span></div></div>
   <!-- Visas när superkraften är laddad. Välj genom att göra rörelsen. -->
   <div id="kraft" hidden><strong>Superkraft!</strong>
@@ -44,14 +64,16 @@
   </div>
   <div id="fard" hidden><span></span><b></b></div>
   <div id="aktiv" hidden><span></span><div><i></i></div></div>
-  <div id="niva" hidden><span id="nivaText"></span><div><i id="nivaRad"></i></div></div>
-  <div id="boss" hidden><span></span><div id="bossOrk" role="img" aria-label="Bossens ork"><i></i></div></div>
-  <div id="tid" role="img" aria-label="Tid kvar"><i></i></div>
-  <div id="signal" hidden><div><svg class="ikon" aria-hidden="true"><use href="#i-hoppa"/></svg></div><span></span></div>
+  <div id="mitten">
+    <div id="niva" hidden><span id="nivaText"></span><div><i id="nivaRad"></i></div></div>
+    <div id="boss" hidden><span></span><div id="bossOrk" role="img" aria-label="Bossens ork"><i></i></div></div>
+    <div id="tid" role="img" aria-label="Tid kvar"><i></i></div>
+    <div id="signal" hidden><div><svg class="ikon" aria-hidden="true"><use href="#i-hoppa"/></svg></div><span></span></div>
+  </div>
   <div id="knappar">
-    <button class="rund iSpel" id="kalibreraOm" aria-label="Kalibrera om" title="Kalibrera om (C)" hidden><svg class="ikon" viewBox="0 0 48 48"><circle cx="24" cy="24" r="13"/><path d="M24 3v10M24 35v10M3 24h10M35 24h10"/></svg></button>
+    <button class="rund iSpel" id="kalibreraOm" aria-label="Kalibrera om" title="Kalibrera om (C)" hidden><svg class="ikon" aria-hidden="true"><use href="#i-sikte"/></svg></button>
     <button class="rund" id="ljud" aria-label="Ljud på" aria-pressed="true" title="Ljud (M)"><svg class="ikon" viewBox="0 0 48 48"><path d="M7 18v12h8l11 9V9L15 18z"/><path id="ljudVag" d="M33 17c4 4 4 10 0 14M39 11c8 7 8 19 0 26"/></svg></button>
-    <button class="rund iSpel" id="pausknapp" aria-label="Pausa" title="Paus (Esc)"><svg class="ikon" viewBox="0 0 48 48"><path d="M17 11v26M31 11v26"/></svg></button>
+    <button class="rund iSpel" id="pausknapp" aria-label="Pausa" title="Paus (Esc)"><svg class="ikon" aria-hidden="true"><use href="#i-paus"/></svg></button>
   </div>
 </div>
 
@@ -60,17 +82,16 @@
 <video id="video" playsinline muted style="position:fixed;width:2px;height:2px;opacity:0;pointer-events:none"></video>
 
 <!-- Vem ska spela? -->
-<section class="panel" data-panel="vem">
-  <h1>Snöspurten</h1>
-  <p>Vem ska spela?</p>
+<section class="panel" data-panel="vem"><div class="inre">
+  <h1><span>Snö</span><span>spurten</span></h1>
+  <h2 class="fraga">Vem ska spela?</h2>
   <p class="fel" id="vemFel" role="alert" hidden></p>
   <div class="spelare" id="spelare"></div>
-  <button id="gast" hidden>Spela som gäst</button>
-  <a class="lank" href="/foralder">För föräldrar</a>
-</section>
+  <div class="fot"><button id="gast" hidden>Spela som gäst</button><a class="lank" href="/foralder">För föräldrar</a></div>
+</div></section>
 
 <!-- Ny spelare -->
-<form class="panel" data-panel="ny" id="nyPanel" autocomplete="off" hidden>
+<form class="panel" data-panel="ny" id="nyPanel" autocomplete="off" hidden><div class="inre">
   <h2 id="nyRubrik">Ny spelare</h2>
   <div><label for="nyNamn">Smeknamn</label><input type="text" id="nyNamn" maxlength="14" required></div>
   <fieldset><legend>Frisyr</legend><div class="seg"><label><input type="radio" name="hair" value="kort" checked><span>Kort</span></label><label><input type="radio" name="hair" value="lockar"><span>Lockar</span></label><label><input type="radio" name="hair" value="flator"><span>Flätor</span></label><label><input type="radio" name="hair" value="hastsvans"><span>Hästsvans</span></label></div></fieldset>
@@ -79,101 +100,92 @@
   <fieldset><legend>Jacka</legend><div class="farger"><label title="Röd"><input type="radio" name="jacket" value="#d62839" aria-label="Röd" checked><span style="background:#d62839"></span></label><label title="Blå"><input type="radio" name="jacket" value="#2f7fb5" aria-label="Blå"><span style="background:#2f7fb5"></span></label><label title="Grön"><input type="radio" name="jacket" value="#2e8b57" aria-label="Grön"><span style="background:#2e8b57"></span></label><label title="Gul"><input type="radio" name="jacket" value="#f2a541" aria-label="Gul"><span style="background:#f2a541"></span></label><label title="Lila"><input type="radio" name="jacket" value="#7a4fb0" aria-label="Lila"><span style="background:#7a4fb0"></span></label><label title="Rosa"><input type="radio" name="jacket" value="#e0679b" aria-label="Rosa"><span style="background:#e0679b"></span></label><label title="Turkos"><input type="radio" name="jacket" value="#1f9e9a" aria-label="Turkos"><span style="background:#1f9e9a"></span></label><label title="Orange"><input type="radio" name="jacket" value="#e4702a" aria-label="Orange"><span style="background:#e4702a"></span></label><label title="Mörkblå"><input type="radio" name="jacket" value="#1f3b57" aria-label="Mörkblå"><span style="background:#1f3b57"></span></label></div></fieldset>
   <fieldset><legend>Mössa och hatt</legend><div class="farger"><label title="Röd"><input type="radio" name="hat" value="#d62839" aria-label="Röd"><span style="background:#d62839"></span></label><label title="Blå"><input type="radio" name="hat" value="#2f7fb5" aria-label="Blå" checked><span style="background:#2f7fb5"></span></label><label title="Grön"><input type="radio" name="hat" value="#2e8b57" aria-label="Grön"><span style="background:#2e8b57"></span></label><label title="Gul"><input type="radio" name="hat" value="#f2a541" aria-label="Gul"><span style="background:#f2a541"></span></label><label title="Lila"><input type="radio" name="hat" value="#7a4fb0" aria-label="Lila"><span style="background:#7a4fb0"></span></label><label title="Rosa"><input type="radio" name="hat" value="#e0679b" aria-label="Rosa"><span style="background:#e0679b"></span></label><label title="Turkos"><input type="radio" name="hat" value="#1f9e9a" aria-label="Turkos"><span style="background:#1f9e9a"></span></label><label title="Orange"><input type="radio" name="hat" value="#e4702a" aria-label="Orange"><span style="background:#e4702a"></span></label><label title="Mörkblå"><input type="radio" name="hat" value="#1f3b57" aria-label="Mörkblå"><span style="background:#1f3b57"></span></label></div></fieldset>
   <p class="fel" id="nyFel" role="alert" hidden></p>
-  <div class="tva"><button type="button" id="nyAvbryt">Avbryt</button><button class="stor" id="nySpara">Klar</button></div>
-</form>
+  <div class="tva"><button type="button" id="nyAvbryt">Avbryt</button><button class="stor" id="nySpara"><svg class="ikon" aria-hidden="true"><use href="#i-bra"/></svg>Klar</button></div>
+</div></form>
 
 <!-- Meny -->
-<section class="panel" id="menyPanel" data-panel="meny" hidden>
-  <div class="vem"><span id="menyFigur"></span><h2 id="menyNamn"></h2><button id="andra" hidden>Ändra figur</button><button id="byt">Byt</button></div>
+<section class="panel" id="menyPanel" data-panel="meny" hidden><div class="inre">
+  <div class="vem"><span id="menyFigur"></span><h2 id="menyNamn"></h2><button class="ruta" id="andra" aria-label="Ändra figur" title="Ändra figur" hidden><svg class="ikon" aria-hidden="true"><use href="#i-klader"/></svg></button><button class="ruta" id="byt" aria-label="Byt spelare" title="Byt spelare"><svg class="ikon" aria-hidden="true"><use href="#i-byt"/></svg></button></div>
+  <fieldset class="varldar"><legend>Välj värld</legend><div><label><input type="radio" name="miljo" value="vinter" checked><span>Vinter</span></label><label><input type="radio" name="miljo" value="djungel"><span>Djungel</span></label><label><input type="radio" name="miljo" value="godis"><span>Godis</span></label><label><input type="radio" name="miljo" value="spel"><span>TV-spel</span></label><label><input type="radio" name="miljo" value="musik"><span>Musik</span></label></div></fieldset>
   <div class="lagen" role="radiogroup" aria-label="Spelläge">
-    <label><input type="radio" name="lage" value="fjall" checked><span><strong>Fjälltoppen</strong>Tre hjärtan. Det blir svårare och svårare.</span></label>
-    <label><input type="radio" name="lage" value="tid"><span><strong>Tidsrunda</strong>Jämnt tempo. Ingen kan förlora.</span></label>
+    <label><input type="radio" name="lage" value="fjall" checked><span><svg class="ikon" aria-hidden="true"><use href="#i-berg"/></svg><strong>Fjälltoppen</strong><small>Tre hjärtan. Hur långt når du?</small></span></label>
+    <label><input type="radio" name="lage" value="tid"><span><svg class="ikon" aria-hidden="true"><use href="#i-klocka"/></svg><strong>Tidsrunda</strong><small>Lugnt tempo. Ingen kan förlora.</small></span></label>
   </div>
-  <fieldset><legend>Miljö</legend><div class="seg"><label><input type="radio" name="miljo" value="vinter" checked><span>Vinter</span></label><label><input type="radio" name="miljo" value="djungel"><span>Djungel</span></label><label><input type="radio" name="miljo" value="godis"><span>Godis</span></label><label><input type="radio" name="miljo" value="spel"><span>TV-spel</span></label><label><input type="radio" name="miljo" value="musik"><span>Musik</span></label></div></fieldset>
   <div class="val" id="tidVal" hidden>
     <fieldset><legend>Tid i sekunder</legend><div class="seg"><label><input type="radio" name="tid" value="60"><span>60</span></label><label><input type="radio" name="tid" value="90" checked><span>90</span></label><label><input type="radio" name="tid" value="180"><span>180</span></label></div></fieldset>
     <fieldset><legend>Tempo</legend><div class="seg"><label><input type="radio" name="tempo" value="lugnt"><span>Lugnt</span></label><label><input type="radio" name="tempo" value="lagom" checked><span>Lagom</span></label><label><input type="radio" name="tempo" value="snabbt"><span>Snabbt</span></label></div></fieldset>
   </div>
-  <div id="extraRad"><label class="kryss" id="bossRad"><input type="checkbox" id="bossar"> Bossar</label><label class="kryss" id="jaktRad"><input type="checkbox" id="jakter"> Jakter</label><label class="kryss" id="bonusRad"><input type="checkbox" id="bonus"> Bonus</label></div>
+  <div id="extraRad"><label class="bricka" id="bossRad"><input type="checkbox" id="bossar"><span><svg class="ikon" aria-hidden="true"><use href="#i-boss"/></svg>Bossar</span></label><label class="bricka" id="jaktRad"><input type="checkbox" id="jakter"><span><svg class="ikon" aria-hidden="true"><use href="#i-jakt"/></svg>Jakter</span></label><label class="bricka" id="bonusRad"><input type="checkbox" id="bonus"><span><svg class="ikon" aria-hidden="true"><use href="#i-bonus"/></svg>Bonus</span></label></div>
   <fieldset id="turas" hidden><legend>Turas om</legend><div class="turval" id="turval"></div></fieldset>
   <p class="fel" id="menyFel" role="alert" hidden></p>
-  <div class="rad">
-    <button class="stor" id="startKamera">Starta med kamera</button>
-    <div class="tre"><button id="visaSamling">Samlingen</button><button id="visaLista">Topplista</button><button id="startTangent">Utan kamera</button></div>
-  </div>
-  <label class="kryss" id="rostRad" hidden><input type="checkbox" id="rost"> Läs upp rörelserna</label>
-  <button class="lank" id="ovaIgen" style="background:none;min-height:0" hidden>Gör om hopp- och duckövningen</button>
-</section>
+  <button class="stor" id="startKamera"><svg class="ikon" aria-hidden="true"><use href="#i-kamera"/></svg>Starta med kamera</button>
+  <div class="tre"><button id="visaSamling"><svg class="ikon" aria-hidden="true"><use href="#i-samling"/></svg>Samlingen</button><button id="visaLista"><svg class="ikon" aria-hidden="true"><use href="#i-pokal"/></svg>Topplista</button><button id="startTangent"><svg class="ikon" aria-hidden="true"><use href="#i-tangent"/></svg>Utan kamera</button></div>
+  <div class="smatt"><label class="kryss" id="rostRad" hidden><input type="checkbox" id="rost"> Läs upp rörelserna</label><button class="lank" id="ovaIgen" hidden>Öva på hopp och duck igen</button></div>
+</div></section>
 
 <!-- Topplista -->
-<section class="panel" data-panel="topplista" hidden>
+<section class="panel" data-panel="topplista" hidden><div class="inre">
   <h2>Topplista</h2>
   <select id="listLage" aria-label="Spelläge"></select>
   <div class="seg"><label><input type="radio" name="scope" value="vecka" checked><span>Den här veckan</span></label><label><input type="radio" name="scope" value="alla"><span>Genom tiderna</span></label></div>
   <ol class="lista" id="lista"></ol>
   <p id="listText" role="status" hidden></p>
-  <button id="listTillbaka">Tillbaka</button>
-</section>
+  <button id="listTillbaka"><svg class="ikon" aria-hidden="true"><use href="#i-bak"/></svg>Tillbaka</button>
+</div></section>
 
 <!-- Samlingen: fem saker och en följeslagare per värld -->
-<section class="panel" id="samlingPanel" data-panel="samling" hidden>
+<section class="panel" id="samlingPanel" data-panel="samling" hidden><div class="inre">
   <h2>Samlingen</h2>
   <p id="samlingText"></p>
   <div id="samling"></div>
-  <button id="samlingTillbaka">Tillbaka</button>
-</section>
+  <button id="samlingTillbaka"><svg class="ikon" aria-hidden="true"><use href="#i-bak"/></svg>Tillbaka</button>
+</div></section>
 
 <!-- Laddning -->
-<section class="panel" id="laddPanel" data-panel="laddar" hidden>
+<section class="panel" id="laddPanel" data-panel="laddar" hidden><div class="inre">
   <h2>Gör i ordning kameran</h2>
   <p id="laddText" role="status">Väntar på att du godkänner kameran …</p>
   <div class="stapel"><i id="laddStapel"></i></div>
   <button id="laddAvbryt">Avbryt</button>
-</section>
+</div></section>
 
 <!-- Kalibrering och övning -->
-<section class="panel" id="kalPanel" data-panel="kalibrering" hidden>
+<section class="panel" id="kalPanel" data-panel="kalibrering" hidden><div class="inre">
   <h2 id="kalRubrik">Ställ dig framför kameran</h2>
   <div id="kalPlats"></div>
   <div id="kalRad"><svg class="ikon" id="kalIkon" aria-hidden="true" hidden><use href="#i-hoppa"/></svg><p id="kalStatus" role="status">Letar efter dig …</p></div>
   <div class="stapel" id="ovStapel" hidden><i></i></div>
-  <div class="rad">
-    <button class="stor" id="kalibrera">Jag är redo</button>
-    <button id="hoppaOver" hidden>Hoppa över övningen</button>
-    <label id="kameraRad" hidden>Kamera <select id="kameraVal"></select></label>
-    <button id="kalTillbaka">Till menyn</button>
-  </div>
+  <button class="stor" id="kalibrera"><svg class="ikon" aria-hidden="true"><use href="#i-bra"/></svg>Jag är redo</button>
+  <button id="hoppaOver" hidden><svg class="ikon" aria-hidden="true"><use href="#i-hopp"/></svg>Hoppa över övningen</button>
+  <label id="kameraRad" hidden>Kamera <select id="kameraVal"></select></label>
+  <button id="kalTillbaka"><svg class="ikon" aria-hidden="true"><use href="#i-hem"/></svg>Till menyn</button>
   <p class="liten" id="kalTips">Stå ungefär två meter bort så att du syns från huvudet till knäna. Du kan också starta genom att hålla upp båda händerna över huvudet.</p>
-</section>
+</div></section>
 
 <!-- Paus -->
-<section class="panel" id="pausPanel" data-panel="paus" hidden>
+<section class="panel" id="pausPanel" data-panel="paus" hidden><div class="inre">
   <h2>Paus</h2>
   <p id="pausText">Spelet väntar på dig.</p>
-  <div class="rad">
-    <button class="stor" id="fortsatt">Fortsätt</button>
-    <button id="pausKalibrera" hidden>Kalibrera om</button>
-    <button id="pausMeny">Till menyn</button>
-  </div>
-</section>
+  <button class="stor" id="fortsatt"><svg class="ikon" aria-hidden="true"><use href="#i-spela"/></svg>Fortsätt</button>
+  <button id="pausKalibrera" hidden><svg class="ikon" aria-hidden="true"><use href="#i-sikte"/></svg>Kalibrera om</button>
+  <button id="pausMeny"><svg class="ikon" aria-hidden="true"><use href="#i-hem"/></svg>Till menyn</button>
+</div></section>
 
 <!-- Resultat -->
-<section class="panel" id="slutPanel" data-panel="slut" hidden>
+<section class="panel" id="slutPanel" data-panel="slut" hidden><div class="inre">
   <h2 id="slutRubrik">Bra spurtat!</h2>
-  <div><span id="slutPoang">0</span> <span>poäng</span></div>
+  <div class="poang"><span id="slutPoang">0</span> <span>poäng</span></div>
   <p id="placering" role="status" hidden></p>
   <dl class="resultat">
-    <div><dt>Undvikna hinder</dt><dd id="slutKlarade">0</dd></div>
+    <div><dt>Klarade hinder</dt><dd id="slutKlarade">0</dd></div>
     <div><dt>Längsta svit</dt><dd id="slutSvit">0</dd></div>
     <div><dt id="slutTredjeNamn">Nivå</dt><dd id="slutTredje">0</dd></div>
   </dl>
   <div id="slutFynd" hidden><strong>Nytt i samlingen</strong><div></div></div>
-  <div class="rad">
-    <button class="stor" id="igen">Spela igen</button>
-    <div class="tva"><button id="slutLista">Topplista</button><button id="slutMeny">Till menyn</button></div>
-  </div>
+  <button class="stor" id="igen"><svg class="ikon" aria-hidden="true"><use href="#i-igen"/></svg><span>Spela igen</span></button>
+  <div class="tva"><button id="slutLista"><svg class="ikon" aria-hidden="true"><use href="#i-pokal"/></svg>Topplista</button><button id="slutMeny"><svg class="ikon" aria-hidden="true"><use href="#i-hem"/></svg>Till menyn</button></div>
   <p class="liten" id="slutTips" hidden>Håll upp båda händerna över huvudet för att spela igen.</p>
-</section>
+</div></section>
 
 <div id="blixt"></div>
 <div id="fx" aria-hidden="true"></div>

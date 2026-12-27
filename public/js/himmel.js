@@ -20,16 +20,19 @@ export function paintHorizon(c, w, h, t) {
 export function paintClouds(c, w, h, style) {
   const wrap = (x, r, fn) => { for (const d of [-w, 0, w]) if (x + d + r > 0 && x + d - r < w) fn(x + d); };
   if (style === 'block') return blockClouds({ c, w, h, wrap, light: '#ffffff', under: '#404040' });
-  const soft = (x, y, r, v, a, core) => wrap(x, r, X => { const q = c.createRadialGradient(X, y, 0, X, y, r); q.addColorStop(0, `rgba(${v},${v},${v},${a})`); q.addColorStop(core, `rgba(${v},${v},${v},${a * 0.96})`); q.addColorStop(1, `rgba(${v},${v},${v},0)`); c.fillStyle = q; c.fillRect(X - r, y - r, r * 2, r * 2); });
+  // Varje moln målas på en egen yta. Undersidan suddas där, annars skulle suddet ta en bit av grannmolnet också.
+  const own = document.createElement('canvas'), W = own.width = 760, H = own.height = 260, o = own.getContext('2d'), X0 = W / 2, Y0 = H * 0.68;
+  const soft = (x, y, r, v, a, core) => { const q = o.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${v},${v},${v},${a})`); q.addColorStop(core, `rgba(${v},${v},${v},${a * 0.96})`); q.addColorStop(1, `rgba(${v},${v},${v},0)`); o.fillStyle = q; o.fillRect(x - r, y - r, r * 2, r * 2); };
   for (let i = 0; i < 11; i++) {
     const big = i % 3 === 0, x = (i + R() * 0.6) / 11 * w, y = h * (big ? 0.42 + R() * 0.14 : 0.24 + R() * 0.3), s = big ? 30 + R() * 14 : 15 + R() * 13, n = big ? 15 : 9, puffs = [];
-    for (let j = 0; j < n; j++) { const k = (j + 0.5) / n, arch = Math.sin(k * P); puffs.push([x + (k - 0.5) * s * n * 0.55 + (R() - 0.5) * s * 0.4, y - arch * s * (0.35 + R() * 0.75), s * (0.45 + arch * (0.35 + R() * 0.35))]); if (R() < 0.6) puffs.push([x + (k - 0.5) * s * n * 0.4, y - arch * s * (0.9 + R() * 0.7), s * (0.3 + R() * 0.35)]); }
-    puffs.sort((a, b) => a[1] - b[1]);
+    for (let j = 0; j < n; j++) { const k = (j + 0.5) / n, arch = Math.sin(k * P); puffs.push([X0 + (k - 0.5) * s * n * 0.55 + (R() - 0.5) * s * 0.4, Y0 - arch * s * (0.35 + R() * 0.75), s * (0.45 + arch * (0.35 + R() * 0.35))]); if (R() < 0.6) puffs.push([X0 + (k - 0.5) * s * n * 0.4, Y0 - arch * s * (0.9 + R() * 0.7), s * (0.3 + R() * 0.35)]); }
+    puffs.sort((a, b) => a[1] - b[1]); o.clearRect(0, 0, W, H);
     for (const [px, py, r] of puffs) soft(px, py + r * 0.34, r * 1.08, 90, 0.8, 0.62);
     for (const [px, py, r] of puffs) soft(px - r * 0.06, py - r * 0.04, r * 0.94, 205, 0.75, 0.5);
     for (const [px, py, r] of puffs) soft(px - r * 0.16, py - r * 0.24, r * 0.66, 255, 0.85, 0.35);
     // Platt, mjuk undersida
-    c.globalCompositeOperation = 'destination-out'; wrap(x, s * n, X => { const q = c.createLinearGradient(0, y + s * 0.18, 0, y + s * 0.62); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,1)'); c.fillStyle = q; c.fillRect(X - s * n * 0.5, y + s * 0.18, s * n, s * 2); }); c.globalCompositeOperation = 'source-over';
+    o.globalCompositeOperation = 'destination-out'; const q = o.createLinearGradient(0, Y0 + s * 0.18, 0, Y0 + s * 0.62); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,1)'); o.fillStyle = q; o.fillRect(0, Y0 + s * 0.18, W, H); o.globalCompositeOperation = 'source-over';
+    wrap(x, X0, X => c.drawImage(own, X - X0, y - Y0));
   }
 }
 

@@ -18,6 +18,7 @@ export function addRow() {
   const fallers = blocks.filter(k => kinds[k].move === 'faller'), drop = !thrown && !g.ride && !g.rows.at(-1)?.falls && fallers.length > 0 && (isNew(fallers[0]) || Math.random() < CONFIG.falling.share), rules = { ...d, ...(drop && level < CONFIG.intro.tva && { twoLanes: 0 }), ...(climb && d.hold > 0 && level >= CONFIG.intro.tunnel && !g.met.has('tunnel') && { hold: 1 }) };
   // Väntar en ny sort så blir nästa hinder av rätt typ, men aldrig samma typ två gånger i rad. Tunneln sköts av hold.
   if (climb && !thrown && !g.planner.force) { const wait = ['block', 'low'].filter(q => q !== g.planner.history.at(-1) && introduced(byType(q), kinds, level).some(isNew)); if (wait.length) g.planner.force = pick(wait); }
+  if (g.auto) g.planner.force = 'low';                                         // i menyn bara det man hoppar över, portarna skulle skymma figuren
   const row = Object.assign(g.planner.next(rules, g.auto), { z, items: [], done: false });
   if (thrown) { row.star = null; row.thrown = 0; scene.placed(row); }
   // Tunneln är flera valv efter varandra. Dubbelhindret är ett block i två filer med något att hoppa över eller ducka under i den tredje.

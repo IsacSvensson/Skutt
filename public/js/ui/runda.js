@@ -1,6 +1,6 @@
 /* En runda från start till resultat: nedräkning, paus, logg och slutskärm. */
 import { CONFIG } from '../config.js';
-import { $, store } from '../util.js';
+import { $, calmMotion, store } from '../util.js';
 import { sound } from '../sound.js';
 import { saveRound } from '../api.js';
 import { icon } from '../samling.js';
@@ -58,15 +58,19 @@ function report(finished) {
     meta: { version: CONFIG.version, renderFps: round.playTime ? round1(round.frames / round.playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: env.name, ...g.tally, filer: list.flatMap((o, n) => (o.ok || !o.lanes ? [] : [[n, o.lanes]])),
       ...(g.byCamera && { trackFps: round1(tracker.fps), trackMs: round1(tracker.cost), delegate: tracker.delegate, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tooClose: round.tooClose }) } });
 }
+/* Poängen räknas upp på resultatskärmen */
+function countUp(el, to) {
+  const start = performance.now(), tick = now => { const k = calmMotion.matches ? 1 : Math.min(1, Math.max(0, now - start) / 900); el.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1 && ui.mode === 'slut') requestAnimationFrame(tick); else el.textContent = to; }; tick(start);
+}
 on.end = async () => {
-  const g = game, saved = report(true), climb = g.mode.climb;
-  $('slutPoang').textContent = g.score; $('slutKlarade').textContent = `${g.cleared} av ${g.total}`; $('slutSvit').textContent = g.best;
+  const g = game, saved = report(true), climb = g.mode.climb, score = g.score;
+  $('slutKlarade').textContent = `${g.cleared} av ${g.total}`; $('slutSvit').textContent = g.best;
   $('slutTredjeNamn').textContent = climb ? 'Nivå' : 'Sekunder'; $('slutTredje').textContent = climb ? g.level : g.mode.seconds;
   $('slutRubrik').textContent = g.cleared === g.total && g.total ? 'Helt felfritt!' : climb ? `Du nådde nivå ${g.level}!` : 'Bra spurtat!';
-  const next = nextPlayer(); $('igen').textContent = next ? `Nästa: ${next.name}` : 'Spela igen'; $('slutTips').textContent = next ? `${next.name}: håll upp båda händerna över huvudet när du står på plats.` : 'Håll upp båda händerna över huvudet för att spela igen.';
+  const next = nextPlayer(); $('igen').lastElementChild.textContent = next ? `Nästa: ${next.name}` : 'Spela igen'; $('slutTips').textContent = next ? `${next.name}: håll upp båda händerna över huvudet när du står på plats.` : 'Håll upp båda händerna över huvudet för att spela igen.';
   $('slutFynd').lastElementChild.replaceChildren(...g.tally.finds.map(([, id]) => { const f = document.createElement('figure'), name = document.createElement('figcaption'); name.textContent = worldOf(id).things[id]; f.append(icon(id), name); return f; })); show('slutFynd', g.tally.finds.length > 0);
   show('slutTips', g.byCamera); show('placering', false);
-  setMode('slut'); sound.end(); resetRound({ auto: true });      // figuren firar bakom resultatet
+  setMode('slut'); countUp($('slutPoang'), score); sound.end(); resetRound({ auto: true });      // figuren firar bakom resultatet
   const id = round.newest, res = await saved;
   if (id !== round.newest || ui.mode !== 'slut' || people.who.id === null) return;
   $('placering').textContent = !res ? 'Servern svarar inte. Rundan sparas så fort den är tillbaka.' : !res.counts ? 'Rundor utan kamera räknas inte på topplistan.'

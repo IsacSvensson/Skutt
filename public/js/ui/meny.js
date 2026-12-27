@@ -15,7 +15,7 @@ document.querySelectorAll('input[name=lage]').forEach(r => { r.onchange = () => 
 
 /* Miljön sparas på datorn och gäller alla spelare */
 export function chooseMiljo(name) {
-  setMiljo(name); $('energi').querySelector('use').setAttribute('href', env.name === 'musik' ? '#i-not' : '#i-stjarna'); $('bollNamn').textContent = env.ball; dress(people.who); showFace(); showTurns(); resetRound({ auto: true });
+  setMiljo(name); document.body.dataset.varld = env.name; $('energi').querySelector('use').setAttribute('href', env.name === 'musik' ? '#i-not' : '#i-stjarna'); $('bollNamn').textContent = env.ball; dress(people.who); showFace(); showTurns(); resetRound({ auto: true });
   document.querySelector(`input[name=miljo][value=${env.name}]`).checked = true;
 }
 document.querySelectorAll('input[name=miljo]').forEach(r => { r.onchange = () => { store.set('miljo', r.value); chooseMiljo(r.value); }; });

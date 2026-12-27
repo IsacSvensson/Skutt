@@ -4,7 +4,7 @@ import { $, clamp, calmMotion, store } from '../util.js';
 import { sound } from '../sound.js';
 import { env, V3, camera } from '../world.js';
 import { player, game, on, nextCue, powerReady } from '../game.js';
-import { flashText, show } from './skarm.js';
+import { flashText, show, ui } from './skarm.js';
 import { people, worldOf } from './spelare.js';
 import { powers, runner } from './kalibrering.js';
 import { round, syncBody } from './runda.js';
@@ -18,6 +18,14 @@ export function floatText(text, cls = '') {
   b.addEventListener('animationend', () => b.remove()); $('fx').append(b);
 }
 
+/* Stjärnan flyger från figuren till mätaren, som hoppar till när den kommer fram */
+function flyStar(side) {
+  const icon = $('energi').firstElementChild; if (calmMotion.matches || ui.mode !== 'spel') return;
+  const at = V3(player.x + side * 0.9, player.y + (side ? 2 : 1.2), 0).project(camera), x = (at.x + 1) * innerWidth / 2, y = (1 - at.y) * innerHeight / 2, to = icon.getBoundingClientRect(), tx = to.left + to.width / 2, ty = to.top + to.height / 2;
+  const s = icon.cloneNode(true), move = (a, b, k) => `translate(${a}px,${b}px) scale(${k})`; $('fx').append(s);
+  s.animate([{ transform: move(x, y, 0.6) }, { transform: move(x + (tx - x) * 0.3, Math.min(y, ty) - 40 + (y - ty) * 0.35, 1.35), offset: 0.4 }, { transform: move(tx, ty, 0.8) }], { duration: 480, easing: 'cubic-bezier(.45,.05,.7,.9)' }).onfinish = () => { s.remove(); icon.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45) rotate(14deg)' }, { transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' }); };
+}
+
 /* ---------- Händelser i spelet ---------- */
 on.say = flashText;
 on.score = () => {
@@ -29,9 +37,9 @@ on.score = () => {
   [...$('hjartan').children].forEach((s, i) => s.classList.toggle('tom', i >= g.hearts)); $('hjartan').setAttribute('aria-label', `${g.hearts} hjärtan kvar`);
 };
 on.clear = points => { floatText('+' + points); const n = game.streak; if (n % 5 === 0) { sound.streak(); flashText(n === 5 ? 'Dubbla poäng!' : n === 10 ? 'Tredubbla poäng!' : `${n} i rad!`); } pop('poang'); if (n >= 2) pop('svit'); };
-on.crash = () => { floatText('Oj!', 'krock'); if (!calmMotion.matches) $('blixt').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }); };
+on.crash = () => { floatText('Oj!', 'krock'); if (calmMotion.matches) return; $('hjartan').animate([0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380 }); $('blixt').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }); };
 on.heart = () => floatText('Ett hjärta!');
-on.star = s => { if (s.side) floatText('+' + CONFIG.stars.handPoints, 'stjarna'); };
+on.star = s => { flyStar(s.side); if (s.side) floatText('+' + CONFIG.stars.handPoints, 'stjarna'); };
 /* first = rundan börjar, då byggs allt upp på nytt */
 on.level = (level, first) => {
   $('nivaText').textContent = 'Nivå ' + level; if (!first) { pop('nivaText'); return flashText('Nivå ' + level); }
