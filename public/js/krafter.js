@@ -10,6 +10,8 @@ const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.3, bevelEnabled: tru
 const gold = new THREE.MeshStandardMaterial({ color: '#ffc93c', emissive: '#c07800', emissiveIntensity: 0.55, roughness: 0.35 }), halo = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.75 });
 const ringGeo = new THREE.TorusGeometry(0.62, 0.045, 8, 28), pool = { true: [], false: [] };
 
+export const starShape = [starGeo, gold];
+
 /* big = stjärnan som tas med handen. Den har en ring runt sig. */
 export function takeStar(big) {
   let g = pool[big].pop();
@@ -26,7 +28,8 @@ const ballParts = {
   djungel: () => [[lump([[0, 0, 0, 0.94], [0.4, 0.42, 0.25, 0.46], [-0.42, 0.15, 0.45, 0.46], [0.08, -0.48, 0.4, 0.46], [-0.4, -0.4, -0.32, 0.45], [0.3, 0.08, -0.56, 0.46], [-0.12, 0.6, -0.3, 0.4]], { k: 0.25, rough: 0.12, detail: 9 }), '#b7ad90'], ...bumps.map((p, i) => [lump([[0, 0, 0, 0.26], [0.18, 0.08, 0, 0.18]], { detail: 3 }), i % 2 ? '#6ea63f' : '#8f866c', p.map(v => v * 0.86)])],
   godis: () => [[swirlBall(1, { n: 20, twist: 0.13, pairs: 5, sides: 40 }), striped('#ff5f9a', '#fffafc'), [0, 0, 0], [0, Math.PI / 2, 0]], ...[-1, 1].map(s => [ball, '#ffd84f', [s * 0.95, 0, 0], [0, 0, 0], [0.12, 0.3, 0.3]])],
 };
-const balls = {}, bigBall = name => (balls[name] ??= (() => { const m = new Mesh(build(ballParts[name](), 'ingen'), matte); m.castShadow = true; scene.add(m); return m; })());
+const ballGeos = {}, balls = {}; export const ballGeo = name => (ballGeos[name] ??= build(ballParts[name](), 'ingen'));
+const bigBall = name => (balls[name] ??= (() => { const m = new Mesh(ballGeo(name), matte); m.castShadow = true; scene.add(m); return m; })());
 
 /* ---------- Färdmedel ---------- */
 // Rör mellan två punkter i sidled-fri led (y, z), och hjul som står i åkriktningen

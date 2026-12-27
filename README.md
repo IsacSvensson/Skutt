@@ -3,6 +3,7 @@
 Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled framför webbkameran, och figuren på banan gör likadant.
 
 - **Fjälltoppen:** tre hjärtan och en ny, svårare nivå var 30:e sekund. Tio klarade hinder i rad ger ett hjärta tillbaka.
+- **Bossar:** var femte nivå i Fjälltoppen kommer en boss, om det är valt i menyn.
 - **Tre miljöer:** vinter, djungel med tempelruiner och lianer, eller en godisvärld med pepparkakshus och chokladfall. Väljs i menyn. Reglerna och topplistorna är gemensamma.
 - **Stjärnor och superkrafter:** stjärnorna laddar superkraften, som startas med en rörelse.
 - **Tidsrunda:** jämnt tempo i 60, 90 eller 180 sekunder. Ingen kan förlora.
@@ -89,16 +90,20 @@ docker compose up -d
 | Superkraft | Rörelse | Vad händer |
 |---|---|---|
 | Flyg | Armarna rakt ut i en knapp halv sekund | Figuren flyger över hindren i minst 5 sekunder |
-| Jättesnöboll | Spring på stället, fyra steg | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling och i godisvärlden en karamell. Syns inte knäna räknas armarnas pendling i stället. |
+| Jättesnöboll | Spring på stället, eller trumma med händerna i midjehöjd, i ett par sekunder | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling och i godisvärlden en karamell. Små lyft räcker, även om bara ena benet syns. |
 | Färdmedel | Händerna på huvudet i cirka en halv sekund, som en hjälm | Skateboard, hoverboard, kickbike, cykel eller inlines. Farten ökar hela tiden tills man kör in i ett hinder. Då försvinner färdmedlet i stället för ett hjärta, och farten går tillbaka till den vanliga. |
 
 När superkraften är redo är banan fri i några sekunder, så att barnet hinner göra rörelsen. Det upprepas var tolfte sekund tills kraften används.
+
+**Hinder.** Låga hinder hoppar man över, höga duckar man under och blockader kliver man förbi. Några hinder glider mellan filerna eller skjuter upp ur marken, men de är alltid på plats när signalen visas. Från nivå 2 kommer tunnlar där man ska hålla sig nere i knappt en sekund. Från nivå 5 kommer dubbelhinder: kliv till den fria filen och hoppa eller ducka där.
+
+**Bossar.** Frostjätten, Gorillakungen eller Geléjätten kommer på nivå 5, 10, 15 och så vidare. Bossen kastar några hinder i taget och blir sedan trött i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast mot bossen. Nivåns klocka står still under kampen. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Boss var femte nivå* i menyn för att spela utan.
 
 **Turas om.** Välj flera spelare i menyn. Efter varje runda håller nästa barn upp händerna, och kameran ställs in på nytt av sig själv.
 
 **Ljud.** Varje rörelse har ett eget ljud. Finns en svensk röst installerad på datorn läses rörelserna också upp. Röster som skickar text till internet används inte.
 
-Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, Esc pausar, C kalibrerar om och M styr ljudet. Rundor utan kamera sparas men räknas inte på topplistan.
+Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, vilken rörelsetangent som helst kastar på en trött boss, Esc pausar, C kalibrerar om och M styr ljudet. Rundor utan kamera sparas men räknas inte på topplistan.
 
 | Problem | Prova |
 |---|---|
@@ -126,13 +131,16 @@ node test/webb/fard.mjs
 node test/webb/djungel.mjs
 node test/webb/godis.mjs
 node test/webb/kamera.mjs
+node test/webb/boss.mjs               # MILJO=djungel eller MILJO=godis byter miljö
+node test/webb/hinder.mjs
 ```
 
 | Fil | Innehåll |
 |---|---|
 | `public/js/config.js` | Alla värden som är tänkta att justeras |
 | `public/js/reader.js` | Rörelsetolkning, kalibrering och övning |
-| `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, poäng och hjärtan |
+| `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, bosskampens gång, poäng och hjärtan |
+| `public/js/boss.js`, `bossar.js` | Hur bossarna rör sig och ser ut |
 | `public/js/recorder.js` | Loggen per hinder |
 | `public/js/vinter.js`, `djungel.js`, `godis.js` | De tre miljöerna: hinder, landmärken, djur och växter |
 | `public/js/former.js` | Mjuka grundformer som miljöerna och figurerna byggs av |

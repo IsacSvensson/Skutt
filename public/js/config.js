@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '2.7.0',
+  version: '2.8.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -16,21 +16,33 @@ export const CONFIG = {
     cue: { start: 2.4, step: -0.13, limit: 1.2 },   // så länge i förväg visas signalen
     twoLanes: { start: 0.1, step: 0.12, limit: 0.85 }, // andel blockader som täcker två filer
     comboFrom: 3, combo: { start: 0, step: 0.1, limit: 0.4 }, comboGap: { start: 1.6, step: -0.06, limit: 1.15 },
+    holdFrom: 2, hold: { start: 0.12, step: 0.04, limit: 0.32 },  // andel av duckhindren som är tunnlar
+    mixFrom: 5, mix: { start: 0.06, step: 0.025, limit: 0.2 },    // kliv åt sidan och hoppa eller ducka i samma hinder
   },
+
+  // Tunneln: så många sekunder man ska hålla sig nere. Dubbelhindret får minst mixGap sekunder på sig.
+  tunnel: { hold: 0.9, arches: 4 }, mixGap: 2.1,
+
+  /* Bossen kommer var femte nivå i Fjälltoppen, om det är valt i menyn. Nivåns klocka står still under tiden.
+     Den kastar attacks hinder, blir trött i window sekunder och då kastar man tillbaka genom att röra sig på stället.
+     hits träffar tar ett av de tre hjärtana. Efter maxRounds omgångar ger den upp ändå, så alla kommer vidare. */
+  boss: { every: 5, bars: 3, hits: 6, attacks: 3, moreAttacks: 1, maxAttacks: 6, window: 5, maxRounds: 5, minGap: 1.7, intro: 2.6, outro: 2.4, ahead: 2, near: 13, points: 100, hitPoints: 3 },
 
   // Miljöerna följer samma regler. themes = himlar som byts varannan nivå i Fjälltoppen, start = himlen i menyn och tidsrundan
   miljo: {
-    vinter: { themes: ['dag', 'skymning', 'natt', 'norrsken'], start: 'skymning', dust: ['#ffffff', '#d9ecf8', '#a9cbe4'], ball: 'Jättesnöboll' },
-    djungel: { themes: ['djungel', 'solnedgang', 'djungelnatt', 'guldstaden'], start: 'djungel', dust: ['#c9b98d', '#8f8a70', '#6fa545'], ball: 'Jättebumling' },
-    godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell' },
+    vinter: { themes: ['dag', 'skymning', 'natt', 'norrsken'], start: 'skymning', dust: ['#ffffff', '#d9ecf8', '#a9cbe4'], ball: 'Jättesnöboll', boss: 'Frostjätten' },
+    djungel: { themes: ['djungel', 'solnedgang', 'djungelnatt', 'guldstaden'], start: 'djungel', dust: ['#c9b98d', '#8f8a70', '#6fa545'], ball: 'Jättebumling', boss: 'Gorillakungen' },
+    godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell', boss: 'Geléjätten' },
   },
 
   // Stjärnor laddar superkraften. De ligger mellan hindren när det finns tid att ta dem.
   stars: { chance: 0.7, moveFrom: 2.2, handFrom: 2.0, handShare: 0.35, points: 2, handPoints: 10, handEnergy: 3, full: 9, handTime: 1.2 },
   // Superkrafter. time = sekunder, hold = så länge ställningen ska hållas
   // knee, foot, wrist = så mycket högre det ena benet (eller handen) ska vara för att räknas som ett steg, i kroppslängder
+  // run = löpning på stället: rörelser upp och ned i knän, fötter och händer räknas, även små och på bara ena sidan.
+  // Först krävs quick vändningar inom window sekunder, så att man hinner välja en annan kraft. Efter easyAfter sekunder räcker easy.
   // Banan är fri i calm sekunder när kraften är redo, och igen var calmEvery sekund tills den används
-  powers: { hold: 0.45, steps: 4, stepWindow: 2.6, knee: 0.045, foot: 0.07, wrist: 0.12, calm: 4.5, calmEvery: 12, flyga: { time: 5 }, snoboll: { time: 5 }, aka: {} },
+  powers: { hold: 0.45, steps: 4, stepWindow: 2.6, knee: 0.045, foot: 0.07, wrist: 0.12, run: { knee: 0.025, foot: 0.045, wrist: 0.06, smooth: 0.2, window: 3, quick: 6, easy: 4, easyAfter: 3 }, calm: 4.5, calmEvery: 12, flyga: { time: 5 }, snoboll: { time: 5 }, aka: {} },
   // Färdmedel: farten ökar hela tiden tills man kör in i ett hinder. accel = m/s varje sekund, vanligt är 0,03.
   // Hindren kommer tätare, men aldrig tätare än minGap och minCombo sekunder, så att det går att hinna landa.
   ride: { kinds: ['skateboard', 'hoverboard', 'kickbike', 'cykel', 'inlines'], accel: 0.5, maxSpeed: 50, minGap: 1.0, minCombo: 0.85 },

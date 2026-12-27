@@ -6,17 +6,17 @@ import { api, saveRound, sendQueue } from './api.js';
 import { plus } from './figur.js';
 import { portrait, LOOK } from './karaktar.js';
 import { modeFrom } from './rules.js';
-import { StandStill, PowerReader, Practice, PRACTICE_STEPS } from './reader.js';
+import { StandStill, PowerReader, RunMeter, Practice, PRACTICE_STEPS } from './reader.js';
 import { tracker, reader, on as camera_, loadTracker, openCamera, closeCamera, track, listCameras, currentCamera } from './tracker.js';
 import { env, setMiljo, V3, renderer, scene, camera, sun } from './world.js';
 import { updateEffects } from './effekter.js';
 import { dress, setAvatarPose, updateAvatar } from './avatar.js';
-import { player, game, on, jump, setLane, resetRound, step, nextCue, powerReady, usePower } from './game.js';
+import { player, game, on, jump, setLane, resetRound, step, nextCue, powerReady, usePower, hitBoss, bossDone } from './game.js';
 
 const ui = { mode: 'vem', since: 0 };
 const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null };
 let who = GUEST, players = [];
-const powers = new PowerReader();
+const powers = new PowerReader(), runner = new RunMeter();   // runner = löpningen när bossen är trött
 const choice = name => document.querySelector(`input[name=${name}]:checked`).value;
 const chosenMode = () => (choice('lage') === 'fjall' ? 'fjall' : `tid-${choice('tid')}-${choice('tempo')}`);
 const show = (id, visible) => { $(id).hidden = !visible; };
@@ -97,7 +97,7 @@ $('byt').onclick = () => { leaveCamera(); showPlayers(); };
 /* ---------- Meny och topplista ---------- */
 function leaveCamera() { calibration.stop(); game.byCamera = false; closeCamera(); reader.base = null; keepAwake(false); }
 function goMenu() { leaveCamera(); showError('menyFel', ''); show('ovaIgen', !!who.limits); setMode('meny'); resetRound({ auto: true }); }
-document.querySelectorAll('input[name=lage]').forEach(r => { r.onchange = () => show('tidVal', choice('lage') === 'tid'); });
+document.querySelectorAll('input[name=lage]').forEach(r => { r.onchange = () => { show('tidVal', choice('lage') === 'tid'); show('bossRad', choice('lage') === 'fjall'); }; });
 
 for (const key of ['fjall', ...[60, 90, 180].flatMap(s => ['lugnt', 'lagom', 'snabbt'].map(t => `tid-${s}-${t}`))]) $('listLage').add(new Option(modeFrom(key).name, key));
 let listFrom = 'meny', newest = null, listId = 0;
@@ -207,7 +207,8 @@ camera_.seen = (m, dt, move, world) => {
   if (move && ui.mode === 'spel' && game.byCamera && (counting > 0 || game.waiting)) syncBody();
   else if (move && ui.mode === 'spel' && game.byCamera) {
     m.hands.forEach((up, i) => { if (up) player.handAt[i] = game.time; });
-    if (powerReady()) { const name = powers.update(m, dt); if (name && usePower(name)) endTry(name); else if (name) { powers.held = 0; powers.steps = []; } }
+    if (game.boss?.tired && runner.add(m, dt)) hitBoss();
+    if (powerReady()) { const name = powers.update(m, dt, move.laneChanged || move.ducking); if (name && usePower(name)) endTry(name); else if (name) { powers.held = 0; powers.steps = []; } }
     if (move.jumped) jump();
     if (move.laneChanged) setLane(move.lane);
     player.duckCam = move.ducking;
@@ -243,9 +244,9 @@ let lastKey = 'fjall', startedAt = 0, frames = 0, playTime = 0;
 function startRound() {
   lastKey = chosenMode(); startedAt = Date.now(); frames = playTime = 0; newest = null; counting = 0; powers.reset();
   if (game.byCamera) { const b = reader.base; reader.setBase(b); }
-  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits });
+  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked });
   $('hjartan').replaceChildren(...Array.from({ length: game.mode.hearts }, () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.innerHTML = '<use href="#i-hjarta"/>'; return s; }));
-  show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
+  document.body.classList.remove('medBoss'); show('boss', false); show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
   on.score(); setMode('spel'); flashText('Kör!'); sound.go();
 }
 function pause(text = 'Spelet väntar på dig.') { if (ui.mode !== 'spel') return; $('pausText').textContent = text; setMode('paus'); }
@@ -253,7 +254,7 @@ function resume() { if (ui.mode === 'paus') { setMode('spel'); countIn(); } }
 
 /* Packar ihop rundan och skickar den till servern */
 function report(finished) {
-  const g = game, r = reader;
+  const g = game, r = reader; bossDone();
   if (who.id === null || !g.total) return Promise.resolve(null);
   if (g.byCamera && powerReady() && powers.t > 1) endTry(null);   // redo, men aldrig använd
   const id = newest = crypto.randomUUID(), round1 = v => Math.round(v * 10) / 10;
@@ -287,11 +288,18 @@ on.level = level => { $('nivaText').textContent = 'Nivå ' + level; pop('nivaTex
 const POWERS = { flyga: 'Flyg!', get snoboll() { return env.ball + '!'; } }, RIDE_NAMES = { skateboard: 'Skateboard', hoverboard: 'Hoverboard', kickbike: 'Kickbike', cykel: 'Cykel', inlines: 'Inlines' };
 on.star = s => { if (s.side) floatText('+' + CONFIG.stars.handPoints, 'stjarna'); };
 on.ready = () => { powers.reset(); flashText('Superkraft!'); };
+on.boss = (what, b) => {
+  const name = CONFIG.miljo[env.name].boss, bar = $('boss').querySelector('i');
+  if (what === 'in') { $('boss').firstElementChild.textContent = name; flashText(name + '!'); }
+  if (what === 'trott') runner.reset();
+  if (what === 'hit') pop('bossOrk');
+  if (what === 'vinst') flashText(`${name} är besegrad!`, 2200); if (what === 'flykt') flashText(`${name} sprang sin väg!`, 2200);
+  bar.style.transform = `scaleX(${b.hp / b.full})`; document.body.classList.toggle('medBoss', what !== 'slut'); show('boss', what !== 'slut'); show('niva', what === 'slut' && game.mode.climb);
+};
 on.power = name => { if (name) { flashText(POWERS[name]); $('aktiv').firstElementChild.textContent = POWERS[name].replace('!', ''); } };
 on.ride = name => { if (name) { flashText(RIDE_NAMES[name] + '!'); $('fard').firstElementChild.textContent = RIDE_NAMES[name]; } else floatText('Hoppsan!', 'krock'); };
 function updatePower() {
   const ready = powerReady() && !game.waiting, w = game.power; if ($('kraft').hidden === ready) show('kraft', ready); if ($('aktiv').hidden === !!w) show('aktiv', !!w);
-  if (ready) { const t = game.byCamera && powers.legs < 0.4 ? 'Spring och sväng med armarna' : 'Spring på stället', b = $('bollTips'); if (b.textContent !== t) b.textContent = t; }
   if (ready) { const p = powers.progress; document.querySelectorAll('[data-kraft]').forEach(d => d.style.setProperty('--hold', p?.name === d.dataset.kraft ? p.value.toFixed(2) : 0)); }
   const ride = game.ride; if ($('fard').hidden === !!ride) { show('fard', !!ride); document.querySelector('[data-kraft=aka]').hidden = !!ride; }
   if (ride) { const kmh = Math.round(game.speed * 3.6) + ' km/h', b = $('fard').lastElementChild; if (b.textContent !== kmh) b.textContent = kmh; }
@@ -308,7 +316,7 @@ on.score = () => {
 };
 
 /* ---------- Feedback på skärmen ---------- */
-const CUES = { hoppa: 'Hoppa', ducka: 'Ducka', vanster: 'Kliv åt vänster', hoger: 'Kliv åt höger', bra: 'Stå kvar', handV: 'Ta stjärnan!', handH: 'Ta stjärnan!' };
+const CUES = { hoppa: 'Hoppa', ducka: 'Ducka', vanster: 'Kliv åt vänster', hoger: 'Kliv åt höger', bra: 'Stå kvar', handV: 'Ta stjärnan!', handH: 'Ta stjärnan!', nere: 'Ducka länge', spring: 'Spring och kasta!' };
 let cueShown = '', cueFor = null;
 function updateCue() {
   const c = game.waiting ? null : nextCue(), el = $('signal');
@@ -326,7 +334,7 @@ function floatText(text, cls = '') {
 }
 let bigTimer;
 function bigText(text, words = false) { clearTimeout(bigTimer); const el = $('stort'); el.textContent = text; el.hidden = !text; el.classList.toggle('text', words); }
-function flashText(text) { bigText(text, true); bigTimer = setTimeout(() => bigText(''), 1100); }
+function flashText(text, ms = 1100) { bigText(text, true); bigTimer = setTimeout(() => bigText(''), ms); }
 
 /* ---------- Knappar, tangentbord och svep ---------- */
 $('startKamera').onclick = () => { sound.unlock(); redo = false; startWithCamera(); };
@@ -358,19 +366,19 @@ addEventListener('keydown', e => {
   if (counting > 0 && !['arrowleft', 'a', 'arrowright', 'd'].includes(k)) return;
   const left = () => setLane(player.lane - 1), right = () => setLane(player.lane + 1), down = () => { player.duckKey = true; };
   const act = { arrowleft: left, a: left, arrowright: right, d: right, arrowup: jump, w: jump, ' ': jump, arrowdown: down, s: down }[k];
-  if (act) { e.preventDefault(); if (!e.repeat) act(); }
+  if (act) { e.preventDefault(); if (!e.repeat) { act(); hitBoss(); } }        // när bossen är trött är varje tryck ett kast
 });
 // 1, 2 och 3 startar superkrafterna när man spelar utan kamera
 addEventListener('keydown', e => { const name = { 1: 'flyga', 2: 'snoboll', 3: 'aka' }[e.key]; if (name && ui.mode === 'spel' && counting <= 0) usePower(name); });
 addEventListener('keyup', e => { if (['arrowdown', 's'].includes(e.key.toLowerCase())) player.duckKey = false; });
 addEventListener('blur', () => { player.duckKey = false; });
 let swipe = null;
-$('scen').addEventListener('pointerdown', e => { sound.unlock(); swipe = { x: e.clientX, y: e.clientY }; });
+$('scen').addEventListener('pointerdown', e => { sound.unlock(); swipe = { x: e.clientX, y: e.clientY }; if (ui.mode === 'spel' && counting <= 0 && !game.waiting) hitBoss(); });
 $('scen').addEventListener('pointermove', e => {
   if (!swipe || ui.mode !== 'spel' || counting > 0) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 34) return;
-  if (Math.abs(dx) > Math.abs(dy)) setLane(player.lane + Math.sign(dx)); else if (dy < 0) jump(); else player.duckUntil = game.time + 0.75;
+  if (Math.abs(dx) > Math.abs(dy)) setLane(player.lane + Math.sign(dx)); else if (dy < 0) jump(); else player.duckUntil = game.time + 0.75 + CONFIG.tunnel.hold;
   swipe = null;
 });
 addEventListener('pointerup', () => { swipe = null; });
@@ -419,9 +427,11 @@ function frame(now) {
   // I omklädningsrummet står figuren framför kameran, vinkar och vänder sig långsamt, så att även ryggsäcken syns
   if (ui.mode === 'ny') { const t = (now - ui.since) / 1000; updateAvatar(dt, { x: 0, y: 0, vx: 0, air: 0, duck: 0, stumble: 0, cadence: 5, auto: true, idle: true, turn: 0.35 * Math.sin(t * 0.7) + Math.PI * 2 * smooth(0, 1, clamp((t % 12 - 7) / 4, 0, 1)) }); }
   if (ui.mode !== 'paus' && !game.waiting) updateEffects(dt, game, player, running() ? game.speed * dt : 0, ui.mode === 'spel' && counting <= 0 ? nextCue() : null);
-  if (ui.mode === 'spel') { updateCue(); updatePower(); if (game.mode.climb) $('nivaRad').style.transform = `scaleX(${(game.time / CONFIG.climb.levelTime % 1).toFixed(3)})`; else $('tid').firstElementChild.style.transform = `scaleX(${clamp(game.left / game.mode.seconds, 0, 1)})`; }
+  if (ui.mode === 'spel') { updateCue(); updatePower(); if (game.mode.climb) $('nivaRad').style.transform = `scaleX(${(game.clock / CONFIG.climb.levelTime % 1).toFixed(3)})`; else $('tid').firstElementChild.style.transform = `scaleX(${clamp(game.left / game.mode.seconds, 0, 1)})`; }
   updateCamera(dt); renderer.render(scene, camera); adaptQuality(dt);
 }
+/* Valet av bossar sparas också på datorn */
+$('bossar').checked = store.get('bossar') !== 'av'; $('bossar').onchange = () => store.set('bossar', $('bossar').checked ? 'på' : 'av');
 /* Miljön sparas på datorn och gäller alla spelare */
 function chooseMiljo(name) {
   setMiljo(name); $('bollNamn').textContent = env.ball; dress(who); $('menyFigur').replaceChildren(portrait(who)); showTurns(); resetRound({ auto: true });
@@ -433,4 +443,4 @@ showPlayers();
 requestAnimationFrame(frame);
 
 // Handtag för felsökning och tester, till exempel snospurten.reader.rise i konsolen
-window.snospurten = { env, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, usePower, powerReady, get counting() { return counting; }, get who() { return who; } };
+window.snospurten = { env, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss, get counting() { return counting; }, get who() { return who; } };

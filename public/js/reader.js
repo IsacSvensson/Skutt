@@ -41,24 +41,65 @@ function gestures(p, aspect, body, V) {
   return { hands, arms, knee, legs, armsSeen, raw, wrists };
 }
 
+/* Räknar hur många gånger ett mått vänder, alltså går minst min upp och sedan ned igen eller tvärtom.
+   Måttet jämnas ut över smooth sekunder, för punkterna darrar även när man står still. */
+class Turns {
+  constructor() { this.clear(); }
+  clear() { this.ref = null; this.way = 0; this.at = []; this.past = []; }
+  add(raw, min, t) {
+    this.past = this.past.filter(p => t - p.t < CONFIG.powers.run.smooth); this.past.push({ t, raw }); const v = this.past.reduce((s, p) => s + p.raw, 0) / this.past.length;
+    if (this.ref === null) { this.ref = v; return false; }
+    const d = v - this.ref;
+    if (this.way ? d * this.way > 0 : Math.abs(d) < min) { if (this.way) this.ref = v; return false; }
+    if (Math.abs(d) < min) return false;
+    this.way = Math.sign(d); this.ref = v; this.at.push(t); return true;
+  }
+  within(from) { this.at = this.at.filter(t => t >= from); return this.at.length; }
+}
+/* Löpning på stället. Ett lyft med bara ena benet räcker, liksom att trumma med händerna i midjehöjd.
+   Händer som är på väg upp mot en annan ställning räknas inte. */
+export class RunMeter {
+  constructor() { this.reset(); }
+  reset() { this.t = 0; this.last = -9; this.knee = new Turns(); this.foot = new Turns(); this.hands = [new Turns(), new Turns()]; }
+  clear() { for (const k of [this.knee, this.foot, ...this.hands]) k.clear(); }
+  // Svarar true när kroppen har vänt, högst en gång per 0,12 sekunder
+  add(m, dt) {
+    const c = CONFIG.powers.run; this.t += dt; let turned = false;
+    if (m.legs) turned = this.knee.add(m.raw.knee, c.knee, this.t) || turned;
+    if (m.feet) turned = this.foot.add(m.raw.foot, c.foot, this.t) || turned;
+    this.up = m.armsSeen && Math.min(...m.wrists.map(w => w[1])) < 0.24;
+    if (this.up) this.hands.forEach(h => h.clear()); else if (m.armsSeen) this.hands.forEach((h, i) => { turned = h.add(m.wrists[i][1], c.wrist, this.t) || turned; });
+    if (!turned || this.t - this.last < 0.12) return false;
+    this.last = this.t; return true;
+  }
+  get score() {
+    const from = this.t - CONFIG.powers.run.window, legs = Math.max(this.knee.within(from), this.foot.within(from)), arms = Math.max(...this.hands.map(h => h.within(from)));
+    return Math.max(legs + arms / 2, arms * 0.8);
+  }
+}
+
 /* Känner igen superkrafternas ställningar: 'flyga' och 'aka' hålls en stund, 'snoboll' är att springa på stället.
    Samlar också mått från försöket till loggen, så att gränserna kan justeras. Inga bilder sparas. */
 export class PowerReader {
-  constructor() { this.reset(); }
-  reset() { this.arms = null; this.held = 0; this.side = 0; this.steps = []; this.t = 0; this.legs = 1; this.log = { frames: 0, legs: 0, arms: 0, steps: 0, knee: 0, foot: 0, wrist: 0, flyga: 0, aka: 0, curve: [] }; }
-  get progress() { const c = CONFIG.powers; return this.held > 0.05 ? { name: this.arms, value: Math.min(1, this.held / c.hold) } : this.steps.length > 1 ? { name: 'snoboll', value: Math.min(1, this.steps.length / c.steps) } : null; }
-  update(m, dt) {
+  constructor() { this.run = new RunMeter(); this.reset(); }
+  reset() { this.run.reset(); this.score = 0; this.arms = null; this.held = 0; this.side = 0; this.steps = []; this.t = 0; this.legs = 1; this.log = { frames: 0, legs: 0, arms: 0, steps: 0, knee: 0, foot: 0, wrist: 0, run: 0, flyga: 0, aka: 0, curve: [] }; }
+  get progress() { const c = CONFIG.powers; return this.held > 0.05 ? { name: this.arms, value: Math.min(1, this.held / c.hold) } : this.score >= 1 ? { name: 'snoboll', value: Math.min(1, Math.max(this.score / this.need, this.steps.length / c.steps)) } : null; }
+  get need() { const c = CONFIG.powers.run; return this.t < c.easyAfter ? c.quick : c.easy; }
+  // other = kroppen gör något annat just nu, ett kliv åt sidan eller en duckning. Då räknas det inte som löpning.
+  update(m, dt, other = false) {
     const c = CONFIG.powers; this.t += dt;
     // Enstaka otydliga bilder drar bara ned mätaren lite i stället för att nollställa den
     if (m.arms && (m.arms === this.arms || this.held <= 0)) { this.held = this.arms === m.arms ? this.held + dt : 0; this.arms = m.arms; } else this.held = Math.max(0, this.held - dt * 2);
     this.steps = this.steps.filter(t => this.t - t < c.stepWindow);
     if (m.knee && m.knee !== this.side) { this.side = m.knee; this.steps.push(this.t); }  // bara vartannat ben räknas
+    if (other) this.run.clear(); else this.run.add(m, dt);
+    this.score = this.run.score;
     this.legs += ((m.legs ? 1 : 0) - this.legs) * Math.min(1, dt * 3);
     this.note(m);
-    return this.held >= c.hold ? this.arms : this.steps.length >= c.steps ? 'snoboll' : null;
+    return this.held >= c.hold ? this.arms : this.steps.length >= c.steps || (!this.run.up && this.score >= this.need) ? 'snoboll' : null;
   }
   note(m) {
-    const l = this.log; l.frames++; l.legs += m.legs ? 1 : 0; l.arms += m.armsSeen ? 1 : 0; l.steps = Math.max(l.steps, this.steps.length);
+    const l = this.log; l.frames++; l.legs += m.legs ? 1 : 0; l.arms += m.armsSeen ? 1 : 0; l.steps = Math.max(l.steps, this.steps.length); l.run = Math.max(l.run, this.score);
     for (const k of ['knee', 'foot', 'wrist']) l[k] = Math.max(l[k], Math.abs(m.raw[k]));
     if (this.arms) l[this.arms] = Math.max(l[this.arms], this.held);
     if (l.curve.length < 60 && this.t >= l.curve.length / 6) l.curve.push([this.t, m.raw.knee, m.raw.foot, ...m.wrists.flat()].map(v => Math.round(v * 100)));
@@ -66,7 +107,7 @@ export class PowerReader {
   /* Ett försök: sekunder, vilken kraft det blev, andel bilder där ben och händer syntes, störst rörelse och en gles kurva */
   summary(used) {
     const l = this.log, r = v => +v.toFixed(3), n = Math.max(1, l.frames);
-    return { sec: r(this.t), used, fps: r(l.frames / Math.max(0.1, this.t)), legs: r(l.legs / n), arms: r(l.arms / n), steps: l.steps, knee: r(l.knee), foot: r(l.foot), wrist: r(l.wrist), flyga: r(l.flyga), aka: r(l.aka), curve: l.curve };
+    return { sec: r(this.t), used, fps: r(l.frames / Math.max(0.1, this.t)), legs: r(l.legs / n), arms: r(l.arms / n), steps: l.steps, run: r(l.run), knee: r(l.knee), foot: r(l.foot), wrist: r(l.wrist), flyga: r(l.flyga), aka: r(l.aka), curve: l.curve };
   }
 }
 

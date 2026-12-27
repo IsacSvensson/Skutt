@@ -4,7 +4,7 @@ import { start, mode, newPlayer, hands } from './lib.mjs';
 const t = await start({ url: process.env.URL }), { page } = t;
 try {
   await page.waitForSelector('#nySpelare'); await newPlayer(page, 'Räven');
-  await page.evaluate(() => { P.jump = 0.12; P.play = true; snospurten.CONFIG.climb.levelTime = 7; });  // ett barn som hoppar lågt, snabba nivåer
+  await page.evaluate(() => { P.jump = 0.12; P.play = true; snospurten.CONFIG.climb.levelTime = 7; snospurten.CONFIG.boss.every = 99; });  // ett barn som hoppar lågt, snabba nivåer
   await page.click('#startKamera'); await mode(page, 'kalibrering'); await hands(page, 'räknar'); await mode(page, 'spel', 40000);
   const limits = await page.evaluate(() => snospurten.who.limits); console.log('gränser efter övningen', limits); assert.ok(limits.jump < 0.09 && limits.duck > 0.12 && limits.duck < 0.2 && limits.lane < 0.25);
   await page.waitForFunction(() => snospurten.game.level >= 6 || document.body.dataset.lage === 'slut', null, { timeout: 60000 });

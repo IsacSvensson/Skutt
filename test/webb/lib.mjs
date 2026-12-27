@@ -30,7 +30,7 @@ function fakePlayer() {
     if (!P.on) return { landmarks: [], worldLandmarks: [] };
     let sh = 0, hp = 0; const u = now() - P.t0;
     if (P.act === 'jump') { if (u < 0.15) { sh = 0.09 * Math.sin(u / 0.15 * Math.PI); hp = sh * 0.8; } else if (u < 0.6) { const k = (u - 0.15) / 0.45; sh = hp = -P.jump * 4 * k * (1 - k); } else if (u < 0.85) { sh = 0.16 * Math.sin((u - 0.6) / 0.25 * Math.PI); hp = sh * 0.8; } else P.act = null; }
-    if (P.act === 'duck') { const k = u < 0.2 ? u / 0.2 : u < 0.6 ? 1 : u < 0.8 ? 1 - (u - 0.6) / 0.2 : (P.act = null, 0); sh = P.duck * k; hp = P.duck * 0.73 * k; }
+    if (P.act === 'duck') { const end = 0.6 + (P.long || 0), k = u < 0.2 ? u / 0.2 : u < end ? 1 : u < end + 0.2 ? 1 - (u - end) / 0.2 : (P.act = null, 0); sh = P.duck * k; hp = P.duck * 0.73 * k; }
     P.x += (P.goal - P.x) * 0.2;
     const a = 640 / 480, H = 0.55 * P.scale, cx = 0.5 - P.x * H / a, pt = (dx, y) => ({ x: cx + dx * H / a + noise(), y: 0.35 + y * H + noise(), z: 0, visibility: 0.95 }), lm = Array.from({ length: 33 }, () => pt(0, -0.2 + sh));
     const run = P.pose === 'snoboll' ? Math.sin(now() * 10) : 0, k = (s, y) => y - (run * s > 0.2 ? 0.2 : 0), W = { flyga: [0.45, 0.02, 0.3, 0.01], aka: [0.07, -0.27, 0.22, -0.1] }[P.pose];
@@ -48,9 +48,9 @@ function fakePlayer() {
     if (pr) { if (step !== pr.i) { step = pr.i; setTimeout(() => { const s = pr.step; if (/hoppa/.test(s)) P.do('jump'); else if (s === 'ducka') P.do('duck'); else P.goal = { vanster: -0.35, hoger: 0.35, mitten: 0 }[s]; }, 700); } return; }
     step = null; if (S.ui.mode !== 'spel') return;
     const star = S.game.stars.find(s => !s.done && s.side); P.hand = star && -star.z / S.game.speed < 0.8 ? star.side : 0;
-    P.pose = P.power && S.powerReady() ? P.power : null;
-    const r = S.game.rows.find(r => !r.done); if (!r || r.acted || S.game.power) return; const eta = -r.z / S.game.speed;
-    if (r.type !== 'block' && eta < 0.45 + Math.random() * 0.1) { r.acted = true; P.do(r.type === 'low' ? 'jump' : 'duck'); }
+    P.pose = S.game.boss?.tired ? 'snoboll' : P.power && S.powerReady() ? P.power : null;
+    const r = S.game.rows.find(r => !r.done); if (r?.then && !r.jumped && r.acted && -r.z / S.game.speed < 0.5) { r.jumped = true; P.long = 0; P.do(r.then === 'low' ? 'jump' : 'duck'); } if (!r || r.acted || S.game.power) return; const eta = -r.z / S.game.speed;
+    if (r.type !== 'block' && eta < 0.45 + Math.random() * 0.1) { r.acted = true; P.long = r.hold || 0; P.do(r.type === 'low' ? 'jump' : 'duck'); }
     if (r.type === 'block' && eta < 1.1) { r.acted = true; const l = S.player.lane; if (r.blocked.includes(l)) P.goal = ([0, 1, 2].filter(x => !r.blocked.includes(x)).sort((a, b) => Math.abs(a - l) - Math.abs(b - l))[0] - 1) * 0.38; }
   }, 16);
 }

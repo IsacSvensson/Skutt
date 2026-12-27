@@ -32,7 +32,7 @@ export class Recorder {
       const best = s.reduce((a, p) => (p.rise * sign > a.rise * sign ? p : a));
       o.need = need; o.peak = +(best.rise * sign).toFixed(3); o.actionMs = Math.round((best.t - passT) * 1000);
       if (o.peak < need * 0.35) { o.actionMs = null; if (!ok) o.why = 'ingen'; }
-      else if (!ok) o.why = o.peak < need ? 'lag' : best.t > passT ? 'sen' : 'tidig';
+      else if (!ok) o.why = row.up ? 'tidig' : o.peak < need ? 'lag' : best.t > passT ? 'sen' : 'tidig';
     }
     if (!ok) o.curve = s.map(p => [Math.round((p.t - passT) * 1000), Math.round(p.rise * 1000), Math.round(p.offset * 1000)]);
     return o;

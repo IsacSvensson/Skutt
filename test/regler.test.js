@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../public/js/config.js';
-import { measure, PoseReader, PowerReader, StandStill, Practice } from '../public/js/reader.js';
-import { modeFrom, Planner, freeLane, withRide, rideBoost } from '../public/js/rules.js';
+import { measure, PoseReader, PowerReader, RunMeter, StandStill, Practice } from '../public/js/reader.js';
+import { modeFrom, Planner, Fight, freeLane, withRide, rideBoost } from '../public/js/rules.js';
 import { Recorder } from '../public/js/recorder.js';
 
 /* En påhittad kropp. up = hur högt kroppen är (i kroppslängder), down = hur djup duckningen är */
@@ -120,8 +120,46 @@ test('superkrafter: små steg, dolda knän och otydliga bilder räcker, men inte
   assert.equal(go(t => ({ legs: false, swing: 0.1 * run(t) })), 'snoboll', 'armarna pendlar när knäna inte syns');
   for (const arms of ['flyga', 'aka']) assert.equal(go((t, n) => ({ arms: n % 5 === 4 ? 'ner' : arms })), arms, 'var femte bild otydlig');
   assert.equal(go(t => ({ knee: t < 0.3 ? 1 : t < 0.6 ? -1 : 0, lift: 0.1 })), null, 'ett kliv åt sidan');
-  assert.equal(go(() => ({ legs: false })), null); assert.equal(go(t => ({ knee: run(t), lift: 0.015 })), null, 'stå och gunga');
+  assert.equal(go(() => ({ legs: false })), null); assert.equal(go(t => ({ knee: Math.sin(t * 3) > 0 ? 1 : -1, lift: 0.015 }), 8), null, 'stå och gunga');
   const r = new PowerReader(); for (let i = 0; i < 400; i++) r.update(figure({}), 1 / 30); const s = r.summary(null); assert.equal(s.used, null); assert.equal(s.legs, 1); assert.ok(JSON.stringify(s).length < 3000);
+});
+
+test('bumlingen: små lyft, bara ena benet eller trummande händer räcker vid elva bilder i sekunden', () => {
+  const go = (fn, sec = 8) => { const r = new PowerReader(); for (let t = 0; t < sec; t += 1 / 11) { const f = r.update(figure({ scale: 0.6, ...fn(t) }), 1 / 11); if (f) return { f, t }; } return null; };
+  for (let i = 0; i < 30; i++) {
+    const p = i / 5, wave = (t, w) => Math.sin(t * w + p) > 0;
+    const small = go(t => ({ knee: wave(t, 9) ? 1 : -1, lift: 0.03 })), one = go(t => ({ knee: wave(t, 8) ? 1 : 0, lift: 0.05 })), drum = go(t => ({ swing: wave(t, 9) ? 0.09 : 0 })), noLegs = go(t => ({ legs: false, swing: wave(t, 9) ? 0.09 : -0.02 }));
+    for (const [what, r] of Object.entries({ small, one, drum, noLegs })) { assert.equal(r?.f, 'snoboll', what); assert.ok(r.t < 4.5, `${what} ${r.t}`); }
+  }
+  // Det man gör i spelet är inte löpning
+  assert.equal(go(t => ({ up: t % 2 < 0.5 ? 0.2 * Math.sin(t % 2 / 0.5 * Math.PI) : 0 })), null, 'hopp'); assert.equal(go(t => ({ down: t % 2.4 < 0.8 ? 0.3 : 0 })), null, 'duckningar');
+  assert.equal(go(t => ({ arms: t % 2.5 < 0.35 ? 'uppe' : 'ner' })), null, 'händer upp efter stjärnor'); assert.equal(go(() => ({}), 30), null, 'stå still');
+  // Den som joggar när kraften blir klar hinner ändå välja att flyga
+  const pick = go(t => (t < 0.8 ? { knee: wave2(t), lift: 0.03 } : { arms: 'flyga' })); assert.equal(pick.f, 'flyga');
+});
+test('darr i kroppspunkterna startar aldrig bumlingen', () => {
+  const g = () => { let s = 0; for (let i = 0; i < 6; i++) s += Math.random(); return (s - 3) / 0.707; };                 // dubbelt så mycket darr som i loggarna
+  for (const fps of [11, 28]) { let n = 0; const p = new PowerReader(); for (let t = 0; t < 1200; t += 1 / fps) if (p.update({ legs: true, feet: true, armsSeen: true, arms: null, knee: 0, raw: { knee: g() * 0.01, foot: g() * 0.015, wrist: 0 }, wrists: [[0.2, 0.6 + g() * 0.02], [-0.2, 0.6 + g() * 0.02]] }, 1 / fps)) { n++; p.reset(); } assert.ok(n <= 3, `${n} på 20 minuter`); }
+});
+const wave2 = t => (Math.sin(t * 9) > 0 ? 1 : -1);
+test('dubbelhindret och tunneln ger alltid tid nog', () => {
+  const m = modeFrom('fjall'), p = new Planner(); let last = null, mixes = 0, tunnels = 0;
+  for (let i = 0; i < 30000; i++) {
+    const from = [...p.maybe], r = p.next(m.at(i % 900));
+    if (r.then) { mixes++; assert.equal(r.blocked.length, 2); assert.ok(last.gapAfter >= CONFIG.mixGap); const free = [0, 1, 2].find(l => !r.blocked.includes(l)); assert.ok(from.every(l => Math.abs(l - free) <= 1)); if (!r.star) assert.equal(p.lane, free); }
+    if (r.hold) { tunnels++; assert.equal(r.type, 'high'); assert.ok(r.gapAfter >= 1.45 + r.hold - 1e-9); }
+    last = r;
+  }
+  assert.ok(mixes > 500 && tunnels > 500); for (let i = 0; i < 3000; i++) { const r = new Planner().next(m.at(10)); assert.ok(!r.then && !r.hold); }
+});
+test('bossen: ett hjärta per omgång, alla kommer vidare', () => {
+  const c = CONFIG.boss, play = (level, perSec) => { const f = new Fight(level); let t = 0, owed = 0, rows = 0, clear = 0, e; const states = [];
+    while (t < 300) { t += 0.05; if (f.state === 'kast' && f.left > 0 && t > clear) { f.left--; rows++; clear = t + 1.7; } e = f.update(0.05, t > clear); if (e) states.push(e); if (f.tired) { owed += perSec * 0.05; while (owed >= 1) { owed--; f.hit(); } } if (e === 'slut') break; } return { f, t, rows, states }; };
+  const strong = play(5, 4); assert.ok(strong.f.won && strong.f.round === c.bars && strong.f.hits === c.bars * c.hits); assert.equal(strong.rows, c.bars * c.attacks); assert.ok(strong.t < 45, String(strong.t));
+  const slow = play(5, 0.9); assert.ok(slow.f.won, 'fem rörelser på fem sekunder räcker'); const none = play(5, 0); assert.equal(none.f.won, false); assert.equal(none.f.round, c.maxRounds); assert.equal(none.states.at(-1), 'slut');
+  assert.equal(play(10, 4).rows, c.bars * (c.attacks + c.moreAttacks)); assert.ok(play(60, 4).rows <= c.bars * c.maxAttacks); const f = new Fight(5); assert.equal(f.hit(), false, 'bara när den är trött');
+  // Löpningen ger ungefär en träff per steg
+  const r = new RunMeter(); let hits = 0; for (let t = 0; t < c.window; t += 1 / 11) if (r.add(figure({ scale: 0.6, knee: wave2(t), lift: 0.05 }), 1 / 11)) hits++; assert.ok(hits >= c.hits, String(hits));
 });
 
 test('normalläget rättas när barnet har flyttat sig efter kalibreringen', () => {

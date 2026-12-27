@@ -12,11 +12,12 @@ export function modeFrom(key) {
       at(t) {
         const level = Math.floor(Math.max(0, t) / c.levelTime) + 1;
         return { level, speed: ramp(c.speed, level), gap: ramp(c.gap, level), cue: ramp(c.cue, level), twoLanes: ramp(c.twoLanes, level),
-          combo: level < c.comboFrom ? 0 : ramp(c.combo, level - c.comboFrom + 2), comboGap: ramp(c.comboGap, level) };
+          combo: level < c.comboFrom ? 0 : ramp(c.combo, level - c.comboFrom + 2), comboGap: ramp(c.comboGap, level),
+          hold: level < c.holdFrom ? 0 : ramp(c.hold, level - c.holdFrom + 1), mix: level < c.mixFrom ? 0 : ramp(c.mix, level - c.mixFrom + 1) };
       } };
   }
   const [, seconds, tempo] = /^tid-(\d+)-(\w+)$/.exec(key), { speed, gap } = CONFIG.tempo[tempo];
-  const same = { level: 1, speed, gap, cue: 2.1, twoLanes: 0.5, combo: 0, comboGap: 0 };
+  const same = { level: 1, speed, gap, cue: 2.1, twoLanes: 0.5, combo: 0, comboGap: 0, hold: 0.15, mix: 0 };
   return { key, climb: false, hearts: 0, seconds: +seconds, name: `Tidsrunda, ${seconds} s, ${tempo}`, at: () => same };
 }
 
@@ -37,12 +38,19 @@ export class Planner {
     this.lane = lane; this.maybe = [...new Set([...this.maybe, lane])];
   }
 
+  /* Två filer är spärrade, och i den tredje ska man hoppa eller ducka */
+  addMix(row) {
+    const free = [0, 1, 2].filter(l => this.maybe.every(m => Math.abs(l - m) <= 1)), move = free.filter(l => l !== this.lane), lane = this.pick(move.length && this.random() < 0.8 ? move : free);
+    row.blocked = [0, 1, 2].filter(l => l !== lane); row.then = this.random() < 0.5 ? 'low' : 'high'; this.lane = lane; this.maybe = [lane];
+  }
+
   next(d, simple = false) {
     const h = this.history, forced = this.force; this.force = null;
-    const type = forced ?? this.pick(simple ? ['low', 'high'] : ['low', 'high', 'block', 'block'].filter(t => !(h.at(-1) === t && h.at(-2) === t)));
+    const type = forced === 'mix' ? 'block' : forced ?? this.pick(simple ? ['low', 'high'] : ['low', 'high', 'block', 'block'].filter(t => !(h.at(-1) === t && h.at(-2) === t)));
     h.push(type); if (h.length > 4) h.shift();
     const row = { type, blocked: [], prefer: this.random() < 0.5 ? 0 : 2, star: null, gapAfter: d.gap, level: d.level, cue: d.cue };
-    if (type === 'block') {
+    if (forced === 'mix') this.addMix(row);
+    else if (type === 'block') {
       const here = this.lane, reach = f => this.maybe.every(l => Math.abs(f - l) <= 1), other = l => [0, 1, 2].filter(x => x !== l);
       row.blocked.push(this.random() < 0.85 ? here : this.pick(other(here)));
       if (this.random() < d.twoLanes) {
@@ -53,7 +61,9 @@ export class Planner {
     } else if (!forced && this.random() < d.combo) {  // hoppa och ducka direkt efter varandra
       this.force = type === 'low' ? 'high' : 'low';
       row.gapAfter = d.comboGap;
-    }
+    } else if (type === 'high' && !forced && !simple && this.random() < d.hold) { row.hold = CONFIG.tunnel.hold; row.gapAfter += row.hold; }
+    // Dubbelhindret bestäms ett hinder i förväg, så att det alltid finns tid att både kliva och hoppa
+    if (!simple && !this.force && this.random() < d.mix && !(h.at(-1) === 'block' && h.at(-2) === 'block')) { this.force = 'mix'; row.gapAfter = Math.max(row.gapAfter, CONFIG.mixGap); }
     if (!simple && !this.force) this.addStar(row);
     return row;
   }
@@ -73,4 +83,29 @@ export function withRide(d, boost) {
   if (boost <= 0) return d;
   const c = CONFIG.ride, speed = d.speed + boost, k = d.speed / speed;
   return { ...d, speed, gap: Math.max(Math.min(d.gap, c.minGap), d.gap * k), comboGap: Math.max(Math.min(d.comboGap, c.minCombo), d.comboGap * k) };
+}
+
+/* Bosskampen: bossen kastar några hinder, blir trött, får tillbaka och börjar om. Vet inget om bilden eller ljudet.
+   state: in = den kommer, kast = den kastar, trott = nu kastar man tillbaka, ut = den ger upp */
+export class Fight {
+  constructor(level) {
+    const c = CONFIG.boss; this.level = level; this.rank = Math.max(1, Math.round(level / c.every));
+    this.full = this.hp = c.bars * c.hits; this.state = 'in'; this.t = 0; this.time = 0; this.round = 0; this.hits = 0; this.won = null; this.left = 0;
+  }
+  get attacks() { const c = CONFIG.boss; return Math.min(c.maxAttacks, c.attacks + c.moreAttacks * (this.rank - 1)); }
+  get tired() { return this.state === 'trott'; }
+  go(state) { this.state = state; this.t = 0; if (state === 'kast') { this.round++; this.left = this.attacks; } if (state === 'trott') this.floor = Math.max(0, this.hp - CONFIG.boss.hits); return state; }
+  // En träff. Högst hits träffar per omgång, så att det blir flera vändor.
+  hit() { if (!this.tired || this.hp <= this.floor) return false; this.hp--; this.hits++; return true; }
+  /* clear = inga kastade hinder är kvar. Svarar med det nya läget när det ändras, 'slut' när allt är över. */
+  update(dt, clear) {
+    const c = CONFIG.boss; this.t += dt; this.time += dt;
+    if (this.state === 'in' && this.t >= c.intro) return this.go('kast');
+    if (this.state === 'kast' && this.left <= 0 && clear) return this.go('trott');
+    if (this.state === 'trott' && (this.t >= c.window || (this.hp <= this.floor && this.t > 1))) {
+      if (this.hp > 0 && this.round < c.maxRounds) return this.go('kast');
+      this.won = this.hp <= 0; return this.go('ut');
+    }
+    return this.state === 'ut' && this.t >= c.outro ? 'slut' : null;
+  }
 }

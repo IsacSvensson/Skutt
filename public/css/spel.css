@@ -189,7 +189,12 @@ body:not([data-lage=spel]) .iSpel{display:none}
 #niva{text-align:center}
 #niva div{width:150px;height:12px;margin-top:6px;border-radius:6px;background:#12304f80;border:2px solid #fff;overflow:hidden}
 #niva i{display:block;height:100%;background:#3ecf7e;transform-origin:left;transform:scaleX(0)}
+#boss{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;color:#fff;font:400 28px/1 var(--rubrik);text-shadow:0 2px 0 var(--ink),0 0 14px #12304f80;white-space:nowrap}
+#boss div{position:relative;width:min(340px,44vw);height:20px;margin:6px auto 0;border-radius:10px;background:#12304f99;border:3px solid #fff;overflow:hidden}
+#boss i{display:block;height:100%;background:#ff5a4d;transform-origin:left;transition:transform .15s}
+#boss div::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33.3% - 1.5px),#fff 0 calc(33.3% + 1.5px),transparent 0 calc(66.6% - 1.5px),#fff 0 calc(66.6% + 1.5px),transparent 0)}
 #signal{top:78px}
+.medBoss #signal{left:76%}   /* så att bossen syns */
 #svit[data-x="2"]:not(:empty){background:#b5480f}
 #svit[data-x="3"]:not(:empty){background:var(--rod2)}
 #hjartan svg{width:38px;height:38px;transition:transform .35s cubic-bezier(.3,2,.5,1),fill .2s}
@@ -201,7 +206,7 @@ body:not([data-lage=spel]) .iSpel{display:none}
 @media(prefers-reduced-motion:no-preference){
   #energi.full svg{animation:puls .5s ease-in-out infinite alternate}
   #signal use{animation:.45s ease-in-out infinite alternate}
-  #signal[data-cue=hoppa] use{animation-name:upphopp}#signal[data-cue=ducka] use{animation-name:nedat}
+  #signal[data-cue=hoppa] use{animation-name:upphopp}#signal[data-cue=ducka] use,#signal[data-cue=nere] use{animation-name:nedat}#signal[data-cue=spring] use{animation:.22s ease-in-out infinite alternate upphopp}
   #signal[data-cue=vanster] use,#signal[data-cue=handV] use{animation-name:atV}#signal[data-cue=hoger] use,#signal[data-cue=handH] use{animation-name:atH}
 }
 @keyframes puls{to{transform:scale(1.3) rotate(12deg)}}
@@ -209,7 +214,7 @@ body:not([data-lage=spel]) .iSpel{display:none}
 @keyframes nedat{from{transform:translateY(-3px)}to{transform:translateY(5px)}}
 @keyframes atV{from{transform:translateX(4px)}to{transform:translateX(-5px)}}
 @keyframes atH{from{transform:translateX(-4px)}to{transform:translateX(5px)}}
-@media(max-width:760px){#signal{top:160px}}
+@media(max-width:760px){#signal{top:160px}#boss{top:104px;font-size:21px}}
 /* Korta texter visas längst ner, så att de aldrig skymmer figuren eller nästa signal */
 #stort.text{align-items:end;padding-bottom:9vh}
 
