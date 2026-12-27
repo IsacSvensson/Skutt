@@ -66,6 +66,7 @@ export const sound = {
   toss() { this.tone(300, { to: 700, len: 0.2, type: 'sine', vol: 0.18 }); this.noise(0.18, 0.25, 1600); },
   boss() { [98, 98, 131, 87].forEach((f, i) => this.tone(f, { at: i * 0.22, len: 0.3, type: 'sawtooth', vol: 0.2 })); this.noise(0.7, 0.5, 400); },
   rumble(k) { this.noise(0.75, 0.25 + 0.6 * k, 170 + 120 * k); },
+  rush() { this.tone(110, { to: 220, len: 0.5, type: 'sawtooth', vol: 0.2 }); this.noise(0.6, 0.6, 500); voice.say('Fortare!'); },
   hurt() { this.noise(0.12, 0.45, 1800); this.tone(420, { to: 180, len: 0.14, type: 'square', vol: 0.12 }); },
   dizzy() { [880, 740, 880, 740].forEach((f, i) => this.tone(f, { at: i * 0.11, len: 0.12, type: 'sine', vol: 0.2 })); },
   win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tone(f, { at: i * 0.11, len: 0.28, vol: 0.28 })); this.noise(0.8, 0.5, 2600); },

@@ -245,7 +245,7 @@ let lastKey = 'fjall', startedAt = 0, frames = 0, playTime = 0;
 function startRound(again = false) {
   lastKey = chosenMode(); startedAt = Date.now(); frames = playTime = 0; newest = null; counting = 0; powers.reset();
   if (game.byCamera) { const b = reader.base; reader.setBase(b, reader.home); tooClose = 0; }
-  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, chases: $('jakter').checked });
+  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, chases: $('jakter').checked, heat: +store.get('jakt.' + who.id) || 0 });
   $('hjartan').replaceChildren(...Array.from({ length: game.mode.hearts }, () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.innerHTML = '<use href="#i-hjarta"/>'; return s; }));
   document.body.classList.remove('medBoss', 'medJakt'); show('boss', false); show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
   on.score(); setMode('spel');
@@ -302,8 +302,10 @@ on.chase = (what, f) => {
   const name = CONFIG.chase.names[f.kind], busy = what !== 'slut', bar = $('boss').querySelector('i');
   if (what === 'in') { $('boss').firstElementChild.textContent = name; $('bossOrk').setAttribute('aria-label', 'Försprång'); flashText(name + ' kommer!', 1900); }
   if (what === 'spring') { runner.reset(); flashText('Spring!'); }
+  if (what === 'rusar') flashText('Fortare!');
+  if (what === 'slut' && who.id !== null) store.set('jakt.' + who.id, String(f.nextHeat));   // nästa jakt blir lagom svår för just den här spelaren
   if (what === 'vinst') flashText('Du kom undan!', 2000); if (what === 'nara') flashText('Puh, det var nära!', 2000);
-  bar.style.transform = `scaleX(${f.lead.toFixed(3)})`; if (what === 'nu' || what === 'steg') return;
+  bar.style.transform = `scaleX(${f.lead.toFixed(3)})`; if (what === 'nu' || what === 'steg' || what === 'rusar') return;
   document.body.classList.toggle('medBoss', busy); document.body.classList.toggle('medJakt', busy); show('boss', busy); show('niva', !busy && game.mode.climb);
   if (!busy) { $('bossOrk').setAttribute('aria-label', 'Bossens ork'); syncBody(); }
 };

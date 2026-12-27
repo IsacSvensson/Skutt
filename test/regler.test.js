@@ -167,6 +167,9 @@ test('jakten: en rörelse i sekunden räcker, den som står still går också vi
   const c = CONFIG.chase, play = perSec => { const f = new Chase(2, 'lavin'); let t = 0, owed = 0, e; const states = []; assert.equal(f.step(), false, 'bara när man ska springa'); assert.equal(f.update(1, false), null, 'väntar på de sista hindren');
     while (t < 60) { t += 0.05; e = f.update(0.05, true); if (e) states.push(e); if (f.running) { owed += perSec * 0.05; while (owed >= 1) { owed--; f.step(); } assert.ok(f.lead >= 0 && f.lead <= 1); } if (e === 'slut') break; } return { f, t, states }; };
   for (const [rate, won] of [[4, true], [1, true], [0.8, true], [0.3, false], [0, false]]) { const p = play(rate); assert.equal(p.f.won, won, String(rate)); assert.deepEqual(p.states, ['in', 'spring', 'ut', 'slut']); assert.ok(p.t < 20); }
+  // Hettan söker sig till en nivå som passar farten: raska barn får det spännande, lugna får det lätt
+  const settle = perSec => { let heat = 0; const leads = []; for (let i = 0; i < 14; i++) { const f = new Chase(2, 'sten', heat); let owed = 0; while (f.update(0.05, true) !== 'slut') if (f.running) { owed += perSec * 0.05; while (owed >= 1) { owed--; f.step(); } } heat = f.nextHeat; leads.push(f.lead); assert.ok(heat >= 0 && heat <= c.heat.max); } return { heat, lead: leads.at(-1), wins: leads.filter(l => l >= c.safe).length }; };
+  const slow = settle(1), fast = settle(3.3); assert.ok(slow.heat <= 1 && slow.wins >= 10, JSON.stringify(slow)); assert.ok(fast.heat >= 3 && fast.lead < 0.75 && fast.wins >= 12, JSON.stringify(fast));
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 9, 10, 12].filter(chaseAt), [2, 4, 7, 9, 12]); for (const [n, m] of Object.entries(CONFIG.miljo)) { assert.ok(m.chase.length >= 2, n); for (const k of m.chase) assert.ok(c.names[k], k); }
 });
 

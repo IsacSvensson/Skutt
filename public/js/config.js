@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '3.0.1',
+  version: '3.1.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -31,8 +31,10 @@ export const CONFIG = {
   /* Jakten: något kommer bakifrån på nivå 2, 4, 7, 9 och så vidare. Banan är fri och man springer på stället i run sekunder.
      Varje rörelse ger försprång (push), och jägaren tar in hela tiden (drag). I loggen ger spelarna ungefär en rörelse i sekunden,
      och det räcker precis för att komma undan (safe). Ingen kan förlora. Nivåns klocka står still under tiden.
-     För variationens skull turas jägarna om, och jakten börjar någonstans mellan after[0] och after[1] av nivån. */
-  chase: { levels: [2, 4], after: [0.15, 0.6], intro: 2.6, run: 14, outro: 2.2, push: 0.2, drag: 0.075, start: 0.45, safe: 0.45, points: 50, stepPoints: 2, energy: 3,
+     För variationens skull turas jägarna om, och jakten börjar någonstans mellan after[0] och after[1] av nivån.
+     Den första kommer tidigt (first), så att även den som får korta rundor hinner vara med.
+     Varje spelare har sin egen hetta (heat): den ökar när man kommer undan lätt och minskar när det var nära. Från hetta 1 spurtar jägaren två gånger (rush). */
+  chase: { levels: [2, 4], first: [0.02, 0.12], after: [0.15, 0.6], heat: { step: 0.04, max: 5, easy: 0.72 }, rush: { at: [3.5, 8], time: 1.8, times: 2.6 }, intro: 2.6, run: 14, outro: 2.2, push: 0.2, drag: 0.075, start: 0.45, safe: 0.45, points: 50, stepPoints: 2, energy: 3,
     names: { lavin: 'Lavinen', boll: 'Jättesnöbollen', sten: 'Jättestenen', karamell: 'Karamellfloden', godisboll: 'Jättekaramellen', dino: 'Dinosaurien', tornado: 'Tornadon' } },
 
   // Miljöerna följer samma regler. themes = himlar som byts varannan nivå i Fjälltoppen, start = himlen i menyn och tidsrundan

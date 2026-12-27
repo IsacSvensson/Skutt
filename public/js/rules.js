@@ -114,9 +114,11 @@ export class Fight {
    state: vanta = de sista hindren passerar, in = jägaren kommer, spring = nu springer man, ut = jägaren ger upp */
 export const chaseAt = level => CONFIG.chase.levels.includes(level % CONFIG.boss.every);
 export class Chase {
-  constructor(level, kind) { Object.assign(this, { level, kind, state: 'vanta', t: 0, time: 0, lead: CONFIG.chase.start, steps: 0, won: null }); }
+  constructor(level, kind, heat = 0) { Object.assign(this, { level, kind, heat, state: 'vanta', t: 0, time: 0, lead: CONFIG.chase.start, steps: 0, won: null }); }
   get running() { return this.state === 'spring'; }
   get turned() { return this.state !== 'vanta'; }      // kameran visar figuren framifrån
+  get rushing() { const r = CONFIG.chase.rush; return this.running && this.heat > 0 && r.at.some(a => this.t >= a && this.t < a + r.time); }
+  get nextHeat() { const h = CONFIG.chase.heat; return this.won === null ? this.heat : !this.won ? Math.max(0, this.heat - 1) : this.lead > h.easy ? Math.min(h.max, this.heat + 1) : this.heat; }
   go(state) { this.state = state; this.t = 0; return state; }
   step() { if (!this.running) return false; this.steps++; this.lead += CONFIG.chase.push * (1 - this.lead); return true; }
   /* clear = banan är fri. Svarar med det nya läget när det ändras, 'slut' när allt är över. */
@@ -124,7 +126,7 @@ export class Chase {
     const c = CONFIG.chase; this.t += dt; if (this.turned) this.time += dt;
     if (this.state === 'vanta') return clear ? this.go('in') : null;
     if (this.state === 'in' && this.t >= c.intro) return this.go('spring');
-    if (this.running) { this.lead = Math.max(0, this.lead - c.drag * dt); if (this.t >= c.run) { this.won = this.lead >= c.safe; return this.go('ut'); } }
+    if (this.running) { this.lead = Math.max(0, this.lead - (c.drag + c.heat.step * this.heat) * (this.rushing ? c.rush.times : 1) * dt); if (this.t >= c.run) { this.won = this.lead >= c.safe; return this.go('ut'); } }
     return this.state === 'ut' && this.t >= c.outro ? 'slut' : null;
   }
 }
