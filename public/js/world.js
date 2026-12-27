@@ -22,6 +22,7 @@ scene.add(...systems); air.toSun.value.copy(glare);
 /* Miljön just nu. Övriga egenskaper hämtas ur CONFIG.miljo. */
 const env = { name: 'vinter', get sky() { return theme; }, get themes() { return CONFIG.miljo[this.name].themes; }, get start() { return CONFIG.miljo[this.name].start; }, get dust() { return CONFIG.miljo[this.name].dust; }, get ball() { return CONFIG.miljo[this.name].ball; } };
 let theme = 'skymning', fading = 1, face = 0; const from = V3(...THEMES.skymning.from);
+const themeFor = level => env.themes[Math.floor((level - 1) / 2) % env.themes.length];   // nytt tema varannan nivå
 function setTheme(name) { if (name === theme) return; theme = name; fading = 0; startSky(name); weatherFor(env.name, name); }
 /* Tonar mjukt till det valda temat på några sekunder */
 const toward = (color, hex, k) => (k >= 1 ? color.set(hex) : color.lerp(shade.set(hex), k)), shade = new Color(), aim = V3();
@@ -132,4 +133,4 @@ function takeObstacle(kind) {
 const setFade = (o, v) => { for (const f of o.userData.fade) f.value = v; o.visible = v > 0.02; };
 const giveBack = o => { setFade(o, 1); o.visible = false; pool[o.userData.kind].push(o); };
 
-export { air, dot, canvasTexture, chunks, makeMatte, env, setMiljo, THREE, V3, Color, Matrix4, Mesh, Group, renderer, scene, camera, sun, build, blank, matte, box, ball, blob, cyl, burst, moveWorld, setTheme, updateTheme, kinds, byType, takeObstacle, giveBack, setFade, setWeather, worlds, bild, kvalitet };
+export { air, dot, canvasTexture, chunks, makeMatte, env, setMiljo, THREE, V3, Color, Matrix4, Mesh, Group, renderer, scene, camera, sun, build, blank, matte, box, ball, blob, cyl, burst, moveWorld, setTheme, themeFor, updateTheme, kinds, byType, takeObstacle, giveBack, setFade, setWeather, worlds, bild, kvalitet };

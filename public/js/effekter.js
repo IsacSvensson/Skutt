@@ -85,7 +85,7 @@ function moveBits(dt, dist) {
 const under = new Mesh(new THREE.PlaneGeometry(1.6, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dot, color: '#0c2338', transparent: true, depthWrite: false })); under.position.y = 0.02; scene.add(under);
 
 /* En krans av snö eller damm längs marken */
-export function ring(x, colors, n = 18, power = 4) { for (let i = 0; i < n; i++) burst(x, 0, 0, 1, colors, power, i / n * Math.PI * 2); }
+export function ring(x, colors, n = 18, power = 4, z = 0) { for (let i = 0; i < n; i++) burst(x, 0, z, 1, colors, power, i / n * P * 2); }
 
 /* Gröna pilar på marken i den fria filen, så att signalen också finns i själva banan */
 const arrows = canvasTexture(128, 128, (c, w, h) => { c.lineJoin = c.lineCap = 'round'; for (const [col, lw] of [['#ffffff', 42], ['#12984f', 28]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(24, 92); c.lineTo(64, 40); c.lineTo(104, 92); c.stroke(); } }); arrows.wrapT = THREE.RepeatWrapping;

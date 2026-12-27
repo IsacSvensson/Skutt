@@ -1,0 +1,28 @@
+/* Läget just nu: figuren, rundan och kopplingen till gränssnittet.
+   Alla delar av spelet läser och ändrar här, så de behöver inte känna till varandra. Inget ritas härifrån. */
+import { CONFIG } from '../config.js';
+import { Events } from '../rules.js';
+import { sound } from '../sound.js';
+import { calmMotion } from '../util.js';
+
+export const player = { lane: 1, x: 0, vx: 0, airT: -1, y: 0, duck: 0, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, lastHop: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9], pose: null };
+export const game = { mode: null, planner: null, recorder: null, auto: true, byCamera: false, rows: [], time: 0, left: 0, speed: 12, nextZ: 0, level: 1, dist: 0,
+  score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo: false, stars: [], energy: 0, power: null, ride: null, tally: null, clock: 0,
+  bosses: false, bossDue: 0, events: new Events([]), eventDue: null, heat: 0, met: new Set(), finds: [], findAt: 0, pace: 1, slowLeft: 0,
+  scene: null,                                                 // det som har tagit över banan just nu, se scener/scen.js
+  get boss() { return this.scene?.key === 'boss' ? this.scene.rules : null; }, get chase() { return this.scene?.key === 'jakt' ? this.scene.rules : null; }, get bonus() { return this.scene?.key === 'bonus' ? this.scene.rules : null; } };
+/* Kopplas till gränssnittet i ui/hud.js och ui/runda.js. say = stor text en kort stund. scene = något har hänt i scenen. */
+export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, scene() {}, say() {}, news() {}, find() {} };
+
+export function addScore(points) { game.score += points; on.score(); }
+/* Superkraften laddas. Svarar inte förrän den är full, då säger gränssnittet till. */
+export function addEnergy(n) {
+  const g = game, full = CONFIG.stars.full; if (g.energy >= full) return;
+  g.energy = Math.min(full, g.energy + n); if (g.energy >= full) { g.readyAt = g.time; g.calmAt = 0; sound.ready(); on.ready(); } on.score();
+}
+/* Ett hjärta tillbaka, om något saknas */
+export function heal() { if (game.hearts >= game.mode.hearts) return false; game.hearts++; on.heart(); on.score(); return true; }
+export function cheer() { if (!calmMotion.matches) player.spin = 1; }
+export const shake = v => { game.shake = Math.max(game.shake, v); };
+/* Tiden går långsammare en kort stund, så att en krock eller en fullträff hinner kännas. pace 0.05 = nästan stilla. */
+export function slowDown(seconds, pace = 0.05) { if (!game.auto && !calmMotion.matches) { game.pace = pace; game.slowLeft = seconds; } }
