@@ -178,6 +178,18 @@ test('normalläget rättas när barnet har flyttat sig efter kalibreringen', () 
   const deep = run(0, [[2, still], [2.5, () => -0.4], [0.5, still]]); assert.ok(deep.out.filter(x => x.t > 2.3 && x.t < 4.4).every(x => x.ducking), 'djup duckning hålls'); assert.equal(deep.r.rebased, 0); assert.equal(n(deep.out), 0);
 });
 
+test('den som sitter hukad länge flyttar inte normalläget', () => {
+  // Fötterna står kvar: kroppen blir kortare i bild, ryggen nästan lika lång
+  const sit = h => { const d = Math.max(0, -h), y = 0.35 - Math.max(0, h) * 0.5 + d * 0.5; return { x: 0.5, y, hipY: y + 0.18 * (1 - 0.3 * d), body: 0.5 * (1 - d), hips: true, feet: true, aspect: 4 / 3 }; };
+  for (const long of [3, 5, 7]) for (const deep of [-0.45, -0.65]) {
+    const r = new PoseReader(); r.setBase(sit(0)); r.setLimits({ jump: 0.09, duck: 0.18 }); let t = 0; const run = (sec, f) => { const out = []; for (let s = 0; s < sec; s += 1 / 12, t += 1 / 12) out.push(r.update(sit(f(s)), t, 1 / 12)); return out; };
+    run(2, () => 0); assert.ok(run(long, () => deep).slice(2).every(x => x.ducking), `${long} s`); const up = run(1, () => 0); assert.ok(!up.some(x => x.jumped), 'att resa sig är inget hopp'); assert.ok(Math.abs(r.rise) < 0.05, String(r.rise));
+    assert.equal(run(0.6, s => 0.25 * Math.sin(s / 0.6 * Math.PI)).filter(x => x.jumped).length, 1); assert.deepEqual(r.moved, { nara: 0, lagt: 0, hogt: 0 });
+  }
+  // Är normalläget ändå för lågt rättas det på drygt en sekund
+  const r = new PoseReader(); r.setBase({ ...sit(-0.6) }); let t = 0; for (; t < 1.6; t += 1 / 12) r.update(sit(0), t, 1 / 12); assert.ok(Math.abs(r.rise) < 0.06, String(r.rise));
+});
+
 /* Ett barn framför kameran. s är hur nära det står (1 = som vid kalibreringen). Kameran sitter högre än axlarna, så axlarna hamnar lägre i bild närmare. */
 const child = (s, h = 0, x = 0.5) => { const body = 0.42 * s, y = 0.2 + 0.2 * s - h * body, feet = 0.2 + 0.2 * s + body < 1; return { x, y, hipY: y + body * 0.4, body, hips: y + body * 0.4 < 1.02, feet, aspect: 4 / 3 }; };
 const playChild = (r, sec, near, move, t0 = 0) => { const out = []; for (let s = 0; s < sec; s += 1 / 12) out.push({ t: s, close: false, ...r.update(child(near(s), move(s)), t0 + s, 1 / 12), close: r.close }); return out; };

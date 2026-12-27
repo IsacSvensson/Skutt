@@ -115,7 +115,7 @@ export class PoseReader {
   constructor() { this.base = null; this.limits = { ...CONFIG.pose.limits }; this.reset(); }
   reset() {
     Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, rise: 0, hipRise: 0, offset: 0,
-      past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, rebased: 0, resting: false, early: false, peak: 0, falseStarts: 0, jumps: 0, earlyJumps: 0, ducks: 0 });
+      past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 }, resting: false, early: false, peak: 0, falseStarts: 0, jumps: 0, earlyJumps: 0, ducks: 0 });
   }
   // home är storleken i bild vid kalibreringen. Den ligger kvar, så att spelet märker om barnet kommer närmare.
   setBase(b, home = b.body) { this.base = { ...b }; this.home = home; this.reset(); }
@@ -177,15 +177,24 @@ export class PoseReader {
       if (m.hips && m.body > b.body * 0.6 && m.body < b.body * 1.7) { b.body += (m.body - b.body) * k; b.feet = m.feet; }
     }
     /* Barn går gärna närmare skärmen medan de spelar. Då ser de ut att ducka hela tiden, och fötterna kan hamna utanför bilden.
-       Är kroppen större i bild har de kommit närmare, för det blir ingen av att ducka. Då räcker två sekunder. Annars krävs att
-       kroppen är för lågt eller för högt nästan hela tiden i fyra sekunder, längre än någon tunnel. Medianen blir nytt normalläge. */
-    this.wide.push({ t, rise: this.rise, y: m.y, hipY: m.hipY, body: m.body, hips: m.hips }); while (t - this.wide[0].t > c.LOST_BASE) this.wide.shift();
-    const w = this.wide, near = w.filter(p => t - p.t < c.LOST_BASE / 2), full = (l, s) => l.length > 10 && t - l[0].t > s * 0.9, out = duck * c.DUCK_END, share = f => w.filter(f).length / w.length;
-    const grown = full(near, c.LOST_BASE / 2) && near.every(p => p.hips) && median(near.map(p => p.body)) > b.body * c.GROWN;
-    if (grown || (full(w, c.LOST_BASE) && (share(p => p.rise < -out) > c.LOST_SHARE || share(p => p.rise > out) > c.LOST_SHARE))) {
-      const l = grown ? near : w, of = k => median(l.map(p => p[k])); b.y = of('y');
-      if (l.filter(p => p.hips).length > l.length / 2) { b.hipY = of('hipY'); b.body = clamp(of('body'), b.body * 0.4, b.body * 2.5); b.feet = m.feet; }
-      this.rebased++; this.wide = []; this.past = []; this.jumping = this.ducking = false; this.duckFrames = 0; this.restY = null;
+       Ryggens längd i bild (axlar till höfter) skiljer det från en lång huksittning: den växer när man kommer närmare, men inte när man hukar sig.
+       - närmare: kroppen är större i två sekunder, eller för låg i LOST_BASE sekunder med längre rygg
+       - lågt: för låg hela tiden i LOST_LOW sekunder utan att ryggen har växt. Ingen tunnel är i närheten av så lång.
+       - högt: ingen kan sväva, så över normalläget i LOST_HIGH sekunder betyder att normalläget är för lågt
+       Medianen blir nytt normalläge. */
+    this.wide.push({ t, rise: this.rise, y: m.y, hipY: m.hipY, body: m.body, hips: m.hips }); while (t - this.wide[0].t > c.LOST_LOW) this.wide.shift();
+    const out = duck * c.DUCK_END, last = s => { const l = this.wide.filter(p => t - p.t <= s); return l.length > 6 && t - l[0].t > s * 0.88 ? l : null; }, share = (l, f) => l.filter(f).length / l.length;
+    const back = b.hipY - b.y, longer = l => l.every(p => p.hips) && (!b.hips || median(l.map(p => p.hipY - p.y)) > back * c.BACK_GROWN), low = p => p.rise < -out;
+    const two = last(c.LOST_BASE / 2), four = last(c.LOST_BASE), all = last(c.LOST_LOW), up = last(c.LOST_HIGH); let why = '', l = null;
+    if (two && longer(two) && median(two.map(p => p.body)) > b.body * c.GROWN) { why = 'nara'; l = two; }
+    else if (four && share(four, low) > c.LOST_SHARE && longer(four.filter(low))) { why = 'nara'; l = four; }
+    else if (all && share(all, low) > 0.95) { why = 'lagt'; l = all.filter(low); }
+    else if (up && up.every(p => p.rise > Math.max(out, c.HIGH_MIN))) { why = 'hogt'; l = up; }
+    else if (four && share(four, p => p.rise > out) > c.LOST_SHARE) { why = 'hogt'; l = four; }
+    if (l) {
+      const of = k => median(l.map(p => p[k])); b.y = of('y');
+      if (share(l, p => p.hips) > 0.5) { b.hipY = of('hipY'); b.body = clamp(of('body'), b.body * 0.4, b.body * 2.5); b.feet = m.feet; }
+      this.rebased++; this.moved[why]++; this.wide = []; this.past = []; this.jumping = this.ducking = false; this.duckFrames = 0; this.restY = null;
     }
     // För nära: höfterna syns inte, eller så är kroppen mycket större i bild än vid kalibreringen och fötterna är utanför
     this.closeFor = !m.hips || (!m.feet && m.body > this.home * c.TOO_CLOSE) ? this.closeFor + dt : 0; this.close = this.closeFor > c.CLOSE_FOR;

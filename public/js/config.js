@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '3.0.0',
+  version: '3.0.1',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -64,7 +64,8 @@ export const CONFIG = {
     GRAVITY: 8.5,         // fallrörelse i kroppslängder/s², för att förutse hoppets höjd
     EARLY_SPEED: 0.8,     // minsta fart uppåt för att känna igen ett hopp i förväg
     REST_AFTER: 1.2, REST_RANGE: 0.035, REST_MAX: 0.25, REST_UP: 0.6, // står barnet stilla så länge på en ny höjd blir den det nya normalläget
-    LOST_BASE: 4, LOST_SHARE: 0.75, GROWN: 1.18, // så många sekunder, och så stor del av dem, på fel höjd betyder att barnet har flyttat sig. Så mycket större i bild betyder närmare.
+    LOST_BASE: 4, LOST_SHARE: 0.75, GROWN: 1.18, BACK_GROWN: 1.1, // så många sekunder, och så stor del av dem, på fel höjd betyder att barnet har flyttat sig. Så mycket större kropp och längre rygg i bild betyder närmare.
+    LOST_LOW: 10, LOST_HIGH: 1.2, HIGH_MIN: 0.2, // utan längre rygg är det troligen en huksittning, så då väntar vi längre. Svävar gör ingen.
     DUCK_FAST: 1.4,       // en duckning så här mycket djupare än gränsen räknas direkt, utan att vänta på nästa bild
     TOO_CLOSE: 1.35, CLOSE_FOR: 1.5, CLOSE_EVERY: 8, // så mycket större i bild än vid kalibreringen: säg till, men inte för ofta
     LANE_MAX: 0.20,       // filgränsen ligger aldrig längre från mitten än så (andel av bildbredden)
