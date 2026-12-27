@@ -5,16 +5,22 @@ import { Events } from '../rules.js';
 import { sound } from '../sound.js';
 import { calmMotion } from '../util.js';
 
+/* Det som scener kan ändra på figuren. freeBody() ställer tillbaka allt.
+   pose = egen hållning (se rorelser.js), swing och tuck = hur långt den har kommit, arms = hur mycket barnets egna armar följer med i den, mood = min,
+   look = en punkt att titta på, gear = utrustning, medal = guld, silver eller brons runt halsen, size = förstoring, tilt = lutning framåt, turn = vridning, still = står still, gesture = gest när hen står still */
+export const freeBody = () => ({ pose: null, swing: 0, tuck: 0, arms: 0.15, mood: undefined, look: null, gear: null, medal: null, size: 1, tilt: 0, turn: 0, still: false, gesture: undefined });
 export const player = { lane: 1, x: 0, vx: 0, airT: -1, y: 0, duck: 0, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, lastHop: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9],
-  pose: null, swing: 0, tuck: 0, mood: undefined, look: null, big: false };   // pose, mood och look sätts av scener: hållning, min och en punkt att titta på
+  big: false, ...freeBody() };
 export const game = { mode: null, planner: null, recorder: null, auto: true, byCamera: false, rows: [], time: 0, left: 0, speed: 12, nextZ: 0, level: 1, dist: 0,
   score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, punch: 0, demo: false, stars: [], energy: 0, power: null, ride: null, tally: null, clock: 0,
   bosses: false, bossDue: 0, events: new Events([]), eventDue: null, heat: 0, met: new Set(), finds: [], findAt: 0, pace: 1, slowLeft: 0,
   scene: null,                                                 // det som har tagit över banan just nu, se scener/scen.js
-  get boss() { return this.scene?.key === 'boss' ? this.scene.rules : null; }, get chase() { return this.scene?.key === 'jakt' ? this.scene.rules : null; }, get bonus() { return this.scene?.key === 'bonus' ? this.scene.rules : null; } };
+  get boss() { return this.scene?.key === 'boss' ? this.scene.rules : null; }, get chase() { return this.scene?.key === 'jakt' ? this.scene.rules : null; }, get bonus() { return this.scene?.key === 'bonus' ? this.scene.rules : null; }, get track() { return this.scene?.key === 'egen' ? this.scene.rules : null; } };
 /* Kopplas till gränssnittet i ui/hud.js och ui/runda.js. say = stor text en kort stund. scene = något har hänt i scenen. */
-export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, scene() {}, say() {}, news() {}, find() {} };
+export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, scene() {}, say() {}, news() {}, find() {}, medal() {}, nice() {} };
 
+/* Farten som hinder sätts ut för. Efter en scen kan figuren stå stilla, men springer snart i vanlig fart igen. */
+export const cruise = () => Math.max(game.speed, game.mode.at(game.clock).speed);
 export function addScore(points) { game.score += points; on.score(); }
 /* Superkraften laddas. Svarar inte förrän den är full, då säger gränssnittet till. */
 export function addEnergy(n) {

@@ -1,0 +1,51 @@
+/* Byggstenar som världarnas egna banor delar: kopior som ställs ut en gång, publik som hoppar, hinder ur världens vanliga förråd och ravinen. */
+import { smooth } from '../util.js';
+import { giveBack, matte, setFade, takeObstacle, THREE } from '../world.js';
+import { coarse } from '../former.js';
+
+const o = new THREE.Object3D(), tint = new THREE.Color();
+/* Kopior av en form i ett enda ritanrop. colour = kopiorna kan färgas var för sig. */
+export function many(geo, max, { material = matte, colour = false, shadow = true } = {}) {
+  const m = new THREE.InstancedMesh(geo, material, max); m.castShadow = shadow; m.frustumCulled = false; m.count = 0; if (colour) for (let i = 0; i < max; i++) m.setColorAt(i, tint.set('#ffffff')); return m;
+}
+/* Ställer en kopia på plats. s = skala, ett tal eller [x, y, z]. */
+export function put(m, i, x, y, z, { rx = 0, ry = 0, rz = 0, s = 1, color } = {}) {
+  o.position.set(x, y, z); o.rotation.set(rx, ry, rz); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (color) { m.setColorAt(i, tint.set(color)); m.instanceColor.needsUpdate = true; }
+}
+/* Ställer ut hela listan: [x, y, z, vridning och skala] */
+export function lay(m, list) { m.count = Math.min(list.length, m.instanceMatrix.count); for (let i = 0; i < m.count; i++) { const [x, y, z, more] = list[i]; put(m, i, x, y, z, more); } m.instanceMatrix.needsUpdate = true; return m; }
+
+/* Publik längs banan: hoppar i otakt, och högre när det händer något (glad = 0 till 1). list = [x, y, z, vridning, skala] */
+export class Crowd {
+  constructor(geo, max, cell = 0.2) { this.mesh = many(cell ? coarse(geo, cell) : geo, max, { shadow: false }); this.list = []; }
+  lay(list) { this.list = list; this.mesh.count = Math.min(list.length, this.mesh.instanceMatrix.count); }
+  /* z = var gruppen som publiken står i är just nu */
+  move(t, glad, z) {
+    const { mesh, list } = this; let any = false;
+    for (let i = 0; i < mesh.count; i++) {
+      const [x, y, at, turn, s] = list[i], away = z + at; if (away > 12 || away < -80) { if (list[i].off) continue; list[i].off = true; put(mesh, i, 0, -99, 0, { s: 0.001 }); any = true; continue; }
+      list[i].off = false; any = true; const beat = Math.abs(Math.sin(t * (5.2 + i % 3) + i * 1.7)), up = beat * (0.12 + 0.5 * glad), flat = 1 - 0.16 * (1 - beat) * (0.4 + glad);
+      put(mesh, i, x, y + up * s * 1.4, at, { ry: turn + 0.25 * Math.sin(t * 2.3 + i), rz: 0.14 * Math.sin(t * 6 + i * 2.1) * (0.3 + glad), s: [s * (2 - flat), s * flat, s * (2 - flat)] });
+    }
+    if (any) mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/* Vanliga hinder som står på banan för syns skull. De lånas ur världens förråd och lämnas tillbaka. */
+export class Props {
+  list = [];
+  add(kind, t, x = 0) { const m = takeObstacle(kind); m.scale.setScalar(1); m.rotation.set(0, 0, 0); this.list.push({ m, t, x }); return m; }
+  move(track) { for (const { m, t, x } of this.list) { const z = -track.ahead(t); m.position.set(x, 0, z); m.visible = z < 6 && z > -110; if (m.visible) { m.userData.far(-z - 24); if (z > 0.2) setFade(m, 1 - smooth(0.2, 2.6, z)); } } }
+  clear() { this.list.forEach(({ m }) => giveBack(m)); this.list = []; }
+}
+
+/* En ravin runt ett hål i marken: en bit sidovägg som upprepas, och en gavel i varje ände. side vetter åt höger och är bit meter lång, end är hela gaveln och vetter mot +z. */
+export class Ravine {
+  constructor({ side, end, bit = 8, max = 24 }) { Object.assign(this, { bit, side: many(side, max * 2, { shadow: false }), end: many(end, 2, { shadow: false }) }); }
+  /* from och to är platser i gruppen: from är närmast, to längst bort */
+  lay(root, from, to, wide) {
+    const long = from - to, n = Math.max(1, Math.round(long / this.bit)), k = long / n / this.bit, list = [];
+    for (let i = 0; i < n; i++) { const z = from - (i + 0.5) * long / n; list.push([-wide, 0, z, { s: [1, 1, k] }], [wide, 0, z, { ry: Math.PI, s: [1, 1, k] }]); }
+    lay(this.side, list); lay(this.end, [[0, 0, to], [0, 0, from, { ry: Math.PI }]]); root.add(this.side, this.end);
+  }
+}

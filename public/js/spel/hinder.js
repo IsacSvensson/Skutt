@@ -7,10 +7,10 @@ import { env, burst, byType, giveBack, kinds, setFade, takeObstacle } from '../w
 import { ring } from '../effekter.js';
 import { takeFind } from '../samling.js';
 import { giveStar, takeStar } from '../krafter.js';
-import { game, player, shake } from './lage.js';
+import { cruise, game, player, shake } from './lage.js';
 
 export function addRow() {
-  const g = game, scene = g.scene, thrown = !!scene?.throws, z = g.nextZ, eta = -z / g.speed, base = g.mode.at(g.clock + (scene ? 0 : eta));             // svårigheten när hindret når fram
+  const g = game, scene = g.scene, thrown = !!scene?.throws, z = g.nextZ, eta = -z / (scene ? g.speed : cruise()), base = g.mode.at(g.clock + (scene ? 0 : eta));             // svårigheten när hindret når fram
   const d = scene ? scene.row(base) : g.ride ? withRide(base, rideBoost(g.ride.boost, base.speed, eta)) : base;
   // Hindren kommer lite i taget i Fjälltoppen. En ny sort väljs direkt första gången. met = sorterna som har kommit i den här rundan.
   const climb = g.mode.climb && !g.auto, level = climb ? d.level : Infinity, blocks = introduced(byType('block'), kinds, level).filter(k => !thrown || !kinds[k].move);
@@ -70,10 +70,10 @@ export function placeRow(r, dt) {
 /* Något har landat framför figuren: en duns, en krans av damm och en liten skakning */
 function landed(x, z) { sound.thud(); shake(0.4); ring(x, env.dust, 16, 5, z); }
 
-/* Tar bort hinder och stjärnor längre bort än from sekunder. Nästa hinder kommer om next sekunder. */
-export function clearAhead(from, next) {
+/* Tar bort hinder och stjärnor längre bort än from sekunder. Nästa hinder kommer om next sekunder, räknat i speed. */
+export function clearAhead(from, next, speed = game.speed) {
   const g = game, ahead = x => !x.done && x.z < -g.speed * from;
   g.rows.filter(ahead).forEach(x => { x.items.forEach(giveBack); if (x.news) g.met.delete(x.news); }); g.rows = g.rows.filter(x => !ahead(x));
   g.stars.filter(ahead).forEach(x => giveStar(x.mesh)); g.stars = g.stars.filter(x => !ahead(x));
-  Object.assign(g.planner, { lane: player.lane, maybe: [player.lane], force: null }); g.nextZ = -g.speed * next;
+  Object.assign(g.planner, { lane: player.lane, maybe: [player.lane], force: null }); g.nextZ = -speed * next;
 }

@@ -48,7 +48,11 @@ function fakePlayer() {
     const pr = S.calibration.practice;
     if (pr) { if (step !== pr.i) { step = pr.i; setTimeout(() => { const s = pr.step; if (/hoppa/.test(s)) P.do('jump'); else if (s === 'ducka') P.do('duck'); else P.goal = { vanster: -0.35, hoger: 0.35, mitten: 0 }[s]; }, 700); } return; }
     step = null; if (S.ui.mode !== 'spel') return;
-    if (S.game.bonus?.items.length && !P.lazy) { const c = S.nextCue(); P.pose = null; P.hand = c?.cue === 'upp' && c.left < 0.6 ? 1 : 0; if (c && !c.id.acted && c.left < 0.65 && c.cue !== 'upp' && c.cue !== 'bra') { if (c.cue !== 'hoppa') { c.id.acted = true; P.goal = (c.lane - 1) * 0.38; } else if (c.left < 0.2) { c.id.acted = true; P.do('jump'); } } return; }
+    const own = S.game.bonus ?? S.game.track;
+    if (own?.items.length && !P.lazy) {
+      const c = S.nextCue(), soon = c && !c.id.acted; P.pose = own.soloing ? 'snoboll' : null; P.hand = c?.cue === 'upp' && c.left < 0.6 ? 1 : 0; if (!soon || c.cue === 'upp' || c.cue === 'bra') return;
+      const act = { hoppa: [0.2, () => P.do('jump')], ducka: [0.3, () => { P.long = 0; P.do('duck'); }] }[c.cue] ?? [0.65, () => { P.goal = (c.lane - 1) * 0.38; }]; if (c.left < act[0]) { c.id.acted = true; act[1](); } return;
+    }
     const star = S.game.stars.find(s => !s.done && s.side); P.hand = star && -star.z / S.game.speed < 0.8 ? star.side : 0;
     P.pose = S.game.boss?.tired || (S.game.chase?.running && !P.lazy) ? 'snoboll' : P.power && S.powerReady() ? P.power : null;
     const f = S.nextCue(); if (f?.find && P.finds !== false && f.lane !== S.player.lane) P.goal = (f.lane - 1) * 0.38;   // kliver till sakerna i samlingen
@@ -57,6 +61,8 @@ function fakePlayer() {
     if (r.type === 'block' && eta < 1.1) { r.acted = true; const l = S.player.lane; if (r.blocked.includes(l)) P.goal = ([0, 1, 2].filter(x => !r.blocked.includes(x)).sort((a, b) => Math.abs(a - l) - Math.abs(b - l))[0] - 1) * 0.38; }
   }, 16);
 }
+/* Spelar fram utan att rita, så fort datorn hinner, tills den egna banan är i läget state ('ingen' = över). Bara för stunder då spelaren inte gör något. */
+export const forward = (page, state, max = 90) => page.evaluate(([state, max]) => { const S = snospurten, now = () => S.game.track?.state ?? 'ingen'; S.loop.held = true; for (let t = 0; t < max && now() !== state; t += 1 / 60) S.loop.tick(1 / 60, performance.now(), false); S.loop.held = false; if (now() !== state) throw new Error(`kom aldrig till ${state}`); }, [state, max]);
 export const mode = (page, m, timeout = 20000) => page.waitForFunction(m => document.body.dataset.lage === m, m, { timeout });
 export async function newPlayer(page, name) { await page.click('#nySpelare'); await page.fill('#nyNamn', name); await page.click('#nySpara'); await mode(page, 'meny'); }
 export const hands = async (page, m) => { await page.waitForTimeout(1300); await page.evaluate(() => { P.up = true; }); await page.waitForFunction(m => m === 'räknar' ? snospurten.calibration.running : document.body.dataset.lage === m, m, { timeout: 8000 }); await page.evaluate(() => { P.up = false; }); };

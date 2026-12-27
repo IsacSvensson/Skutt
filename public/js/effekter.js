@@ -95,7 +95,7 @@ export function ring(x, colors, n = 18, power = 4, z = 0) { for (let i = 0; i < 
 const arrows = canvasTexture(128, 128, (c, w, h) => { c.lineJoin = c.lineCap = 'round'; for (const [col, lw] of [['#ffffff', 42], ['#12984f', 28]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(24, 92); c.lineTo(64, 40); c.lineTo(104, 92); c.stroke(); } }); arrows.wrapT = THREE.RepeatWrapping;
 const guide = new Mesh(new THREE.PlaneGeometry(1.7, 1, 1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: arrows, transparent: true, opacity: 0, depthWrite: false })); guide.position.y = 0.03; scene.add(guide);
 function drawGuide(dt, cue, speed) {
-  const on = cue?.lane != null, m = guide.material; m.opacity += ((on ? 0.95 : 0) - m.opacity) * damp(on ? 9 : 16, dt); guide.visible = m.opacity > 0.03;
+  const on = cue?.lane != null && cue.guide !== false, m = guide.material; m.opacity += ((on ? 0.95 : 0) - m.opacity) * damp(on ? 9 : 16, dt); guide.visible = m.opacity > 0.03;
   if (!on) return;
   const long = clamp(speed, 9, 24); arrows.repeat.y = long / 3.6; guide.scale.z = long; guide.position.x = CONFIG.laneX[cue.lane]; guide.position.z = Math.min(cue.id.z + long / 2 + 1, 2); arrows.offset.y = -(air.time.value * 1.2) % 1;
 }

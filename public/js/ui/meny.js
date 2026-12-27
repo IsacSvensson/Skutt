@@ -20,8 +20,8 @@ export function chooseMiljo(name) {
 }
 document.querySelectorAll('input[name=miljo]').forEach(r => { r.onchange = () => { store.set('miljo', r.value); chooseMiljo(r.value); }; });
 
-/* Valen av bossar, jakter och bonusbanor sparas också på datorn */
-for (const id of ['bonus', 'jakter', 'bossar']) { $(id).checked = store.get(id) !== 'av'; $(id).onchange = () => store.set(id, $(id).checked ? 'på' : 'av'); }
+/* Valen av bossar, äventyr, jakter och bonusbanor sparas också på datorn */
+for (const id of ['egen', 'bonus', 'jakter', 'bossar']) { $(id).checked = store.get(id) !== 'av'; $(id).onchange = () => store.set(id, $(id).checked ? 'på' : 'av'); }
 
 /* Ljudet och rösten */
 export function toggleSound() { sound.on = !sound.on; store.set('ljud', sound.on ? 'på' : 'av'); showSound(); }

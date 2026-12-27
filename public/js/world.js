@@ -9,9 +9,9 @@ import { paintGameSign, makeGame } from './tvspel.js';
 import { fallersFor } from './fallande.js';
 import { paintMusicSign, makeMusic } from './musik.js';
 import { paintPiste, paintStones, paintBiscuit, paintPixels, paintStreet, paintGround } from './bana.js';
-import { air, makeMatte } from './grafik/yta.js';
+import { air, makeMatte, rootPoints } from './grafik/yta.js';
 import { renderer, scene, camera, hemi, sun, aimSun, bild, kvalitet } from './grafik/ritare.js';
-import { THREE, V3, Color, Matrix4, Mesh, Group, build, blank, matte, box, ball, blob, cyl, dot, glowDot, canvasTexture, tiled, scatter, detailOf } from './grafik/bygg.js';
+import { THREE, V3, Color, Matrix4, Mesh, Group, build, blank, matte, rooted, box, ball, blob, cyl, dot, glowDot, canvasTexture, tiled, scatter, detailOf } from './grafik/bygg.js';
 import { spray, systems, clearParticles } from './grafik/partiklar.js';
 import { startSky, mixSky, turnSky, prepareSky, glare } from './grafik/kupol.js';
 import { weatherFor, moveWeather, setWeather } from './grafik/vader.js';
@@ -40,9 +40,9 @@ function updateTheme(dt, facing = face) {
 const aimed = [0, 0, 0];
 
 /* Banan med tre filer, och en slät yta långt under marken som bara täcker glipor */
-const under = new Mesh(new THREE.PlaneGeometry(300, 300, 1, 20), makeMatte({ vertexColors: false }));
+const under = new Mesh(new THREE.PlaneGeometry(300, 300, 24, 60), makeMatte({ vertexColors: false, hole: true }));   // rutorna är små för att marken böjs efter kamerans djup, även när den tittar från sidan
 under.rotation.x = -Math.PI / 2; under.position.y = -0.9; scene.add(under);
-const road = new Mesh(new THREE.PlaneGeometry(7.6, 200, 1, 60), makeMatte({ vertexColors: false, wet: 1 }));
+const road = new Mesh(new THREE.PlaneGeometry(7.6, 200, 1, 60), makeMatte({ vertexColors: false, wet: 1, hole: true }));
 road.rotation.x = -Math.PI / 2; road.position.z = -40; road.receiveShadow = true; scene.add(road);
 
 /* Omgivningen byggs i fem lika långa sektioner som flyttas fram när de har passerat */
@@ -96,10 +96,10 @@ const ENV = {
 };
 /* En miljö byggs första gången den väljs */
 function makeWorld(name) {
-  const E = ENV[name], ground = makeMatte({ map: tiled(512, (c, w, h) => paintGround(c, w, h, name), 1), gloss: E.ground.gloss, glitter: E.ground.glint });
+  const E = ENV[name], ground = makeMatte({ map: tiled(512, (c, w, h) => paintGround(c, w, h, name), 1), gloss: E.ground.gloss, glitter: E.ground.glint, hole: true });
   // Ljussken kring lyktor och fönster, alla i en sektion ritas på en gång
-  const halo = (list, color, size) => { const g = new THREE.BufferGeometry().setFromPoints(list), p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: glowDot, color, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); p.renderOrder = 3; return p; };
-  const w = worlds[name] = E.make({ build: (parts, shade) => build(parts, shade, E.gloss), blank, matte, scatter, ground, halo, canvasTexture, box, ball, blob, cyl });
+  const halo = (list, color, size) => { const g = new THREE.BufferGeometry().setFromPoints(list), p = new THREE.Points(g, rootPoints(new THREE.PointsMaterial({ size, map: glowDot, color, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); p.renderOrder = 3; return p; };
+  const w = worlds[name] = E.make({ build: (parts, shade) => build(parts, shade, E.gloss), blank, matte: rooted, free: matte, scatter, ground, halo, canvasTexture, box, ball, blob, cyl });
   w.path = tiled(1024, (c, W, H) => E.path(c, W, H, CONFIG.laneX)); w.path.repeat.set(1, 200 / 7.6);
   for (const [id, k] of Object.entries({ ...w.kinds, ...fallersFor(name, build) })) kinds[id] = { ...k, miljo: name };
   chunks.forEach((c, i) => { const g = w.chunk(i); c.add(c.userData[name] = g); g.userData.far = detailOf(g); g.userData.far(-c.position.z - CHUNK); });

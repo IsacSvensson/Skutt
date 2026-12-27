@@ -3,23 +3,22 @@
 import { clamp, damp, mix, calmMotion } from './util.js';
 import { V3, camera, updateTheme, bild } from './world.js';
 import { fit } from './grafik/ritare.js';
+import { shot } from './grafik/tagning.js';
 import { game, player } from './spel/lage.js';
 import { ui } from './ui/skarm.js';
 import { calibration } from './ui/kalibrering.js';
 
-/* ang: 0 = bakom figuren, −π = rakt framför, π/2 = från sidan med färden åt höger. soft = sekunder innan kameran är framme. */
-const shot = (ang, rad, h, look = [0, 1.15, 0], more) => ({ ang, rad, h, look: V3(...look), shift: 0, fov: 0, roll: 0, near: 0.1, soft: 0.3, ...more });
 const SHOTS = {
   meny: shot(-2.34, 7.5, 1.9, undefined, { near: 2.6 }), klader: shot(-Math.PI, 4.3, 1.35, [0, 0.98, 0]), ovning: shot(0, 6.8, 2.9, [0, 1.4, 0]), slut: shot(-2.75, 5.4, 1.5, [0, 1.2, 0], { soft: 0.55 }),
   spel: shot(0, 6.4, 3.7, [0, 1.15, -7]), bakat: shot(-2.985, 7.1, 2.5, [0, 2.2, 7], { soft: 0.36 }),
 };
-export const view = { ang: -2.34, rad: 7.5, h: 1.9, shift: 0, look: V3(0, 1.15, 0), fov: 0, roll: 0, sx: 0, sy: 0, face: 1, speed: { ang: 0, rad: 0, h: 0, shift: 0, x: 0, y: 0, z: 0, fov: 0, roll: 0 } };
+export const view = { ang: -2.34, rad: 7.5, h: 1.9, shift: 0, look: V3(0, 1.15, 0), fov: 0, roll: 0, near: 2.6, sx: 0, sy: 0, face: 1, speed: { ang: 0, rad: 0, h: 0, shift: 0, x: 0, y: 0, z: 0, fov: 0, roll: 0, near: 0 } };
 
 /* Kritiskt dämpad fjäder: mjuk start, mjukt stopp och aldrig förbi målet */
 function ease(o, key, to, v, vk, soft, dt) {
   const w = 2 / soft, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), d = o[key] - to, t = (v[vk] + w * d) * dt; v[vk] = (v[vk] - w * t) * e; o[key] = to + (d + t) * e;
 }
-let dip = 0, dipV = 0, landed = 0, clock = 0, rush = 0;
+let dip = 0, dipV = 0, landed = 0, clock = 0, rush = 0, rise = 0;
 const noise = (t, k) => Math.sin(t * 31 + k * 7.1) * 0.6 + Math.sin(t * 47.3 + k * 3.7) * 0.4;
 
 export function updateCamera(dt) {
@@ -42,13 +41,13 @@ export function updateCamera(dt) {
   ease(view, 'fov', s.fov + live * (clamp((game.speed - 12) * 0.32, 0, 4.5) + Math.min(9, game.ride?.boost ?? 0) + game.punch * 6), v, 'fov', 0.16, dt);
 
   const px = view.shift + Math.sin(view.ang) * view.rad, pz = Math.cos(view.ang) * view.rad, lift = player.fly;
-  camera.position.set(px + noise(clock, 1) * a * 0.2, view.h + lift * 2.2 + (own ? 0 : player.y * 0.07) + live * dip + noise(clock, 2) * a * 0.2, pz + noise(clock, 3) * a * 0.12);   // följer med upp när figuren flyger
-  camera.up.set(Math.sin(view.roll + noise(clock, 4) * a * 0.02), Math.cos(view.roll), 0); camera.lookAt(view.look.x, view.look.y + lift * 1.6 + live * dip * 0.5, view.look.z);
-  camera.near = s.near; camera.aspect = aspect; camera.fov = (aspect < 1 ? 66 : 55) + view.fov; camera.setViewOffset(w, h, -view.sx * w, view.sy * h, w, h);   // uppdaterar även projektionen
+  rise += (player.y * (own ? s.lift ?? 0 : 0.07) - rise) * (calm ? 1 : damp(own ? 7 : 40, dt));
+  camera.position.set(px + noise(clock, 1) * a * 0.2, view.h + lift * 2.2 + rise + live * dip + noise(clock, 2) * a * 0.2, pz + noise(clock, 3) * a * 0.12);   // följer med upp när figuren flyger
+  camera.up.set(Math.sin(view.roll + noise(clock, 4) * a * 0.02), Math.cos(view.roll), 0); camera.lookAt(view.look.x, view.look.y + lift * 1.6 + (own ? rise : 0) + live * dip * 0.5, view.look.z);
+  ease(view, 'near', s.near, v, 'near', soft, dt); camera.near = Math.max(0.1, view.near); camera.aspect = aspect; camera.fov = (aspect < 1 ? 66 : 55) + view.fov; camera.setViewOffset(w, h, -view.sx * w, view.sy * h, w, h);   // uppdaterar även projektionen
 
   // Farten syns i bildens kanter
-  rush += ((live ? clamp((game.speed - 17) / 17, 0, 0.85) + game.punch * 0.45 : 0) - rush) * damp(5, dt); bild.look.speed.value = rush < 0.02 ? 0 : rush;
+  rush += ((live ? Math.max(scene?.rush ?? 0, clamp((game.speed - 17) / 17, 0, 0.85)) + game.punch * 0.45 : 0) - rush) * damp(5, dt); bild.look.speed.value = rush < 0.02 ? 0 : rush;
 }
 /* En ny runda: kameran börjar framför figuren och svänger runt bakom ryggen */
-export function sweepIn() { if (calmMotion.matches) return; Object.assign(view, { ang: -2.5, rad: 4.6, h: 1.25, shift: player.x }); view.look.set(player.x, 1.1, 0); for (const k in view.speed) view.speed[k] = 0; }
-export { shot };
+export function sweepIn() { if (calmMotion.matches) return; Object.assign(view, { ang: -2.5, rad: 4.6, h: 1.25, shift: player.x, near: 0.1 }); view.look.set(player.x, 1.1, 0); for (const k in view.speed) view.speed[k] = 0; }

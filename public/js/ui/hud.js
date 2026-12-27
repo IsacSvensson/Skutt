@@ -4,7 +4,7 @@ import { $, clamp, calmMotion, store } from '../util.js';
 import { sound } from '../sound.js';
 import { env, V3, camera } from '../world.js';
 import { player, game, on, nextCue, powerReady } from '../game.js';
-import { flashText, show, ui } from './skarm.js';
+import { flashText, show, symbol, ui } from './skarm.js';
 import { people, worldOf } from './spelare.js';
 import { powers, runner } from './kalibrering.js';
 import { round, syncBody } from './runda.js';
@@ -39,18 +39,19 @@ on.score = () => {
 on.clear = points => { floatText('+' + points); const n = game.streak; if (n % 5 === 0) { sound.streak(); flashText(n === 5 ? 'Dubbla poäng!' : n === 10 ? 'Tredubbla poäng!' : `${n} i rad!`); } pop('poang'); if (n >= 2) pop('svit'); };
 on.crash = () => { floatText('Oj!', 'krock'); if (calmMotion.matches) return; $('hjartan').animate([0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380 }); $('blixt').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }); };
 on.heart = () => floatText('Ett hjärta!');
+on.nice = (points, perfect) => { floatText(perfect ? 'Perfekt!' : '+' + points, 'stjarna'); pop('poang'); };
 on.star = s => { flyStar(s.side); if (s.side) floatText('+' + CONFIG.stars.handPoints, 'stjarna'); };
 /* first = rundan börjar, då byggs allt upp på nytt */
 on.level = (level, first) => {
   $('nivaText').textContent = 'Nivå ' + level; if (!first) { pop('nivaText'); return flashText('Nivå ' + level); }
-  $('hjartan').replaceChildren(...Array.from({ length: game.mode.hearts }, () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.innerHTML = '<use href="#i-hjarta"/>'; return s; }));
+  $('hjartan').replaceChildren(...Array.from({ length: game.mode.hearts }, () => symbol('hjarta', '')));
   showScene(null); show('hjartan', game.mode.climb); show('tid', !game.mode.climb);
 };
 const NEWS = { rullar: 'Nu rullar det!', tunnel: 'En tunnel!', faller: 'Akta skuggan!', glid: 'Nu rör de sig!', dike: 'Akta hålet!', upp: 'Upp ur marken!' };
 on.news = sort => flashText(NEWS[sort]);
 
 /* ---------- Scener: bossen, jakten, bonusbanan och världens egen bana delar mätare ---------- */
-const LOOKS = { boss: 'medBoss', jakt: 'medJakt', bonus: 'medBonus', egen: 'medBonus' };
+const LOOKS = { boss: 'medBoss', jakt: 'medJakt', bonus: 'medBonus', egen: 'medEgen' };
 function showScene(s) {
   for (const c of new Set(Object.values(LOOKS))) document.body.classList.toggle(c, !!s && LOOKS[s.look] === c);
   show('boss', !!s); show('niva', !s && game.mode.climb); if (s) $('bossOrk').setAttribute('aria-label', s.label);
@@ -81,7 +82,7 @@ const ICONS = { jakt: 'snoboll', upp: 'handH' };
 let shown = '', soundFor = null;
 function updateCue() {
   const c = game.waiting ? null : nextCue(), el = $('signal'); show('signal', !!c); if (!c) return;
-  if (c.id !== soundFor && round.counting <= 0) { soundFor = c.id; sound.cue(c.cue); }   // en gång per hinder
+  if (c.id !== soundFor && round.counting <= 0) { soundFor = c.id; if (!c.quiet) sound.cue(c.cue); }   // en gång per hinder
   const key = c.cue + (c.find ?? '') + (c.text ?? ''); if (key !== shown) { shown = key; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + (ICONS[c.cue] ?? c.cue)); el.querySelector('span').textContent = c.text ?? (c.find ? `Ta ${worldOf(c.find).things[c.find].toLowerCase()}!` : env.name === 'musik' && c.cue.startsWith('hand') ? 'Ta noten!' : CUES[c.cue]); }
   el.style.setProperty('--kvar', c.left.toFixed(3)); el.classList.toggle('nu', c.now);
 }

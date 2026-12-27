@@ -4,7 +4,7 @@ import { start, mode, newPlayer } from './lib.mjs';
 const t = await start(), { page } = t, ev = (f, a) => page.evaluate(f, a), dir = process.env.BILDER, miljo = process.env.MILJO ?? 'vinter', shot = n => dir && page.screenshot({ path: `${dir}/${miljo}-${n}.png` });
 if (dir) await page.setViewportSize({ width: 1100, height: 760 });
 try {
-  await page.waitForSelector('#nySpelare'); await newPlayer(page, 'Samlaren'); await page.click(`label:has(> [value=${miljo}])`); for (const r of ['#bossRad', '#jaktRad', '#bonusRad']) await page.click(r);
+  await page.waitForSelector('#nySpelare'); await newPlayer(page, 'Samlaren'); await page.click(`label:has(> [value=${miljo}])`); for (const r of ['#bossRad', '#egenRad', '#jaktRad', '#bonusRad']) await page.click(r);
   await page.click('#visaSamling'); await mode(page, 'samling'); assert.equal(await page.locator('#samling .sak').count(), 25); assert.equal(await page.locator('.van:not([disabled])').count(), 0); assert.match(await page.textContent('#samlingText'), /^0 av 25/); await page.click('#samlingTillbaka');
   await ev(() => { P.play = true; const c = snospurten.CONFIG; c.viewDistance = 45; c.climb.levelTime = 1e6; Object.assign(c.finds, { first: 0, every: [0.1, 0.2], again: [0, 0.1] }); Object.assign(c.stars, { chance: 1, handFrom: 99 }); });
   await page.click('#startKamera'); await mode(page, 'kalibrering'); await page.evaluate(() => { P.pose = null; }); if (await page.isVisible('#hoppaOver')) await page.click('#hoppaOver'); else { await page.click('#kalibrera'); await page.waitForTimeout(600); if (await page.isVisible('#hoppaOver')) await page.click('#hoppaOver'); }
@@ -21,5 +21,5 @@ try {
   // En annan spelare har sin egen samling, och efter omladdning finns allt kvar
   await page.reload(); await page.click('#gast'); await page.click('#visaSamling'); assert.match(await page.textContent('#samlingText'), /^0 av 25.*gäst/); await page.setViewportSize({ width: 390, height: 780 }); assert.ok(await ev(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#samlingPanel').scrollWidth <= document.querySelector('#samlingPanel').clientWidth), 'panelen ryms på en telefon'); await shot('smal');
   await page.click('#samlingTillbaka'); await page.click('#byt'); await page.click('.spelare button:has-text("Samlaren")'); assert.equal(await ev(() => snospurten.who.found.length), 6); await page.waitForTimeout(300); assert.ok(t.db.profiles()[0].found.includes(extra)); assert.equal(t.db.profiles()[0].found.length, 6);
-  assert.deepEqual(t.outside, []); assert.deepEqual(t.log, []); console.log('KLART');
+  assert.deepEqual(t.outside, []); assert.deepEqual([...new Set(t.log)], []); console.log('KLART');
 } catch (e) { console.log('FEL', e.message, t.log.slice(-5)); process.exitCode = 1; await shot('fel'); } finally { await t.close(); }

@@ -12,9 +12,10 @@ export const air = {
   rim: colour('#a9cbdc'), sky: colour('#4b88b8'), horizon: colour('#f6cdb0'), ground: colour('#dfe6ee'),
   toSun: { value: new THREE.Vector3(0.2, 0.3, -0.93).normalize() }, mist: colour('#ffd9b0'), haze: { value: 0.35 },   // toSun = mot solen på himlen, där diset glöder. Ljuset på figurerna kommer från andra hållet (se ritare.js).
   glitter: { value: 0 },
+  gap: { value: new THREE.Vector4(0, 0, 0, 0) },               // hål i marken: x från, x till, z från, z till. Inget hål när x från = x till.
   mask: { value: 1 },                                          // 1 = bildens fjärde kanal är glöd (se bild.js), 0 = vanlig genomskinlighet
 };
-const shared = { uBend: air.bend, uTime: air.time, uWind: air.wind, uWay: air.way, uRim: air.rim, uSky: air.sky, uHorizon: air.horizon, uGround: air.ground, uToSun: air.toSun, uMist: air.mist, uHaze: air.haze, uGlitter: air.glitter, uMask: air.mask };
+const shared = { uBend: air.bend, uTime: air.time, uWind: air.wind, uWay: air.way, uRim: air.rim, uSky: air.sky, uHorizon: air.horizon, uGround: air.ground, uToSun: air.toSun, uMist: air.mist, uHaze: air.haze, uGlitter: air.glitter, uGap: air.gap, uMask: air.mask };
 
 /* ---------- Ändringar som gäller alla material ---------- */
 const chunk = THREE.ShaderChunk;
@@ -71,11 +72,24 @@ chunk.fog_fragment = `#ifdef USE_FOG
 #endif`;
 THREE.Material.prototype.onBeforeCompile = function (s) { if (!this.isShaderMaterial) Object.assign(s.uniforms, shared); };
 
+/* Det som står på marken försvinner där marken är borta. Platsen är foten på varje kopia, eller sakens egen mittpunkt. */
+const ROOTED = { head: 'uniform vec4 uGap;\n', body: `if (uGap.y > uGap.x) { vec4 foot = vec4(0., 0., 0., 1.);
+  #ifdef USE_INSTANCING
+    foot = instanceMatrix * foot;
+  #endif
+  foot = modelMatrix * foot; if (foot.x > uGap.x && foot.x < uGap.y && foot.z > uGap.z && foot.z < uGap.w) gl_Position = vec4(3., 3., 3., 1.); }` };
+/* Ljussken och annat som ritas som punkter: varje punkt är sin egen fot */
+export function rootPoints(m) {
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, shared); s.vertexShader = ROOTED.head + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec4 foot = modelMatrix * vec4(position, 1.); if (foot.x > uGap.x && foot.x < uGap.y && foot.z > uGap.z && foot.z < uGap.w) gl_Position = vec4(3., 3., 3., 1.); }'); };
+  m.customProgramCacheKey = () => 'rotad'; return m;
+}
+
 /* ---------- Spelets egna material ---------- */
 /* sway = svajar i vinden, flap = vingslag (båda kräver instanser). gloss = lägsta blankhet, för ytor utan hörnfärger.
    glitter = hur mycket snö och socker gnistrar. fade = kan tonas bort med m.userData.fade.value, utan att bli genomskinlig på riktigt.
-   glow = hela saken glöder lite, som stjärnorna. paint = egen målning på ytan: { key, uniforms, vertex, fragment, functions } (se ansikte.js). */
-export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, fade = false, wet = 0, glow = 0, paint = null, ...rest } = {}) {
+   glow = hela saken glöder lite, som stjärnorna. hole = marken själv, som klipps bort där air.gap är öppet. rooted = står på marken och försvinner om den är borta.
+   paint = egen målning på ytan: { key, uniforms, pars, vertex, fragment, functions } (se ansikte.js och vatten.js). */
+export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, fade = false, wet = 0, glow = 0, hole = false, rooted = false, paint = null, ...rest } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest }), own = { uGloss: { value: gloss }, uGlint: { value: glitter }, uFade: { value: 1 }, uWet: { value: wet }, uOwnGlow: { value: glow } };
   m.userData.fade = own.uFade; m.userData.gloss = own.uGloss; m.userData.wet = own.uWet; m.userData.glint = own.uGlint; m.userData.glow = own.uOwnGlow;
   m.onBeforeCompile = s => {
@@ -85,8 +99,11 @@ export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, 
       float phase = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .4;
       ${sway ? `float lean = position.y * position.y * .0045 * uWind; transformed.x += (sin(uTime * (1. + uWind * .5) + phase) + .35 * sin(uTime * 2.7 + phase * 3.) + .4 * (uWind - 1.)) * lean; transformed.z += cos(uTime * 1.1 + phase) * lean * .6;`
         : `float span = abs(position.x), beat = uTime * (8. + .6 * sin(phase * 5.)) + phase * 9., rest = smoothstep(-.35, .5, sin(uTime * .7 + phase * 3.)); transformed.y += span * mix(.22, sin(beat) * .6, rest) + max(0., span - .5) * mix(-.2, sin(beat - .9) * .7, rest);`}`);
-    s.fragmentShader = `uniform vec3 uRim, uSky, uHorizon, uGround; uniform float uGloss, uGlint, uGlitter, uFade, uWay, uTime, uWet, uOwnGlow;\nfloat glowing = 0.;\n#define GLOW glowing\n${paint?.pars ?? ''}\n${paint?.functions ?? ''}\n` + s.fragmentShader
+    if (rooted) s.vertexShader = ROOTED.head + s.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>\n${ROOTED.body}`);
+    if (hole || paint?.flat) s.vertexShader = 'varying vec2 vFlat;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvFlat = (modelMatrix * vec4(transformed, 1.)).xz;');
+    s.fragmentShader = `uniform vec3 uRim, uSky, uHorizon, uGround; uniform float uGloss, uGlint, uGlitter, uFade, uWay, uTime, uWet, uOwnGlow;\nfloat glowing = 0.;\n#define GLOW glowing\n${hole || paint?.flat ? 'varying vec2 vFlat;' : ''}${hole ? 'uniform vec4 uGap;' : ''}\n${paint?.pars ?? ''}\n${paint?.functions ?? ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `
+        ${hole ? 'if (vFlat.x > uGap.x && vFlat.x < uGap.y && vFlat.y > uGap.z && vFlat.y < uGap.w) discard;' : ''}
         float shine = uGloss;
         #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) || defined( USE_INSTANCING_COLOR )
           diffuseColor.rgb *= vColor.rgb;
@@ -116,7 +133,7 @@ export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, 
         glowing = max(glowing, uOwnGlow);
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `matte${sway}${flap}${fade}${wet > 0}${paint?.key ?? ''}`;
+  m.customProgramCacheKey = () => `matte${sway}${flap}${fade}${wet > 0}${hole}${rooted}${paint?.key ?? ''}`;
   return m;
 }
 

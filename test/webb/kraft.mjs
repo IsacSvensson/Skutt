@@ -24,5 +24,5 @@ try {
   await page.waitForFunction(() => snospurten.counting === 0);
   // Turas om
   await ev(() => { snospurten.game.hearts = 0; }); await mode(page, 'slut'); assert.equal(await page.textContent('#igen'), 'Nästa: Räven'); await shot('slut'); await hands(page, 'kalibrering'); assert.equal(await ev(() => snospurten.who.name), 'Räven'); assert.ok(await ev(() => !!snospurten.tracker.stream)); await ev(() => { P.play = true; }); await mode(page, 'spel', 30000); console.log('nästa spelare utan att röra datorn');
-  assert.deepEqual(t.outside, []); assert.deepEqual(t.log, []); console.log('KLART');
+  assert.deepEqual(t.outside, []); assert.deepEqual([...new Set(t.log)], []); console.log('KLART');
 } catch (e) { console.log('FEL', e.message, t.log.slice(-5)); process.exitCode = 1; await shot('fel'); } finally { await t.close(); }

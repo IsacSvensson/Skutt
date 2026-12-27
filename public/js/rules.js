@@ -145,14 +145,18 @@ export class Chase {
 }
 
 /* Bestämmer vad som händer på varje nivå mellan bossarna, så att två rundor inte blir likadana.
-   kinds = det som är valt i menyn, last = det som kom först i förra rundan */
+   kinds = det som är valt i menyn, last = det som kom först i förra rundan, start = det som ska komma först, till exempel världens egen bana när världen är ny */
 export class Events {
-  constructor(kinds, bosses = true, last = '', random = Math.random) { Object.assign(this, { kinds, bosses, last, random, past: [] }); }
+  constructor(kinds, bosses = true, last = '', random = Math.random, start = null) { Object.assign(this, { kinds, bosses, last, random, start, past: [] }); }
   at(level) {
     const c = CONFIG.events, p = this.past, first = level <= c.from; if (level < c.from || !this.kinds.length || (this.bosses && level % CONFIG.boss.every === 0)) return null;
     const same = p.at(-1) && p.at(-1) === p.at(-2) ? p.at(-1) : null, before = p.findLast(Boolean) ?? this.last, list = this.kinds.filter(k => k !== same), others = list.filter(k => k !== before);
     let what = null;
-    if (list.length && (first || p.at(-1) === null || this.random() >= c.calm)) { const from = others.length && (others.length === list.length || this.random() < c.other) ? others : list.filter(k => k === before); what = from[Math.floor(this.random() * from.length)]; }
+    if (!p.length && this.kinds.includes(this.start)) what = this.start;
+    else if (list.length && (first || p.at(-1) === null || this.random() >= c.calm)) {
+      const recent = p.filter(Boolean).slice(-3), rare = recent.length > 1 ? list.filter(k => !recent.includes(k)) : [];   // det som inte har varit med på de tre senaste gångerna kommer nu
+      const from = rare.length ? rare : others.length && (others.length === list.length || this.random() < c.other) ? others : list.filter(k => k === before); what = from[Math.floor(this.random() * from.length)];
+    }
     p.push(what); return what;
   }
 }

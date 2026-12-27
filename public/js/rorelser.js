@@ -73,7 +73,12 @@ export const POSES = {
   cykel: { leg: (o, c) => set(o, 1.0 + 0.36 * wave(c.f), 1.12 + 0.36 * cos(c.f * TAU), 0.04, -0.15), arm: o => set(o, 1.08, 0.42, 0.02, 0), body: (o, c) => set(o, 0.42, 0.04 * wave(c.g), 0, -0.28) },
   inlines: { leg: (o, c) => { const w = wave(c.f), k = Math.max(0, w); set(o, 0.45 - 0.55 * k, 0.75 - 0.4 * k, 0.12 + 0.35 * k, 0); }, arm: (o, c) => set(o, 0.6 * wave(c.f), 0.5, 0.75, 0.3), body: (o, c) => set(o, 0.42, 0.08 * wave(c.g), 0.2 * wave(c.g), -0.24) },
   /* Störtlopp: lågt och hopsjunket, med stavarna bakåt */
-  skidor: { leg: (o, c) => set(o, 0.95, 1.45 + 0.08 * sin(c.t * 13), 0.1 + 0.05 * c.s * clamp((c.p.vx ?? 0) * 0.1, -1, 1), 0), arm: (o, c) => set(o, -0.25, 1.35, 0.5, 0.1), body: (o, c) => set(o, 0.72, 0, 0, -0.42) },
+  skidor: {
+    leg: (o, c) => { const k = c.p.duck ?? 0; set(o, 0.95 + 0.62 * k, 1.45 + 0.85 * k + 0.08 * sin(c.t * 13), 0.1 + 0.05 * c.s * clamp((c.p.vx ?? 0) * 0.1, -1, 1), 0); },
+    arm: (o, c) => { const k = c.p.duck ?? 0; set(o, -0.25 + 0.75 * k, 1.35 + 0.5 * k, 0.5 - 0.35 * k, 0.1 - 0.3 * k); }, body: (o, c) => { const k = c.p.duck ?? 0; set(o, 0.72 + 0.42 * k, 0, 0, -0.42 - 0.4 * k); },
+  },
+  /* Backhoppet: rak kropp som ligger på luften, med skidorna i ett V och armarna längs sidorna */
+  skidhopp: { leg: (o, c) => set(o, 0.12, 0.1, 0.16, 1.15 + 0.05 * sin(c.t * 17)), arm: (o, c) => set(o, -0.2, 0.08, 0.42 + 0.06 * sin(c.t * 15 + c.s), 0.3), body: (o, c) => set(o, 0.12, 0, 0, -0.62) },
   /* Hänger i en lian med båda händerna och svänger med benen */
   lian: { leg: (o, c) => { const v = c.p.swing ?? 0; set(o, 0.35 - 1.05 * v + 0.12 * c.s, 0.55 + 0.45 * Math.abs(v), 0.08, -0.8); }, arm: (o, c) => set(o, 2.95, 0.1, 0.18 * c.s * c.s, -0.32), body: (o, c) => set(o, -0.55 * (c.p.swing ?? 0), 0, 0, -0.12, 0, 0, 0) },
   /* Studsmatta: utsträckt på väg upp, hopkrupen i toppen */

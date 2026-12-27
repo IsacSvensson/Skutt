@@ -10,6 +10,7 @@ import { act, dress } from '../avatar.js';
 import { game, on, resetRound } from '../game.js';
 import { choice, flashText, setMode, show, showError } from './skarm.js';
 import { goMenu, leaveCamera } from './meny.js';
+import { showMedals } from './medaljer.js';
 
 const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null, found: [], pal: null };
 export const people = { who: GUEST, list: [] };
@@ -32,7 +33,7 @@ function choosePlayer(p) {
 }
 export function setPlayer(p) {
   people.who = p; dress(p); loadSaved(p); setPal(p.pal); store.set('spelare', p.id === null ? null : String(p.id));
-  $('menyNamn').textContent = p.id === null ? 'Hej!' : `Hej ${p.name}!`; showFace(); show('andra', p.id !== null);
+  $('menyNamn').textContent = p.id === null ? 'Hej!' : `Hej ${p.name}!`; showFace(); showMedals(p); show('andra', p.id !== null);
 }
 export const showFace = () => $('menyFigur').replaceChildren(portrait(people.who));
 

@@ -7,9 +7,10 @@ import { icon } from '../samling.js';
 import { Settle } from '../reader.js';
 import { reader, tracker } from '../tracker.js';
 import { env } from '../world.js';
-import { player, game, on, endScene, powerReady, resetRound } from '../game.js';
+import { player, game, on, endScene, hasOwn, powerReady, resetRound } from '../game.js';
 import { bigText, chosenMode, flashText, setMode, show, ui } from './skarm.js';
 import { nextPlayer, people, setPlayer, worldOf } from './spelare.js';
+import { medalIcon, medalOf, newMedal, RANKS } from './medaljer.js';
 import { goMenu } from './meny.js';
 import { calibration, endTry, powers } from './kalibrering.js';
 import { sweepIn } from '../kamera.js';
@@ -34,9 +35,10 @@ export function countDown(dt) {
 export function startRound(again = false) {
   const { who } = people; Object.assign(round, { key: chosenMode(), startedAt: Date.now(), frames: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
   if (game.byCamera) { reader.setBase(reader.base, reader.home); round.tooClose = 0; }
-  resetRound({ key: round.key, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, events: [$('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), heat: +store.get('jakt.' + who.id) || 0,
+  resetRound({ key: round.key, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, heat: +store.get('jakt.' + who.id) || 0,
+    events: [$('egen').checked && hasOwn(env.name) && 'egen', $('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), start: medalOf(who, env.name) ? null : 'egen',   // världens egen bana kommer först tills man har en medalj där
     finds: Object.keys(CONFIG.finds.worlds[env.name].things).filter(id => !who.found.includes(id)) });
-  on.level(1, true); on.score(); setMode('spel'); sweepIn();
+  on.level(1, true); on.score(); setMode('spel'); sweepIn(); wonMedal = null;
   if (again && game.byCamera) countIn(); else { flashText('Kör!'); sound.go(); }   // en ny runda börjar med 3-2-1, då mäts normalläget om
 }
 export function playAgain() {
@@ -62,6 +64,9 @@ function report(finished) {
 function countUp(el, to) {
   const start = performance.now(), tick = now => { const k = calmMotion.matches ? 1 : Math.min(1, Math.max(0, now - start) / 900); el.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1 && ui.mode === 'slut') requestAnimationFrame(tick); else el.textContent = to; }; tick(start);
 }
+/* Medaljen från världens egen bana. Den bästa i rundan visas i resultatet. */
+let wonMedal = null;
+on.medal = (world, rank) => { newMedal(people.who, world, rank); if (RANKS.indexOf(rank) > RANKS.indexOf(wonMedal)) wonMedal = rank; };
 on.end = async () => {
   const g = game, saved = report(true), climb = g.mode.climb, score = g.score;
   $('slutKlarade').textContent = `${g.cleared} av ${g.total}`; $('slutSvit').textContent = g.best;
@@ -69,6 +74,7 @@ on.end = async () => {
   $('slutRubrik').textContent = g.cleared === g.total && g.total ? 'Helt felfritt!' : climb ? `Du nådde nivå ${g.level}!` : 'Bra spurtat!';
   const next = nextPlayer(); $('igen').lastElementChild.textContent = next ? `Nästa: ${next.name}` : 'Spela igen'; $('slutTips').textContent = next ? `${next.name}: håll upp båda händerna över huvudet när du står på plats.` : 'Håll upp båda händerna över huvudet för att spela igen.';
   $('slutFynd').lastElementChild.replaceChildren(...g.tally.finds.map(([, id]) => { const f = document.createElement('figure'), name = document.createElement('figcaption'); name.textContent = worldOf(id).things[id]; f.append(icon(id), name); return f; })); show('slutFynd', g.tally.finds.length > 0);
+  show('slutMedalj', !!wonMedal); if (wonMedal) { $('slutMedalj').lastElementChild.textContent = CONFIG.miljo[env.name].own; $('slutMedalj').firstElementChild.replaceWith(medalIcon(wonMedal)); }
   show('slutTips', g.byCamera); show('placering', false);
   setMode('slut'); countUp($('slutPoang'), score); sound.end(); resetRound({ auto: true });      // figuren firar bakom resultatet
   const id = round.newest, res = await saved;

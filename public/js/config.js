@@ -46,6 +46,14 @@ export const CONFIG = {
      share = så stor del som ger en laddad superkraft, annars blir det energy stjärnor. */
   bonus: { intro: 2, outro: 2.2, rest: 0.95, turn: 0.75, step: 0.17, jump: 0.45, points: 2, extraPoints: 4, share: 0.6, energy: 4 },
 
+  /* Världens egen bana: slalom i vintern, lianer i djungeln, gelé i godislandet, plattformar i tv-spelet och en låt i musikvärlden.
+     Ingen kan förlora, och nivåns klocka står still under tiden. speed = meter per sekund, gap = sekunder mellan två rörelser, count = antal.
+     Första värdet gäller när händelserna börjar, det andra rise nivåer senare. early och late = så mycket för tidigt eller för sent en rörelse får komma.
+     cue = så länge i förväg signalen visas. share = så stor del som ger en laddad superkraft, annars blir det energy stjärnor. */
+  egen: { intro: 2.4, outro: 3, rise: 12, early: 0.45, late: 0.35, reach: 1.1, cue: 1.5, points: 5, medal: { guld: 40, silver: 25, brons: 10 }, share: 0.6, energy: 4,
+    vinter: { speed: [14, 19], gap: [1.8, 1.4], count: [8, 12] }, djungel: { speed: [8, 10], gap: [1.6, 1.35], count: [4, 6] }, godis: { speed: [8, 10], gap: [1.4, 1.15], count: [11, 15] },
+    spel: { speed: [7.5, 9.5], gap: [1.6, 1.25], count: [11, 15] }, musik: { speed: [11, 13], gap: [1.24, 1.08] } },
+
   /* Jakten: något kommer bakifrån. Banan är fri och man springer på stället i run sekunder.
      Varje rörelse ger försprång (push), och jägaren tar in hela tiden (drag). I loggen ger spelarna ungefär en rörelse i sekunden,
      och det räcker precis för att komma undan (safe). Ingen kan förlora. Nivåns klocka står still under tiden.
@@ -56,11 +64,11 @@ export const CONFIG = {
 
   // Miljöerna följer samma regler. themes = himlar som byts varannan nivå i Fjälltoppen, start = himlen i menyn och tidsrundan
   miljo: {
-    vinter: { themes: ['dag', 'skymning', 'natt', 'norrsken'], start: 'skymning', dust: ['#ffffff', '#d9ecf8', '#a9cbe4'], ball: 'Jättesnöboll', boss: 'Frostjätten', chase: ['lavin', 'boll'], bonus: 'Stjärnregnet', glow: 'norrsken' },
-    djungel: { themes: ['djungel', 'solnedgang', 'djungelnatt', 'guldstaden'], start: 'djungel', dust: ['#c9b98d', '#8f8a70', '#6fa545'], ball: 'Jättebumling', boss: 'Gorillakungen', chase: ['sten', 'dino'], bonus: 'Skattkammaren', glow: 'guldstaden' },
-    godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell', boss: 'Geléjätten', chase: ['karamell', 'godisboll'], bonus: 'Godisregnet', glow: 'regnbage' },
-    spel: { themes: ['pixelhimmel', 'lavahimmel', 'neonnatt', 'ovader'], start: 'pixelhimmel', dust: ['#ffffff', '#ffd24a', '#ff8a2e', '#8f7a88'], ball: 'Jättemeteor', boss: 'Vulkanosaurien', chase: ['dino', 'tornado'], bonus: 'Myntregnet', glow: 'neonnatt' },
-    musik: { themes: ['blatimmen', 'regnkvall', 'dimma', 'scenljus'], start: 'blatimmen', dust: ['#ffffff', '#f2b32c', '#ff6f9c', '#b9b2a4'], ball: 'Jättediskokula', boss: 'Rockjätten', chase: ['buss', 'trumma'], bonus: 'Notregnet', glow: 'scenljus' },
+    vinter: { themes: ['dag', 'skymning', 'natt', 'norrsken'], start: 'skymning', dust: ['#ffffff', '#d9ecf8', '#a9cbe4'], ball: 'Jättesnöboll', boss: 'Frostjätten', chase: ['lavin', 'boll'], bonus: 'Stjärnregnet', own: 'Slalombacken', glow: 'norrsken' },
+    djungel: { themes: ['djungel', 'solnedgang', 'djungelnatt', 'guldstaden'], start: 'djungel', dust: ['#c9b98d', '#8f8a70', '#6fa545'], ball: 'Jättebumling', boss: 'Gorillakungen', chase: ['sten', 'dino'], bonus: 'Skattkammaren', own: 'Lianerna', glow: 'guldstaden' },
+    godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell', boss: 'Geléjätten', chase: ['karamell', 'godisboll'], bonus: 'Godisregnet', own: 'Geléhoppet', glow: 'regnbage' },
+    spel: { themes: ['pixelhimmel', 'lavahimmel', 'neonnatt', 'ovader'], start: 'pixelhimmel', dust: ['#ffffff', '#ffd24a', '#ff8a2e', '#8f7a88'], ball: 'Jättemeteor', boss: 'Vulkanosaurien', chase: ['dino', 'tornado'], bonus: 'Myntregnet', own: '2D-läget', glow: 'neonnatt' },
+    musik: { themes: ['blatimmen', 'regnkvall', 'dimma', 'scenljus'], start: 'blatimmen', dust: ['#ffffff', '#f2b32c', '#ff6f9c', '#b9b2a4'], ball: 'Jättediskokula', boss: 'Rockjätten', chase: ['buss', 'trumma'], bonus: 'Notregnet', own: 'Taktbanan', glow: 'scenljus' },
   },
 
   // Stjärnor laddar superkraften. De ligger mellan hindren när det finns tid att ta dem.

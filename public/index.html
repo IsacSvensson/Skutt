@@ -42,6 +42,7 @@
   <symbol id="i-jakt" viewBox="0 0 48 48"><circle cx="29" cy="8" r="4.5"/><path d="M27 16l-9 4-2 8M27 16l-3 12 8 5v11M24 28l-4 7-11 1M28 18l6 5 7-1M3 14h9M2 22h7"/></symbol>
   <symbol id="i-bonus" viewBox="0 0 48 48"><path d="M29 14l4 9 9 1-7 6 2 10-8-5-9 5 3-10-7-6 9-1zM6 6l8 8M4 18l6 5M18 4l5 6"/></symbol>
   <symbol id="i-aventyr" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M32 16l-5 11-11 5 5-11z"/></symbol>
+  <symbol id="i-medalj" viewBox="0 0 48 48"><path d="M8 3h11l8 17-9 5z" fill="#ff5a72" stroke="none"/><path d="M40 3H29l-8 17 9 5z" fill="#c71f45" stroke="none"/><circle cx="24" cy="31" r="14.5" fill="currentColor" stroke="#fff" stroke-width="3"/><path d="M24 22.5l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-3-5.4 3 1.1-6.1-4.5-4.2 6.1-.8z" fill="#fff" stroke="none"/></symbol>
   <symbol id="i-hem" viewBox="0 0 48 48"><path d="M5 23L24 6l19 17M11 19v22h26V19M20 41V29h8v12"/></symbol>
   <symbol id="i-spela" viewBox="0 0 48 48"><path d="M14 7l25 17-25 17z" fill="currentColor"/></symbol>
   <symbol id="i-igen" viewBox="0 0 48 48"><path d="M40 24a16 16 0 1 1-5-12M36 3v10H26"/></symbol>
@@ -115,7 +116,7 @@
     <fieldset><legend>Tid i sekunder</legend><div class="seg"><label><input type="radio" name="tid" value="60"><span>60</span></label><label><input type="radio" name="tid" value="90" checked><span>90</span></label><label><input type="radio" name="tid" value="180"><span>180</span></label></div></fieldset>
     <fieldset><legend>Tempo</legend><div class="seg"><label><input type="radio" name="tempo" value="lugnt"><span>Lugnt</span></label><label><input type="radio" name="tempo" value="lagom" checked><span>Lagom</span></label><label><input type="radio" name="tempo" value="snabbt"><span>Snabbt</span></label></div></fieldset>
   </div>
-  <div id="extraRad"><label class="bricka" id="bossRad"><input type="checkbox" id="bossar"><span><svg class="ikon" aria-hidden="true"><use href="#i-boss"/></svg>Bossar</span></label><label class="bricka" id="jaktRad"><input type="checkbox" id="jakter"><span><svg class="ikon" aria-hidden="true"><use href="#i-jakt"/></svg>Jakter</span></label><label class="bricka" id="bonusRad"><input type="checkbox" id="bonus"><span><svg class="ikon" aria-hidden="true"><use href="#i-bonus"/></svg>Bonus</span></label></div>
+  <div id="extraRad"><label class="bricka" id="egenRad"><input type="checkbox" id="egen"><span><svg class="ikon" aria-hidden="true"><use href="#i-aventyr"/></svg>Äventyr</span></label><label class="bricka" id="bossRad"><input type="checkbox" id="bossar"><span><svg class="ikon" aria-hidden="true"><use href="#i-boss"/></svg>Bossar</span></label><label class="bricka" id="jaktRad"><input type="checkbox" id="jakter"><span><svg class="ikon" aria-hidden="true"><use href="#i-jakt"/></svg>Jakter</span></label><label class="bricka" id="bonusRad"><input type="checkbox" id="bonus"><span><svg class="ikon" aria-hidden="true"><use href="#i-bonus"/></svg>Bonus</span></label></div>
   <fieldset id="turas" hidden><legend>Turas om</legend><div class="turval" id="turval"></div></fieldset>
   <p class="fel" id="menyFel" role="alert" hidden></p>
   <button class="stor" id="startKamera"><svg class="ikon" aria-hidden="true"><use href="#i-kamera"/></svg>Starta med kamera</button>
@@ -181,6 +182,7 @@
     <div><dt>Längsta svit</dt><dd id="slutSvit">0</dd></div>
     <div><dt id="slutTredjeNamn">Nivå</dt><dd id="slutTredje">0</dd></div>
   </dl>
+  <p id="slutMedalj" hidden><svg></svg><strong></strong></p>
   <div id="slutFynd" hidden><strong>Nytt i samlingen</strong><div></div></div>
   <button class="stor" id="igen"><svg class="ikon" aria-hidden="true"><use href="#i-igen"/></svg><span>Spela igen</span></button>
   <div class="tva"><button id="slutLista"><svg class="ikon" aria-hidden="true"><use href="#i-pokal"/></svg>Topplista</button><button id="slutMeny"><svg class="ikon" aria-hidden="true"><use href="#i-hem"/></svg>Till menyn</button></div>

@@ -14,5 +14,5 @@ try {
   const seen = await ev(() => [...window.seen]); console.log('hinder', seen.join(' ')); assert.ok(seen.every(k => own.includes(k)));
   if (dir) for (const k of own) { await page.waitForFunction(k => snospurten.game.rows.some(r => r.kind === k && r.z > -9 && r.z < -4), k, { timeout: 9000, polling: 15 }).then(() => shot('h-' + k), () => console.log('ingen bild av', k)); }
   await page.keyboard.press('Escape'); await page.click('#pausMeny'); await page.click('label:has(> [value=vinter])'); assert.ok(!(await kinds()).some(k => own.includes(k))); await page.waitForTimeout(600); await shot('vinter');
-  assert.deepEqual(t.outside, []); assert.deepEqual(t.log, []); console.log('KLART');
+  assert.deepEqual(t.outside, []); assert.deepEqual([...new Set(t.log)], []); console.log('KLART');
 } catch (e) { console.log('FEL', e.message, t.log.slice(-5)); process.exitCode = 1; await shot('fel'); } finally { await t.close(); }

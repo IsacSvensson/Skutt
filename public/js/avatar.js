@@ -49,10 +49,19 @@ function wear(name, leg, arm = leg, bodyK = leg) {
 
 /* Hur figuren står på varje färdmedel. deck = höjd över marken, bar = händerna håller i ett styre */
 const RIDES = { skateboard: { deck: 0.24, cadence: 1.6 }, hoverboard: { deck: 0.46, cadence: 1.2 }, kickbike: { deck: 0.24, cadence: 5, bar: true }, cykel: { deck: 0.38, cadence: 7, bar: true }, inlines: { deck: 0.13, cadence: 4.2 } };
-const skates = SIDES.map(side => {
-  const m = new Mesh(build([[box, '#dfe7ee', [0, -0.07, -0.06], [0, 0, 0], [0.06, 0.07, 0.46]], ...[-0.24, -0.12, 0, 0.12].map(z => [cyl, '#ffb627', [0, -0.12, z], [0, 0, Math.PI / 2], [0.055, 0.06, 0.055]])]), matte);
-  m.position.y = -0.05; m.visible = false; m.castShadow = true; parts['foot' + side].add(m); return m;
-});
+/* Sådant som bara syns ibland: inlines, skidor med stavar, och medaljen man får efter världens egen bana */
+const hang = (part, list, shade = 'form') => { const m = new Mesh(build(list, shade), matte); m.visible = false; m.castShadow = true; parts[part].add(m); return m; };
+const GEAR = { inlines: [], skidor: [] }, medals = {};
+for (const side of SIDES) {
+  const s = sign[side], skate = hang('foot' + side, [[box, '#dfe7ee', [0, -0.07, -0.06], [0, 0, 0], [0.06, 0.07, 0.46]], ...[-0.24, -0.12, 0, 0.12].map(z => [cyl, '#ffb627', [0, -0.12, z], [0, 0, Math.PI / 2], [0.055, 0.06, 0.055]])], 'mark'); skate.position.y = -0.05;
+  const ski = z => { const k = clamp((-z - 0.62) / 0.34, 0, 1); return -0.118 + 0.17 * k * k; };                           // spetsen böjer sig uppåt
+  const plank = (w, h, color, lift) => Array.from({ length: 9 }, (_, i) => { const z0 = 0.62 - i * 0.176, z1 = z0 - 0.176, y0 = ski(z0), y1 = ski(z1); return [box, color, [0, (y0 + y1) / 2 + lift, (z0 + z1) / 2], [Math.atan2(y1 - y0, 0.176), 0, 0], [w * (i === 8 ? 0.72 : 1), h, 0.186]]; });
+  GEAR.inlines.push(skate); GEAR.skidor.push(hang('foot' + side, [...plank(0.115, 0.024, '#e8334a', 0), ...plank(0.04, 0.012, '#ffffff', 0.016), [box, '#2b3550', [0, -0.09, -0.02], [0, 0, 0], [0.1, 0.05, 0.24]]]),
+    hang('farm' + side, [[cyl, '#2b3550', [s * 0.05, -0.2 + 0.36, 0.33], [0.72, 0, 0], [0.013, 1.02, 0.013]], [cyl, '#ffb627', [s * 0.05, -0.2, 0], [0.72, 0, 0], [0.026, 0.13, 0.026]], [cyl, '#ffb627', [s * 0.05, 0.46, 0.6], [0.72, 0, 0], [0.055, 0.012, 0.055]]]));
+}
+for (const [name, dark, light] of [['guld', '#f0a81c', '#ffe07a'], ['silver', '#9fb2c6', '#eef5fb'], ['brons', '#b8672e', '#f0a670']]) medals[name] = hang('torso', [
+  ...[-1, 1].flatMap(s => [0, 1, 2].map(i => { const a = [s * 0.12, 0.4, -0.13], b = [0, 0.19, -0.27], t = (i + 0.5) / 3; return [box, i === 1 ? '#ffffff' : '#e8334a', [mix(a[0], b[0], t) + s * (i - 1) * 0.02, mix(a[1], b[1], t), mix(a[2], b[2], t) - 0.012], [0.55, 0, s * -0.52], [0.022, 0.26, 0.012]]; })),
+  [cyl, dark, [0, 0.13, -0.29], [Math.PI / 2 - 0.12, 0, 0], [0.1, 0.03, 0.1], 1.1], [cyl, light, [0, 0.13, -0.3], [Math.PI / 2 - 0.12, 0, 0], [0.078, 0.03, 0.078], 1.2], ...[0, 1, 2, 3, 4].map(i => { const a = i / 5 * Math.PI * 2; return [box, dark, [Math.sin(a) * 0.024, 0.13 + Math.cos(a) * 0.024, -0.317], [0, 0, -a], [0.02, 0.05, 0.006], 1.1]; })], 'ingen');
 
 const DOWN = V3(0, -1, 0), UP = V3(0, 1, 0), tmp = V3(), tmp2 = V3(), tmp3 = V3(), chest = V3(), spot = V3(), wind = V3(), basis = new Matrix4(), twist = new THREE.Euler();
 // Riktning för en lem som svänger framåt (+) eller bakåt (−), med lite utåtvinkel
@@ -66,12 +75,12 @@ let riding = 0, rideKind = 'skateboard', deck = 0, sway = 0, bob = 0, bobV = 0, 
 /* Fötternas nedslag sedan förra bilden: [x, sida]. Används för spår och damm. */
 export const steps = [];
 
-/* p = { x, y, vx, air 0-1, airT, duck, stumble, fly, spin, turn, ride, cadence, auto, idle, pose, mood, look } där pose = egen hållning, look = en punkt att titta på */
+/* p = { x, y, vx, air 0-1, airT, duck, stumble, fly, spin, turn, ride, cadence, auto, idle } och det som scener kan ändra, se freeBody i spel/lage.js */
 export function updateAvatar(dt, p) {
   const s = body, live = performance.now() - real.at < 500 && !p.auto, fly = p.fly ?? 0, { air, duck } = p;
   c.p = p; c.t += dt; steps.length = 0;
   if (p.ride) rideKind = p.ride; riding += ((p.ride ? 1 : 0) - riding) * damp(9, dt); const w = riding < 0.01 ? 0 : riding, R = RIDES[rideKind];
-  deck = R.deck * w; for (const m of skates) m.visible = p.ride === 'inlines';
+  deck = R.deck * w; for (const k in GEAR) for (const m of GEAR[k]) m.visible = k === (p.gear ?? p.ride); for (const k in medals) medals[k].visible = k === p.medal;
   const was = c.g; c.g += dt * mix(p.cadence, R.cadence, w) / (Math.PI * 2);
   if (air > 0.05 !== hopping) { hopping = air > 0.05; if (hopping) { hop = Math.floor(Math.random() * 3); hopSide = c.g % 1 < 0.5 ? 1 : -1; } } p.hop ??= hop; p.hopSide ??= hopSide;
 
@@ -90,7 +99,7 @@ export function updateAvatar(dt, p) {
     const L = legs[n], A = arms[n], sg = sign[n], thigh = real.limbs['thigh' + n], lift = live && thigh ? smooth(0.3, 0.65, Math.acos(clamp(-thigh.y, -1, 1))) * (1 - 0.8 * duck) : 0;
     for (let i = 0; i < 4; i++) {
       const name = (i === 0 ? 'thigh' : i === 1 ? 'shin' : i === 2 ? 'uarm' : 'farm') + n, target = i === 0 ? swing(L[0], sg * L[2]) : i === 1 ? swing(L[0] - L[1], sg * L[2] * 0.3) : i === 2 ? swing(A[0], sg * A[2]) : swing(A[0] + A[1], sg * A[3]), r = live ? real.limbs[name] : null;
-      s.weights[name] += ((r ? (i < 2 ? lift * (1 - w) : R.bar && r.y < 0.1 ? 1 - w : 1) * keep * (1 - own * 0.85) : 0) - s.weights[name]) * damp(8, dt);
+      s.weights[name] += ((r ? (i < 2 ? lift * (1 - w) : R.bar && r.y < 0.1 ? 1 - w : 1) * keep * (1 - own * (i < 2 ? 0.85 : 1 - (p.arms ?? 0.15))) : 0) - s.weights[name]) * damp(8, dt);
       if (r) target.lerp(r, s.weights[name]); s.dirs[name].lerp(target, k).normalize();
     }
     s.foot[n] += (mix(L[3], -0.5, s.weights['thigh' + n]) - s.foot[n]) * k;
@@ -115,9 +124,10 @@ export function updateAvatar(dt, p) {
   // 4. Hela figuren: fil, hopphöjd, lutning in i filbytet och ett litet snubbel vid krock. Kroppen fjädrar när hen trycker ifrån och landar.
   const vy = clamp((p.y - lastY) / dt, -9, 9); if (p.y > 0 && lastY <= 0) tallV += 2.6; if (p.y <= 0 && lastY > 0) tallV -= p.big ? 7 : 5.2; lastY = p.y;
   for (let left = Math.min(dt, 0.1); left > 0.0001; left -= 0.016) { const h = Math.min(left, 0.016); tallV += ((1 + 0.05 * Math.min(1, Math.abs(vy) * 0.16) * (1 - w) - tall) * 420 - tallV * 19) * h; tall += tallV * h; }
-  tall = clamp(tall, 0.62, 1.22); const wide = 1 / Math.sqrt(tall); avatar.scale.set(wide, tall, wide);
+  tall = clamp(tall, 0.62, 1.22); const big = p.size ?? 1, wide = big / Math.sqrt(tall), tilt = p.tilt ?? 0; avatar.scale.set(wide, tall * big, wide);
   yaw += (clamp(-p.vx * 0.055, -0.45, 0.45) * (1 - fly) - yaw) * damp(14, dt);
-  avatar.position.set(p.x, p.y + deck, 0); avatar.rotation.set(-0.35 * p.stumble * Math.sin(p.stumble * 9), twirl(p.spin) + (p.turn ?? 0) + yaw, clamp(-p.vx * 0.04, -0.27, 0.27) + 0.25 * p.stumble * Math.sin(p.stumble * 14));
+  avatar.position.set(p.x, p.y + deck + 0.8 * big * (1 - Math.cos(tilt)), 0.8 * big * Math.sin(tilt));                       // en volt snurrar runt magen, inte runt fötterna
+  avatar.rotation.set(-tilt - 0.35 * p.stumble * Math.sin(p.stumble * 9), twirl(p.spin) + (p.turn ?? 0) + yaw, clamp(-p.vx * 0.04, -0.27, 0.27) + 0.25 * p.stumble * Math.sin(p.stumble * 14));
 
   // 5. Huvudet och blicken
   const face = attention(dt, p); s.look += (face.yaw - s.look) * damp(7, dt); s.nodding = (s.nodding ?? 0) + (face.pitch - (s.nodding ?? 0)) * damp(7, dt);

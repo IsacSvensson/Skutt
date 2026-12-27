@@ -21,6 +21,9 @@ export class Scene {
   get running() { return false; }              // löpning på stället räknas, och run() anropas för varje rörelse
   run() { return false; }
   speed(d) { return d.speed; }
+  jump() { return false; }                     // true = scenen gör något eget av hoppet
+  get leap() { return CONFIG.jump; }           // hoppets höjd och längd
+  carry() {}                                   // flyttar figuren efter att dess vanliga rörelse har räknats: carry(dt, player)
   /* Vad spelaren ska göra just nu: null = inget, undefined = den vanliga signalen för hindren */
   cue() { return undefined; }
 
@@ -30,7 +33,7 @@ export class Scene {
   get title() { return ''; }
   get bar() { return 0; }                      // mätaren, 0 till 1
   get front() { return false; }                // kameran visar figuren framifrån
-  view = null;                                 // egen kameravinkel, se kamera.js
+  get view() { return null; }                  // egen kameravinkel, se grafik/tagning.js
 
   /* ---------- Gången ---------- */
   begin() {}

@@ -5,6 +5,8 @@ import { game } from '../spel/lage.js';
 export const ui = { mode: 'vem', since: 0 };                  // vem, ny, meny, topplista, samling, laddar, kalibrering, spel, paus eller slut
 export const show = (id, visible) => { const el = $(id); if (el.hidden === !!visible) el.hidden = !visible; };
 export const showError = (id, text) => { $(id).textContent = text; show(id, !!text); };
+/* En ikon ur bladet med symboler i index.html */
+export const symbol = (name, cls = 'ikon') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<use href="#i-${name}"/>`; return s; };
 export const choice = name => document.querySelector(`input[name=${name}]:checked`).value;
 export const chosenMode = () => (choice('lage') === 'fjall' ? 'fjall' : `tid-${choice('tid')}-${choice('tempo')}`);
 

@@ -16,5 +16,5 @@ try {
   await page.waitForTimeout(2300); const end = await ev(() => [snospurten.game.speed, snospurten.game.mode.at(snospurten.game.time).speed]); console.log('fart efter krock', end); assert.ok(Math.abs(end[0] - end[1]) < 0.8);
   console.log('logg', await ev(() => JSON.stringify(snospurten.game.tally.rides)));
   if (dir) { await ev(() => { snospurten.game.safeUntil = 1e9; }); for (const k of ['skateboard', 'hoverboard', 'kickbike', 'cykel', 'inlines']) { await page.evaluate(k => { snospurten.game.ride = { name: k, boost: 2, t: 0, top: 0 }; snospurten.CONFIG.hit.LATE = 99; }, k); await page.waitForTimeout(1300); await shot(k); } }
-  assert.deepEqual(t.log, []); console.log('KLART');
+  assert.deepEqual([...new Set(t.log)], []); console.log('KLART');
 } catch (e) { console.log('FEL', e.message, t.log.slice(-5)); process.exitCode = 1; await shot('fel'); } finally { await t.close(); }
