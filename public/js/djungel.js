@@ -152,5 +152,5 @@ export function makeJungle({ build, matte, scatter, ground, halo, canvasTexture,
     g.add(halo(glow, '#ffa040', 3.4)); site.ground(); g.userData.tick = t => { for (const f of moving) f(t); };
     return g;
   }
-  return { kinds, chunk, water, rays };
+  return { kinds, chunk, water, rays, extra: { monkey, elephant } };
 }

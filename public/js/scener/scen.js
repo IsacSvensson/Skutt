@@ -21,6 +21,7 @@ export class Scene {
   get running() { return false; }              // löpning på stället räknas, och run() anropas för varje rörelse
   run() { return false; }
   speed(d) { return d.speed; }
+  quick = null;                                // hur snabbt farten följer med, per sekund. null = som i löpningen.
   jump() { return false; }                     // true = scenen gör något eget av hoppet
   get leap() { return CONFIG.jump; }           // hoppets höjd och längd
   carry() {}                                   // flyttar figuren efter att dess vanliga rörelse har räknats: carry(dt, player)

@@ -145,6 +145,9 @@ export function updateAvatar(dt, p) {
   else { parts.scarf.position.copy(chest).addScaledVector(s.torso, 0.05); parts.scarf.position.x += 0.13; parts.scarf.position.z += 0.13; parts.scarf.rotation.set(-0.9 - 0.25 * Math.sin(c.g * Math.PI * 4) - air * 0.8, 0, 0.15 + 0.1 * Math.sin(c.g * Math.PI * 2)); }
 }
 
+/* Var en hand är just nu, i världen. Används av det som figuren håller i, till exempel lianerna. */
+export function handAt(n, out) { out.copy(body.dirs['uarm' + n]).multiplyScalar(LEN.uarm).add(parts['uarm' + n].position).addScaledVector(body.dirs['farm' + n], LEN.farm + 0.05); avatar.updateMatrixWorld(); return avatar.localToWorld(out); }
+
 /* Gester när figuren står still: en i taget, med en paus emellan. Vilka det blir beror på personligheten. */
 const LONG = { vinka: 1.9, stracka: 2.6, jubel: 1.9, dansa: 3.4, peka: 1.6, tuta: 2.8, pusta: 3, jogga: 2.4 };
 function gestures(dt) {

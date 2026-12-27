@@ -9,11 +9,11 @@ import { env, burst, moveWorld, setTheme, themeFor, updateTheme, kinds, giveBack
 import { updateAvatar } from './avatar.js';
 import { ring, shatter } from './effekter.js';
 import { giveStar, drawPowers, BALL_Z } from './krafter.js';
-import { player, game, on, addEnergy, addScore, cheer, freeBody, heal, punch, shake, slowDown } from './spel/lage.js';
+import { player, game, on, addEnergy, cheer, freeBody, heal, punch, shake, slowDown } from './spel/lage.js';
 import { addRow, clearAhead, placeRow } from './spel/hinder.js';
-import { endScene, hasOwn, moveScene, startScene } from './scener/scener.js';
+import { endScene, moveScene, startScene } from './scener/scener.js';
 
-export { player, game, on, endScene, hasOwn, startScene };
+export { player, game, on, endScene, startScene };
 
 export function jump() {
   const g = game, p = player; if (p.airT >= 0 || g.power?.name === 'flyga') return;
@@ -166,7 +166,7 @@ function startWaiting() {
 export function step(dt) {
   const g = game;
   g.time += dt; if (!g.scene) g.clock += dt;                                 // nivån står still medan en scen pågår
-  const d = moveRide(dt, g.mode.at(g.clock)), want = g.scene ? g.scene.speed(d) : d.speed; g.speed += (want - g.speed) * damp(g.speed > want ? 3 : 1.5, dt);
+  const d = moveRide(dt, g.mode.at(g.clock)), want = g.scene ? g.scene.speed(d) : d.speed; g.speed += (want - g.speed) * damp(g.scene?.quick ?? (g.speed > want ? 3 : 1.5), dt);
   if (d.level !== g.level) newLevel(d.level);
   startWaiting();
   const dist = g.speed * dt; g.dist += dist; g.nextZ += dist;

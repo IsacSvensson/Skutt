@@ -7,7 +7,7 @@ import { icon } from '../samling.js';
 import { Settle } from '../reader.js';
 import { reader, tracker } from '../tracker.js';
 import { env } from '../world.js';
-import { player, game, on, endScene, hasOwn, powerReady, resetRound } from '../game.js';
+import { player, game, on, endScene, powerReady, resetRound } from '../game.js';
 import { bigText, chosenMode, flashText, setMode, show, ui } from './skarm.js';
 import { nextPlayer, people, setPlayer, worldOf } from './spelare.js';
 import { medalIcon, medalOf, newMedal, RANKS } from './medaljer.js';
@@ -36,7 +36,7 @@ export function startRound(again = false) {
   const { who } = people; Object.assign(round, { key: chosenMode(), startedAt: Date.now(), frames: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
   if (game.byCamera) { reader.setBase(reader.base, reader.home); round.tooClose = 0; }
   resetRound({ key: round.key, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, heat: +store.get('jakt.' + who.id) || 0,
-    events: [$('egen').checked && hasOwn(env.name) && 'egen', $('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), start: medalOf(who, env.name) ? null : 'egen',   // världens egen bana kommer först tills man har en medalj där
+    events: [$('egen').checked && 'egen', $('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), start: medalOf(who, env.name) ? null : 'egen',   // världens egen bana kommer först tills man har en medalj där
     finds: Object.keys(CONFIG.finds.worlds[env.name].things).filter(id => !who.found.includes(id)) });
   on.level(1, true); on.score(); setMode('spel'); sweepIn(); wonMedal = null;
   if (again && game.byCamera) countIn(); else { flashText('Kör!'); sound.go(); }   // en ny runda börjar med 3-2-1, då mäts normalläget om

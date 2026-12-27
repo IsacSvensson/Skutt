@@ -137,5 +137,5 @@ export function makeCandy({ build, matte, scatter, ground, halo, canvasTexture, 
     g.add(halo(glow, '#ffd98a', 3.6)); site.ground(); g.userData.tick = t => { for (const f of moving) f(t); };
     return g;
   }
-  return { kinds, chunk, water };
+  return { kinds, chunk, water, extra: { bears } };
 }

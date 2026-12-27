@@ -14,11 +14,11 @@ function walker(lane, random) {
 }
 
 /* Låtarna i musikvärlden: gamla visor som alla får använda. Varje par är en rörelse och två toner, räknat i halvtoner från grundtonen. null = paus.
-   Ett par i ett par är två snabba toner. */
+   Ett par i ett par är två snabba toner. bass = grundtonen under varje par. */
 export const SONGS = {
-  stjarna: { name: 'Blinka lilla stjärna', notes: [[0, 0], [7, 7], [9, 9], [7, null], [5, 5], [4, 4], [2, 2], [0, null], [7, 7], [5, 5], [4, 4], [2, null], [0, 0], [7, 7], [9, 9], [7, null], [5, 5], [4, 4], [2, 2], [0, null]] },
-  jakob: { name: 'Broder Jakob', notes: [[0, 2], [4, 0], [0, 2], [4, 0], [4, 5], [7, null], [4, 5], [7, null], [[7, 9], [7, 5]], [4, 0], [[7, 9], [7, 5]], [4, 0], [0, -5], [0, null], [0, -5], [0, null]] },
-  gladje: { name: 'Till glädjen', notes: [[4, 4], [5, 7], [7, 5], [4, 2], [0, 0], [2, 4], [4, 2], [2, null], [4, 4], [5, 7], [7, 5], [4, 2], [0, 0], [2, 4], [2, 0], [0, null]] },
+  stjarna: { name: 'Blinka lilla stjärna', notes: [[0, 0], [7, 7], [9, 9], [7, null], [5, 5], [4, 4], [2, 2], [0, null], [7, 7], [5, 5], [4, 4], [2, null], [0, 0], [7, 7], [9, 9], [7, null], [5, 5], [4, 4], [2, 2], [0, null]], bass: [0, 0, 5, 0, 5, 0, -5, 0, 0, 5, 0, -5, 0, 0, 5, 0, 5, 0, -5, 0] },
+  jakob: { name: 'Broder Jakob', notes: [[0, 2], [4, 0], [0, 2], [4, 0], [4, 5], [7, null], [4, 5], [7, null], [[7, 9], [7, 5]], [4, 0], [[7, 9], [7, 5]], [4, 0], [0, -5], [0, null], [0, -5], [0, null]], bass: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -5, 0, -5, 0] },
+  gladje: { name: 'Till glädjen', notes: [[4, 4], [5, 7], [7, 5], [4, 2], [0, 0], [2, 4], [4, 2], [2, null], [4, 4], [5, 7], [7, 5], [4, 2], [0, 0], [2, 4], [2, 0], [0, null]], bass: [0, 0, 0, -5, 0, 0, 0, -5, 0, 0, 0, -5, 0, 0, -5, 0] },
 };
 
 /* Varje plan svarar med { items, length } och det som scenografin behöver veta. k = svårighet 0 till 1, gap = sekunder mellan momenten, count = antal. */
@@ -81,8 +81,8 @@ export const PLANS = {
   },
 };
 
-/* Rörelser som görs på sekunden när får en egen belöning */
-const PERFECT = 0.13, AGO = { hopp: 'hop', ducka: 'duck', hand: 'hand' };
+/* Hopp och duckningar som görs på sekunden när får en egen belöning. Handen räknas inte, den får gärna vara uppe i god tid. */
+const PERFECT = 0.13, AGO = { hopp: 'hop', ducka: 'duck' };
 
 /* Så avgörs om en rörelse räknas. since = sekunder sedan momentet skulle göras. hop, duck och hand i läget är sekunder sedan rörelsen. */
 const early = (i, since, ago, c) => since - ago >= -(i.early ?? c.early);

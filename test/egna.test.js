@@ -51,6 +51,7 @@ test('egna banor: på sekunden är perfekt, för tidigt räknas inte', () => {
 });
 
 test('taktbanan: låtarna går ihop med stegen, och trumsolot kommer sist', () => {
+  for (const s of Object.values(SONGS)) { assert.equal(s.bass.length, s.notes.length, 'en baston under varje par'); assert.ok(s.notes.at(-1)[1] === null, 'visan slutar på en lång ton'); }
   for (const s of Object.values(SONGS)) assert.ok(s.notes.length >= 16 && s.notes.length <= 24 && s.notes.every(p => p.length === 2), s.name);
   const t = new Track(6, 'musik'); let beats = 0; t.fill(1); assert.equal(t.drum(), false); t.go('kor'); t.now = t.solo[0] + 0.1; while (beats < 5) { assert.ok(t.drum()); beats++; } t.now = t.solo[1] + 0.1; assert.equal(t.drum(), false); assert.equal(t.beats, 5);
   t.items.forEach((i, n) => assert.ok(Math.abs(i.t - (t.start + n * t.beat * 2)) < 1e-9)); assert.ok(t.items.at(-1).t < t.solo[0]);

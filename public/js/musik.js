@@ -1,7 +1,7 @@
 /* Musikvärlden: brittisk indierock i moll, med radhusgata, skivaffär, lerig festival, replokal och arena.
    Alla skyltar, instrument och figurer är egna. Högtalare och publik rör sig i en jämn takt. */
 import * as THREE from '/vendor/three/three.module.js';
-import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, ditch, onto } from './former.js';
+import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, curve, ditch, onto } from './former.js';
 import { makeSite } from './mark.js';
 import { makeBeam } from './grafik/yta.js';
 
@@ -217,6 +217,6 @@ export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }
     return g;
   }
   const notes = [GOLD, PINK, '#7fe6ff'].map(k => build(note(k, 1.4), 'ingen'));
-  return { kinds, chunk };
+  return { kinds, chunk, extra: { fans, gate: () => get('ljusport'), ball: () => get('kula') } };
 }
 function starShape(r) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * P + P / 2, q = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }); }

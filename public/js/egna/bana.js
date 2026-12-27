@@ -12,7 +12,7 @@ import { clearAhead } from '../spel/hinder.js';
 import { Scene } from '../scener/scen.js';
 import { Track } from './regler.js';
 
-const GOLD = ['#ffd166', '#fff3c4', '#ffffff'], SAY = { guld: 'Guldmedalj!', silver: 'Silvermedalj!', brons: 'Bronsmedalj!' };
+const GOLD = ['#ffd166', '#fff3c4', '#fffbe6'], SAY = { guld: 'Guldmedalj!', silver: 'Silvermedalj!', brons: 'Bronsmedalj!' };
 const PRIZE = shot(-2.72, 4.5, 1.35, [0, 1.02, 0], { soft: 0.5, follow: 1 });
 
 export class OwnTrack extends Scene {
@@ -60,7 +60,8 @@ export class OwnTrack extends Scene {
   }
   /* Sekunder sedan spelarens senaste rörelser. Utan kamera räknas handen alltid som uppe. */
   moves() { const g = game, p = player; return { x: p.x, hop: g.time - p.lastHop, duck: g.time - p.lastDuck, hand: g.byCamera ? g.time - Math.max(...p.handAt) : 0 }; }
-  good(i) { this.chain = (this.chain ?? 0) + 1; const n = i.points ?? CONFIG.egen.points; addScore(n); on.nice(n, i.perfect); if (!this.quiet) sound.star([0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, this.chain - 1)]); burst(player.x, player.y + 1.1, 0, 12, GOLD, 4); this.tell('nu'); }
+  good(i) { this.chain = (this.chain ?? 0) + 1; const n = i.points ?? CONFIG.egen.points; addScore(n); on.nice(n, i.perfect); if (!this.quiet) sound.star([0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, this.chain - 1)]); this.glimmer(); this.tell('nu'); }
+  glimmer() { burst(player.x, player.y + 1.1, 0, 12, GOLD, 4); }
   prize() {
     const f = this.rules, p = player; Object.assign(p, { pose: null, gear: null, tilt: 0, size: 1, still: true, gesture: 'jubel', medal: f.medal, mood: undefined, airT: -1, x: p.x });
     addScore(CONFIG.egen.medal[f.medal]); sound.medal(f.medal); punch(0.6); cheer(); confetti(p.x, 40); ring(p.x, ['#ffd166', '#ffffff', '#ff8791'], 26, 6); on.say(SAY[f.medal], 2300); on.medal(env.name, f.medal); this.tell('ut');

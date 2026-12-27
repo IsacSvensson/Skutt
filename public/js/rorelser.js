@@ -79,10 +79,17 @@ export const POSES = {
   },
   /* Backhoppet: rak kropp som ligger på luften, med skidorna i ett V och armarna längs sidorna */
   skidhopp: { leg: (o, c) => set(o, 0.12, 0.1, 0.16, 1.15 + 0.05 * sin(c.t * 17)), arm: (o, c) => set(o, -0.2, 0.08, 0.42 + 0.06 * sin(c.t * 15 + c.s), 0.3), body: (o, c) => set(o, 0.12, 0, 0, -0.62) },
-  /* Hänger i en lian med båda händerna och svänger med benen */
-  lian: { leg: (o, c) => { const v = c.p.swing ?? 0; set(o, 0.35 - 1.05 * v + 0.12 * c.s, 0.55 + 0.45 * Math.abs(v), 0.08, -0.8); }, arm: (o, c) => set(o, 2.95, 0.1, 0.18 * c.s * c.s, -0.32), body: (o, c) => set(o, -0.55 * (c.p.swing ?? 0), 0, 0, -0.12, 0, 0, 0) },
+  /* Hänger i en gungande lian med en ögla i varje hand. swing = −1 bakåt, 1 framåt. Benen sparkar fart. */
+  lian: {
+    leg: (o, c) => { const v = c.p.swing ?? 0; set(o, 0.3 + 0.85 * v + 0.14 * c.s, 0.5 - 0.3 * v, 0.12, -0.7); }, arm: (o, c) => set(o, 2.78 - 0.2 * (c.p.swing ?? 0), 0.12, 0.8, 0.62),
+    body: (o, c) => { const v = c.p.swing ?? 0; set(o, -0.42 * v, 0.05 * sin(c.t * 3), 0, 0.3 * v, 0, 0.05 * sin(c.t * 3), 0); },
+  },
   /* Studsmatta: utsträckt på väg upp, hopkrupen i toppen */
   studs: { leg: (o, c) => { const k = c.p.tuck ?? 0; set(o, mix(0.05, 1.3, k), mix(0.1, 1.9, k), 0.22, -0.8); }, arm: (o, c) => { const k = c.p.tuck ?? 0; set(o, mix(2.7, 0.9, k), mix(0.2, 1.1, k), mix(0.8, 1.5, k), 0.6); }, body: (o, c) => set(o, 0.1 * (c.p.tuck ?? 0), 0, 0, -0.1) },
+  /* Trumsolo: tuck = vänster slag, swing = höger slag, från 0 (uppe) till 1 (nere) */
+  trumma: { leg: (o, c) => set(o, 0.12 + 0.1 * Math.max(0, sin(c.t * 10 + c.s)), 0.35, 0.3, 0.1), arm: (o, c) => { const k = (c.s < 0 ? c.p.tuck : c.p.swing) ?? 0; set(o, mix(2.1, 0.95, k), mix(0.9, 0.75, k), 0.5, 0.1); }, body: (o, c) => set(o, 0.12, 0.08 * sin(c.t * 5), 0, 0.16 * sin(c.t * 10), 0, 0.12 * sin(c.t * 5)) },
+  /* Glider ned för en stång med armar och ben runt den */
+  stang: { leg: (o, c) => set(o, 1.05 + 0.12 * c.s, 1.5, 0.3, -0.3), arm: (o, c) => set(o, 1.95 + 0.35 * c.s, 0.35, -0.06, -0.12), body: (o, c) => set(o, -0.12, 0, 0, 0.25, 0, 0.1 * sin(c.t * 5)) },
 };
 
 /* Personligheten följer frisyren: vilka gester figuren gärna gör, och hur minen är när den väntar */

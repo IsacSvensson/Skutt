@@ -6,10 +6,12 @@ import { BossFight } from './bosskamp.js';
 import { Hunt } from './jakten.js';
 import { BonusTrack } from './bonusbanan.js';
 import { Slalom } from '../egna/slalom.js';
+import { Lianer } from '../egna/lianer.js';
+import { Gele } from '../egna/gele.js';
+import { Plattform } from '../egna/plattform.js';
+import { Takt } from '../egna/takt.js';
 
-const SCENES = { boss: BossFight, jakt: Hunt, bonus: BonusTrack }, OWN = { vinter: Slalom };   // OWN = världarnas egna banor
-/* Finns det en egen bana i den här världen? */
-export const hasOwn = name => name in OWN;
+const SCENES = { boss: BossFight, jakt: Hunt, bonus: BonusTrack }, OWN = { vinter: Slalom, djungel: Lianer, godis: Gele, spel: Plattform, musik: Takt };   // OWN = världarnas egna banor
 
 export function startScene(what, level) { endScene(); game.scene = new (what === 'egen' ? OWN[env.name] : SCENES[what])(level); game.scene.begin(); }
 export function moveScene(dt, dist) {

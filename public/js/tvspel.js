@@ -1,7 +1,7 @@
 /* TV-spelsvärlden: hindren och fem sträckor med klossby, byggklossborg, dinodal, katastrofzon och jätterum.
    Reglerna är desamma som i de andra miljöerna. Alla figurer är egna, i samma anda som spelen och leksakerna. */
 import * as THREE from '/vendor/three/three.module.js';
-import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, ditch, onto } from './former.js';
+import { lump, limb, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, ditch, onto } from './former.js';
 import { makeSite } from './mark.js';
 import { makeMatte } from './grafik/yta.js';
 
@@ -203,5 +203,5 @@ export function makeGame({ build, matte, scatter, ground, halo, canvasTexture, b
     g.add(halo(glow, i === 3 ? '#ff9a4a' : '#ffd98a', 3.6)); site.ground(); g.userData.tick = t => { if (i === 4) film.offset.x = Math.floor(t * 0.11 * 64) / 64 % 1; for (const f of moving) f(t); };
     return g;
   }
-  return { kinds, chunk, water };
+  return { kinds, chunk, water, extra: { pig, sheep, castle: () => get('castle') } };
 }

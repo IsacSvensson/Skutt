@@ -12,9 +12,9 @@ import { round, syncBody } from './runda.js';
 const pop = id => { if (!calmMotion.matches) $(id).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); };
 /* En liten text som svävar upp från figuren */
 export function floatText(text, cls = '') {
-  const at = V3(player.x, player.y + 2.3, 0).project(camera), b = document.createElement('b');
+  const at = V3(player.x, player.y + 2.3 * (player.size ?? 1) + (player.airT >= 0 && player.airT < 0.4 ? 0.8 : 0), 0).project(camera), b = document.createElement('b');
   b.textContent = text; b.className = cls;
-  b.style.left = (at.x + 1) * 50 + '%'; b.style.top = (1 - at.y) * 50 + '%';
+  const half = text.length * 0.27 + 'em'; b.style.left = `clamp(${half}, ${(at.x + 1) * 50}%, 100% - ${half})`; b.style.top = (1 - at.y) * 50 + '%';   // hela ordet får plats även när figuren är nära kanten
   b.addEventListener('animationend', () => b.remove()); $('fx').append(b);
 }
 

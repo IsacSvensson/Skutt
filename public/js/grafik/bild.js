@@ -3,7 +3,8 @@
    Ytans fjärde kanal är en mask som säger hur mycket varje bildpunkt glöder (se yta.js). Därför lyser lyktor, stjärnor och neon,
    men aldrig snön, hur vit den än är. Glöden suddas i fem allt mindre bilder, vilket kostar nästan ingenting.
 
-   Allt som ändrar hela bilden ligger i look. Värdena sätts av temat (set) eller kortvarigt av spelet (till exempel look.pixel). */
+   Allt som ändrar hela bilden ligger i look. Värdena sätts av temat (set) eller kortvarigt av spelet (till exempel look.pixel).
+   pixel = rutornas storlek i 720-delar av bildens höjd, så att de blir lika stora på alla skärmar. Över 1 blir också färgerna färre. */
 import * as THREE from '/vendor/three/three.module.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -19,7 +20,7 @@ const FINAL = `varying vec2 vUv; uniform sampler2D tScene, tGlow; uniform vec2 u
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rnd(i), rnd(i + vec2(1., 0.)), f.x), mix(rnd(i + vec2(0., 1.)), rnd(i + 1.), f.x), f.y); }
   void main(){
     vec2 uv = vUv; float wide = uSize.x / uSize.y; vec2 mid = (vUv - .5) * vec2(wide, 1.);
-    if (uPixel > 1.) uv = (floor(uv * uSize / uPixel) + .5) * uPixel / uSize;                                   // stora bildpunkter, som i ett gammalt tv-spel
+    if (uPixel > 1.) { vec2 n = uSize * 720. / (uSize.y * uPixel); uv = (floor(uv * n) + .5) / n; }                                   // stora bildpunkter, som i ett gammalt tv-spel
     if (uWave > 0.) uv += uWave * vec2(sin(uv.y * 34. + uTime * 5.), cos(uv.x * 26. + uTime * 4.)) * .0028 * smoothstep(.0, .5, uv.y);   // värmedaller
     vec3 c = texture2D(tScene, uv).rgb;
     if (uSpeed > 0.) {                                                                                            // fart: kanterna dras ut mot betraktaren
@@ -62,9 +63,12 @@ export class Bild {
     this.target = make(w * scale, h * scale, { samples, depthBuffer: true, resolveDepthBuffer: false });
     this.steps = bloom ? [4, 8, 16, 32, 64].map(d => make(w / d, h / d)) : [];
   }
+  /* Släcker ljuset: 1 = tänt, 0 = svart. Anropas för varje bild så länge det ska vara släckt, sedan tänds det igen av sig självt. */
+  dim(v) { this.look.fade.value = v; this.dimmed = true; }
   draw(material, to) { this.tri.material = material; this.renderer.setRenderTarget(to); this.renderer.render(this.flat, this.eye); }
   render(dt = 0) {
     const { renderer: r, target, steps, look } = this; r.info.reset(); look.time.value = (look.time.value + dt) % 600;
+    if (this.dimmed) this.dimmed = false; else if (look.fade.value < 1) look.fade.value = Math.min(1, look.fade.value + dt * 2.6);
     r.setRenderTarget(target); r.clear(); r.render(this.scene, this.camera);
     if (steps.length && look.glow.value > 0.01) {
       let from = target; for (const s of steps) { const q = this.down.uniforms; q.tMap.value = from.texture; q.uPx.value.set(1 / from.width, 1 / from.height); q.uMasked.value = from === target ? 1 : 0; this.draw(this.down, s); from = s; }

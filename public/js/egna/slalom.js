@@ -9,7 +9,7 @@ import { starShape } from '../krafter.js';
 import { spray } from '../grafik/partiklar.js';
 import { shot } from '../grafik/tagning.js';
 import { ring } from '../effekter.js';
-import { game, on, player, punch, shake, slowDown } from '../spel/lage.js';
+import { on, player, punch, shake, slowDown } from '../spel/lage.js';
 import { OwnTrack } from './bana.js';
 import { Crowd, lay, many, Props, put, Ravine } from './delar.js';
 
@@ -102,7 +102,7 @@ export class Slalom extends OwnTrack {
   }
 
   paint(dt) {
-    const f = this.rules, k = kit, p = player, t = air.time.value, bend = air.bend.value; this.props.move(f);
+    const f = this.rules, k = kit, p = player, t = air.time.value, bend = air.bend.value; this.props.move(f); k.ravine.move(this.root.position.z);
     bend.y += ((f.over ? FLAT : this.flight || this.landed ? 0.0011 : STEEP) - bend.y) * damp(1.6, dt);
     this.glad = Math.max(0.12, this.glad - dt * 0.5); k.crowd.move(t, this.landed || this.flight ? 1 : this.glad, this.root.position.z); k.ramp.visible = f.ahead(f.jump) > -12;
     // Porten svajar när man åker igenom den
@@ -111,5 +111,5 @@ export class Slalom extends OwnTrack {
     if (f.over || p.y > 0.3 || !f.on || (this.dust -= dt) > 0) return; this.dust = 0.03; const turn = clamp(Math.abs(p.vx) / 9, 0, 1), way = Math.sign(p.vx);
     spray({ x: p.x - way * 0.15, y: 0.06, z: 0.35, n: 2 + Math.round(5 * turn), shape: ['moln', 'prick', 'flinga'], color: env.dust, size: [0.09 + 0.1 * turn, 0.26 + 0.34 * turn], area: 0.2, speed: [0.3, 1], up: [0.6, 1.4 + 2.6 * turn], dir: [-way * 3.2 * turn, 0, 2.2], life: 0.55, gravity: 5, drag: 1, spin: 2, alpha: 0.9 });
   }
-  stop() { this.props.clear(); air.bend.value.y = FLAT; if (kit) this.root.remove(kit.red, kit.blue, kit.ramp, kit.floor, kit.crowd.mesh); }
+  stop() { this.props.clear(); air.bend.value.y = FLAT; if (kit) { kit.ravine.clear(); this.root.remove(kit.red, kit.blue, kit.ramp, kit.floor, kit.crowd.mesh); } }
 }

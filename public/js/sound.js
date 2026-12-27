@@ -1,22 +1,30 @@
 import { store } from './util.js';
 
+/* Bruset tonar ut längs den här kurvan */
+const FADE = Float32Array.from({ length: 24 }, (_, i) => (1 - i / 23) ** 2);
+
 /* Allt ljud skapas med Web Audio API. Inga ljudfiler. */
 export const sound = {
-  ctx: null, out: null, on: store.get('ljud') !== 'av',
+  ctx: null, out: null, room: null, hiss: null, on: store.get('ljud') !== 'av',
   // Webbläsaren tillåter ljud först efter ett klick eller en tangent
   unlock() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      this.ctx = new AC();
-      this.out = this.ctx.createGain();
-      this.out.gain.value = 0.5;
-      this.out.connect(this.ctx.destination);
+      const c = this.ctx = new AC(), rate = c.sampleRate, limit = c.createDynamicsCompressor(), wet = c.createGain(), tail = c.createBuffer(2, Math.round(rate * 1.1), rate);
+      // En kompressor sist gör att många ljud på en gång inte spricker
+      limit.threshold.value = -15; limit.knee.value = 16; limit.ratio.value = 5; limit.attack.value = 0.004; limit.release.value = 0.2;
+      this.out = c.createGain(); this.out.gain.value = 0.55; this.out.connect(limit).connect(c.destination);
+      // Rummet är en kort efterklang av brus som blir mörkare och tystare, olika i vänster och höger öra
+      for (const side of [0, 1]) { const d = tail.getChannelData(side); let low = 0; for (let i = 0; i < d.length; i++) { const k = i / d.length; low += (Math.random() * 2 - 1 - low) * (0.55 - 0.45 * k); d[i] = low * (1 - k) ** 3.2; } }
+      this.room = c.createConvolver(); this.room.buffer = tail; wet.gain.value = 0.8; this.room.connect(wet).connect(this.out);
+      // Två sekunder brus som alla brusljud lånar en bit av
+      this.hiss = c.createBuffer(1, rate * 2, rate); const d = this.hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   },
-  // En ton som startar på from Hz och glider till to Hz
-  tone(from, { to = from, len = 0.15, vol = 0.3, type = 'triangle', at = 0, pan = 0 } = {}) {
+  // En ton som startar på from Hz och glider till to Hz. at = sekunder tills den låter, pan = −1 vänster till 1 höger, room = efterklang
+  tone(from, { to = from, len = 0.15, vol = 0.3, type = 'triangle', at = 0, pan = 0, room = 0 } = {}) {
     if (!this.on || !this.ctx) return;
     const t = this.ctx.currentTime + at, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
     osc.type = type;
@@ -25,20 +33,26 @@ export const sound = {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    const p = this.ctx.createStereoPanner(); p.pan.value = pan; osc.connect(g).connect(p).connect(this.out);
+    const p = this.ctx.createStereoPanner(); p.pan.value = pan; osc.connect(g).connect(p).connect(this.out); if (room) this.echo(p, room);
     osc.start(t); osc.stop(t + len + 0.03);
   },
-  // Filtrerat brus, låter som snö som yr
-  noise(len, vol, freq) {
+  // Filtrerat brus, låter som snö som yr. type = 'highpass' ger cymbaler, 'bandpass' handklapp.
+  noise(len, vol, freq, { at = 0, type = 'lowpass', room = 0 } = {}) {
     if (!this.on || !this.ctx) return;
-    const t = this.ctx.currentTime, n = Math.floor(this.ctx.sampleRate * len);
-    const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
-    const src = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
-    src.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
-    src.connect(f).connect(g).connect(this.out);
-    src.start(t);
+    const t = this.ctx.currentTime + at, src = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+    src.buffer = this.hiss; src.loop = true; f.type = type; f.frequency.value = freq; g.gain.setValueCurveAtTime(FADE.map(v => v * vol), t, len);
+    src.connect(f).connect(g).connect(this.out); if (room) this.echo(g, room);
+    src.start(t, Math.random() * 1.9); src.stop(t + len + 0.02);
   },
+  echo(node, much) { const g = this.ctx.createGain(); g.gain.value = much; node.connect(g).connect(this.room); },
+  /* Instrumenten i Taktbanan. n = halvtoner från C, at = sekunder tills det låter */
+  bell(n, { at = 0, len = 1.2, vol = 0.24, pan = 0 } = {}) { const f = 523.25 * 2 ** (n / 12); this.tone(f, { at, len, vol, type: 'sine', pan, room: 0.5 }); this.tone(f / 2, { at, len: len * 0.75, vol: vol * 0.55, pan, room: 0.3 }); this.tone(f * 4, { at, len: 0.16, vol: vol * 0.16, type: 'sine', pan, room: 0.5 }); },
+  bass(n, at, len) { const f = 130.81 * 2 ** (n / 12); this.tone(f, { at, len, vol: 0.2 }); this.tone(f / 2, { at, len, vol: 0.16, type: 'sine' }); },
+  kick(at = 0, vol = 0.5) { this.tone(135, { to: 44, at, len: 0.17, vol, type: 'sine' }); this.noise(0.02, 0.14, 2500, { at }); },
+  hat(at = 0, vol = 0.07) { this.noise(0.05, vol, 7500, { at, type: 'highpass' }); },
+  clap(at = 0, vol = 0.34) { this.noise(0.13, vol, 1700, { at, type: 'bandpass', room: 0.35 }); },
+  tom(k, at = 0) { const f = [98, 131, 165, 208][k % 4]; this.tone(f * 1.6, { to: f, at, len: 0.26, vol: 0.42, type: 'sine', pan: (k % 4 - 1.5) * 0.4, room: 0.25 }); this.noise(0.05, 0.22, 1900, { at }); },
+  crashCymbal(at = 0) { this.noise(1.1, 0.26, 5200, { at, type: 'highpass', room: 0.4 }); },
   // Poängljudet klättrar i en pentatonisk skala när sviten växer
   score(streak) { const s = [0, 2, 4, 7, 9, 12, 14, 16, 19], f = 523 * 2 ** (s[Math.min(streak - 1, 8)] / 12);
     this.tone(f, { len: 0.12 }); this.tone(f * 1.5, { len: 0.22, at: 0.07 }); },

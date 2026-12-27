@@ -1,6 +1,6 @@
 /* Världen: banan, omgivningen och temat just nu, och förrådet av hinder. Ljuset och bilden ligger i grafik/. */
 import { CONFIG } from './config.js';
-import { mix, damp, smooth, pick, calmMotion } from './util.js';
+import { mix, damp, calmMotion } from './util.js';
 import { THEMES } from './teman.js';
 import { makeWinter } from './vinter.js';
 import { paintSign, makeJungle } from './djungel.js';
@@ -35,9 +35,9 @@ function updateTheme(dt, facing = face) {
     bild.grade(t.grade, k); mixSky(t, k, fading); from.lerp(aim.set(...t.from), k); if (w?.rays) slide(w.rays, 'opacity', (t.rays ?? 0) * 0.24);
     if (done) { const list = env.themes; prepareSky(list[(list.indexOf(theme) + 1) % list.length]); }
   }
-  aimSun(from.toArray(aimed), face);
+  if (!lamp) aimSun(from.toArray(aimed), face);
 }
-const aimed = [0, 0, 0];
+const aimed = [0, 0, 0]; let lamp = null;
 
 /* Banan med tre filer, och en slät yta långt under marken som bara täcker glipor */
 const under = new Mesh(new THREE.PlaneGeometry(300, 300, 24, 60), makeMatte({ vertexColors: false, hole: true }));   // rutorna är små för att marken böjs efter kamerans djup, även när den tittar från sidan
@@ -61,6 +61,9 @@ function burst(x, y, z, n, colors, power, angle = null) {
   }
   if (b) spray({ x, y: y + 0.3, z, n: b, shape: ['blink', 'stjarna', 'prick'], color: magic, area: flat ? 0.1 : 0.4, speed: flat ? power : [power * 0.25, power * 0.8], up: flat ? [0.8, 2] : [power * 0.2, power * 0.6], angle, flat, size: [0.2, 0.03], life: 0.75, gravity: 7, drag: 1.4, spin: 4, glow: true });
 }
+
+/* Lånar ut scenen till något som har en helt egen omgivning: banan och världen göms och bara himlen är kvar. light = riktningen till solen. Utan light kommer allt tillbaka. */
+function borrow(light = null) { lamp = light; road.visible = under.visible = !light; for (const c of chunks) c.visible = !light; light ? aimSun(light) : aimSun(from.toArray(aimed), face); }
 
 let way = 0;
 /* Flyttar allt utom figuren mot kameran */
@@ -133,4 +136,4 @@ function takeObstacle(kind) {
 const setFade = (o, v) => { for (const f of o.userData.fade) f.value = v; o.visible = v > 0.02; };
 const giveBack = o => { setFade(o, 1); o.visible = false; pool[o.userData.kind].push(o); };
 
-export { air, dot, canvasTexture, chunks, makeMatte, env, setMiljo, THREE, V3, Color, Matrix4, Mesh, Group, renderer, scene, camera, sun, build, blank, matte, box, ball, blob, cyl, burst, moveWorld, setTheme, themeFor, updateTheme, kinds, byType, takeObstacle, giveBack, setFade, setWeather, worlds, bild, kvalitet };
+export { air, dot, canvasTexture, chunks, makeMatte, env, setMiljo, THREE, V3, Color, Matrix4, Mesh, Group, renderer, scene, camera, sun, build, blank, matte, box, ball, blob, cyl, burst, moveWorld, setTheme, themeFor, updateTheme, borrow, kinds, byType, takeObstacle, giveBack, setFade, setWeather, worlds, bild, kvalitet };

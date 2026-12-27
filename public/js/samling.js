@@ -1,6 +1,5 @@
 /* Samlingen: fem saker att hitta i varje värld, och en följeslagare till den som har hittat alla fem.
    Bara för nöjet. Ingenting här påverkar poäng, fart eller hinder. Vilka som hör till vilken värld står i config.js. */
-import { CONFIG } from './config.js';
 import { clamp, damp, calmMotion } from './util.js';
 import { THREE, Mesh, Group, scene, build, matte, makeMatte } from './world.js';
 import { photo, studioLights, toCanvas } from './grafik/foto.js';

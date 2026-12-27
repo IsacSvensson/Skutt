@@ -10,7 +10,7 @@ import { player, game, jump, setLane, resetRound, powerReady, usePower, runStep 
 import { bigText, flashText, setMode, show, showError, ui } from './skarm.js';
 import { people } from './spelare.js';
 import { goMenu } from './meny.js';
-import { countIn, round, settleBody, startRound, syncBody } from './runda.js';
+import { countIn, round, settleBody, startRound } from './runda.js';
 
 export const powers = new PowerReader(), runner = new RunMeter();   // runner = löpningen på stället, i jakten och när bossen är yr
 
