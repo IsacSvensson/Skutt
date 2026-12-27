@@ -11,7 +11,8 @@ import { handAt } from '../avatar.js';
 import { ring } from '../effekter.js';
 import { player, punch, shake, slowDown } from '../spel/lage.js';
 import { OwnTrack } from './bana.js';
-import { lay, many, put, Ravine, Treats } from './delar.js';
+import { lay, many, put } from '../grafik/mangd.js';
+import { Ravine, Treats } from './delar.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], STONE = '#b3ab8d', DARK = '#857e64', LIGHT = '#d2c9a6', MOSS = '#6ea63f', LEAF = '#3f9440', FRESH = '#6cb84a', VINE = '#4a8a35', GOLD = '#f7c23c', INK = '#2c2a22', RED = '#c8442f', TEAL = '#2fa79b';
 /* LONG = lianens längd ned till händerna, HANDS = händernas höjd när fötterna är i marknivå, RIVER = vattenytan, BACK = flodhästens rygg när den kommer upp,

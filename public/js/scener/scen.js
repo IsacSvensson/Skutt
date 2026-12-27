@@ -8,11 +8,9 @@ export class Scene {
   constructor(key, level, rules) { Object.assign(this, { key, level, rules }); }
 
   /* ---------- Banan ---------- */
-  throws = false;                              // scenen kastar in vanliga hinder på banan
+  throws = false;                              // scenen skickar egna hinder: launch(svårighet) svarar med nästa, se addAttack i spel/hinder.js
   get rows() { return false; }                 // ska ett nytt hinder ut just nu?
   get reach() { return CONFIG.viewDistance; }  // så långt bort sätts hindren ut
-  row(rules) { return rules; }                 // ändrar reglerna för nästa hinder
-  placed() {}                                  // hindret är utsatt
   get wait() { return 4; }                     // så många sekunder bort hålls nästa vanliga hinder så länge scenen pågår
   get rest() { return 3; }                     // så många sekunder efter scenen kommer nästa hinder
 

@@ -175,3 +175,5 @@ function feeling(p, air, duck, fly) {
   if (p.idle) return gesture ? trait.moods[gesture.name] ?? { jubel: 'skratt', dansa: 'sjunger', pusta: 'trott' }[gesture.name] ?? 'glad' : Math.sin(c.t * 0.37) > 0.55 ? trait.mood : 'glad';
   return 'glad';
 }
+/* Var något som sätts på huvudet hamnar: ovanpå hattens brätte. turn blir huvudets lutning. Används av kronan som spelaren vinner av Gorillakungen. */
+export function headAt(out, turn = null) { out.set(0, 0.49, 0.012).applyQuaternion(parts.head.quaternion).add(parts.head.position); avatar.updateMatrixWorld(); if (turn) parts.head.getWorldQuaternion(turn); return avatar.localToWorld(out); }

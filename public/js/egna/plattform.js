@@ -4,12 +4,14 @@
 import { clamp, damp, mix, smooth } from '../util.js';
 import { sound } from '../sound.js';
 import { bild, borrow, env, build, box, matte, Mesh, worlds } from '../world.js';
+import { grid, raise } from '../rutor.js';
 import { spray } from '../grafik/partiklar.js';
 import { shot } from '../grafik/tagning.js';
 import { ring } from '../effekter.js';
 import { cheer, on, player, punch, shake, slowDown } from '../spel/lage.js';
 import { OwnTrack } from './bana.js';
-import { lay, many, put, Treats } from './delar.js';
+import { lay, many, put } from '../grafik/mangd.js';
+import { Treats } from './delar.js';
 
 const P = Math.PI, O = [0, 0, 0], INK = '#231c3d', WHITE = '#ffffff', GRASS = '#5fd04a', FRESH = '#8cea5c', DEEP = '#2f9a45', SOIL = '#c07a45', RUST = '#a4603a', DARK = '#6e3b2c', GOLD = '#ffce2e', AMBER = '#f59a1c', RED = '#f0413c', LILAC = '#8a5cf0', NIGHT = '#5a35c0', SKY = '#4fc6ff', STONE = '#9fb0cc', SLATE = '#6f7fa3', LAVA = '#ff5a1c';
 /* PIX = rutornas storlek i bilden, BIG = när bilden byts, FLIP = sekunder till bytet. WIDE = marken från mitten och ut, PIT = lavans yta, GIANT = jättens storlek,
@@ -19,21 +21,6 @@ const PIX = 2.4, BIG = 34, FLIP = 0.42, WIDE = 1.6, PIT = -1.75, GIANT = 2.3, BU
 const across = (rad, h, y, ahead, fov) => shot(P / 2 + Math.atan(ahead / rad), Math.hypot(rad, ahead), h, [0, y, -ahead], { fov, soft: 0.5, near: 1, lift: 0.12, follow: 0 });
 const SIDE = across(15.5, 2.9, 2.35, 3.9, -21), LARGE = across(18, 3.5, 3, 4.4, -20), GOAL = across(18, 4, 3.4, 4.6, -18), SUN = [0.62, 0.72, 0.42];
 
-/* ---------- Bilder i rutor ---------- */
-/* Varje rad: [färg, x, y, bredd, höjd] från övre vänstra hörnet. Det som kommer senare ritas över. null suddar. */
-const grid = (w, h, list) => { const g = Array.from({ length: h }, () => Array(w).fill(null)); for (const [k, x, y, a = 1, b = 1] of list) for (let j = Math.max(0, y); j < Math.min(h, y + b); j++) for (let i = Math.max(0, x); i < Math.min(w, x + a); i++) g[j][i] = k; return g; };
-/* Ger bilden djup: rutorna närmast kanten är tunnast. Lika rutor slås ihop. Vänster i bilden är bakåt på banan. s = rutans storlek i meter. */
-function raise(g, s, deep, { at = O, lit = {}, round = true, foot = true } = {}) {
-  const h = g.length, w = g[0].length, has = (i, j) => !!g[j]?.[i], edge = (i, j) => { for (let r = 1; r < 3; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (!has(i + a, j + b) && !(foot && j + b >= h)) return r; return 3; };
-  const key = g.map((row, j) => row.map((k, i) => (k ? k + (round ? edge(i, j) : 3) : null))), out = [];
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const k = key[j][i]; if (!k) continue; let a = 1, b = 1; while (i + a < w && key[j][i + a] === k) a++;
-    grow: for (; j + b < h; b++) for (let q = i; q < i + a; q++) if (key[j + b][q] !== k) break grow;
-    for (let y = j; y < j + b; y++) key[y].fill(null, i, i + a); const c = k.slice(0, -1);
-    out.push([box, c, [at[0], at[1] + (h - j - b / 2) * s, at[2] - (i + a / 2 - w / 2) * s], O, [deep * [0.55, 0.8, 1][k.at(-1) - 1], b * s, a * s], lit[c] ?? 1.06]);
-  }
-  return out;
-}
 const hash = (i, k = 1) => { const q = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return q - Math.floor(q); };
 
 let kit = null;

@@ -32,9 +32,12 @@ export const CONFIG = {
   intro: { start: 2, rullar: 2, tunnel: 2, faller: 3, glid: 4, dike: 4, upp: 5, tva: 6 },
 
   /* Bossen kommer var femte nivå i Fjälltoppen, om det är valt i menyn. Nivåns klocka står still under tiden.
-     Den kastar attacks hinder, blir trött i window sekunder och då kastar man tillbaka genom att röra sig på stället.
-     hits träffar tar ett av de tre hjärtana. Efter maxRounds omgångar ger den upp ändå, så alla kommer vidare. */
-  boss: { every: 5, bars: 3, hits: 6, attacks: 3, moreAttacks: 1, maxAttacks: 6, window: 5, maxRounds: 5, minGap: 1.7, intro: 2.6, outro: 2.4, ahead: 2, near: 13, points: 100, hitPoints: 3 },
+     Den gör attacks anfall, blir yr i window sekunder och då kastar man tillbaka genom att röra sig på stället. hits träffar tar ett av de tre
+     hjärtana, och för varje hjärta kommer nya anfall. Efter maxRounds omgångar springer den sin väg, så alla kommer vidare.
+     Sekunder mellan anfallen: minGap är det tätaste, pace gör nivåns avstånd lite kortare, tight och tightLane gäller anfall som kommer i takt.
+     Finalen: händerna uppe laddar bollen på charge sekunder, annars tar det slow sekunder. Den kastas med ett hopp, eller av sig själv efter patience.
+     ahead = så många sekunder framför figuren står bossen, near = meter dit när den är yr. */
+  boss: { every: 5, bars: 3, hits: 6, attacks: 3, moreAttacks: 1, maxAttacks: 6, window: 5, maxRounds: 5, minGap: 1.7, pace: 0.88, tight: 1.3, tightLane: 1.5, rollGap: 3.2, intro: 3.1, outro: 3.6, leave: 2.4, charge: 1.1, slow: 3.4, patience: 1.9, flight: 0.6, ahead: 1.75, near: 9.5, points: 100, hitPoints: 3 },
 
   /* Händelserna mellan bossarna: jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2.
      calm = hur ofta en nivå är utan händelse, other = hur ofta det blir den andra sorten än sist.

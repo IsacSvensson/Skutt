@@ -53,6 +53,8 @@ function fakePlayer() {
       const c = S.nextCue(), soon = c && !c.id.acted; P.pose = own.soloing ? 'snoboll' : null; P.hand = c?.cue === 'upp' && c.left < 0.6 ? 1 : 0; if (!soon || c.cue === 'upp' || c.cue === 'bra') return;
       const act = { hoppa: [0.2, () => P.do('jump')], ducka: [0.3, () => { P.long = 0; P.do('duck'); }] }[c.cue] ?? [0.65, () => { P.goal = (c.lane - 1) * 0.38; }]; if (c.left < act[0]) { c.id.acted = true; act[1](); } return;
     }
+    // Bossens final: händerna upp tills bollen är laddad, och så ett hopp
+    const end = S.game.boss?.state === 'final' ? S.game.boss.step : null; if (end === 'ladda') { P.up = P.ended = true; return; } if (P.ended) { P.up = P.ended = false; if (end === 'kasta') setTimeout(() => P.do('jump'), 250); } if (end) return;
     const star = S.game.stars.find(s => !s.done && s.side); P.hand = star && -star.z / S.game.speed < 0.8 ? star.side : 0;
     P.pose = S.game.boss?.tired || (S.game.chase?.running && !P.lazy) ? 'snoboll' : P.power && S.powerReady() ? P.power : null;
     const f = S.nextCue(); if (f?.find && P.finds !== false && f.lane !== S.player.lane) P.goal = (f.lane - 1) * 0.38;   // kliver till sakerna i samlingen

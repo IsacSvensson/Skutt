@@ -108,7 +108,7 @@ function makeWorld(name) {
   chunks.forEach((c, i) => { const g = w.chunk(i); c.add(c.userData[name] = g); g.userData.far = detailOf(g); g.userData.far(-c.position.z - CHUNK); });
 }
 const signs = {}, signFor = name => (signs[name] ??= canvasTexture(1024, 160, ENV[name].sign));
-const byType = t => Object.keys(kinds).filter(k => kinds[k].type === t && kinds[k].miljo === env.name);
+const byType = t => Object.keys(kinds).filter(k => kinds[k].type === t && kinds[k].miljo === env.name && !kinds[k].boss);
 
 /* Byter miljö: mark, bana, omgivning, partiklar och himmel */
 function setMiljo(name) {
@@ -129,7 +129,7 @@ function takeObstacle(kind) {
   const g = new Group(), k = kinds[kind], gate = k.type === 'high', own = gate ? makeMatte({ fade: true }) : matte;   // portar tonas bort var för sig
   g.userData.fade = gate ? [own.userData.fade] : [];
   const add = (x, s = 1, y = 0) => { const m = new Mesh(k.geo, own); m.position.set(x, y, 0); m.scale.setScalar(s); m.castShadow = true; g.add(m); };
-  if (k.roll) CONFIG.laneX.forEach(x => add(x, 0.6, 0.58)); else add(0);
+  if (k.make) g.add(...k.make(own)); else if (k.roll) CONFIG.laneX.forEach(x => add(x, 0.6, 0.58)); else add(0);
   if (k.sign) { const f = new Mesh(signShape, makeMatte({ vertexColors: false, map: signFor(k.sign), fade: true, gloss: 0.25 })); g.userData.fade.push(f.material.userData.fade); const depth = k.signDepth ?? (k.sign === 'djungel' ? 0.26 : 0.1); f.position.set(0, 1.98, depth); const b = f.clone(); b.rotation.y = Math.PI; b.position.z = -depth; g.add(f, b); }
   g.userData.far = detailOf(g); g.userData.kind = kind; scene.add(g); return g;
 }

@@ -13,7 +13,8 @@ import { makeWater, waterShape } from '../grafik/vatten.js';
 import { ring } from '../effekter.js';
 import { cheer, player, punch, shake, slowDown } from '../spel/lage.js';
 import { OwnTrack } from './bana.js';
-import { Crowd, lay, many, put, Ravine, Treats } from './delar.js';
+import { lay, many, put } from '../grafik/mangd.js';
+import { Crowd, Ravine, Treats } from './delar.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], WHITE = '#fffafc', CREAM = '#fff4e4', PINK = '#ff7fb0', TOAST = '#e3a35c', INK = '#4a2418', RED = '#ee3355';
 /* SODA = läskens yta, PRESS = så många sekunder är figuren nere i gelén, SINK = så djupt, BELOW = så djupt man plaskar i läsken */

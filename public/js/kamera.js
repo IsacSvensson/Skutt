@@ -28,7 +28,7 @@ export function updateCamera(dt) {
   const far = playing ? clamp(1.15 / aspect, 1, 1.7) : name === 'klader' && narrow ? 1.5 : 1, own = !!scene?.view, soft = calm ? 0.06 : s.soft;
   ease(view, 'ang', s.ang + (name === 'slut' && !calm ? 0.35 * Math.sin(clock * 0.35) : 0), v, 'ang', soft * 1.15, dt); ease(view, 'rad', s.rad * mix(1, far, s.stay ?? 1), v, 'rad', soft, dt); ease(view, 'h', s.h * mix(1, far, 0.6), v, 'h', soft, dt);
   const follow = own ? s.follow ?? 0.32 : name === 'spel' ? 0.34 : 0; ease(view, 'shift', s.shift + player.x * follow, v, 'shift', 0.2, dt);
-  ease(view.look, 'x', s.look.x + player.x * follow * 1.35, v, 'x', 0.17, dt); ease(view.look, 'y', s.look.y, v, 'y', soft, dt); ease(view.look, 'z', s.look.z, v, 'z', soft, dt);
+  ease(view.look, 'x', s.look.x + player.x * Math.min(1, follow * 1.35), v, 'x', 0.17, dt); ease(view.look, 'y', s.look.y, v, 'y', soft, dt); ease(view.look, 'z', s.look.z, v, 'z', soft, dt);
   view.face += ((playing && Math.abs(view.ang) < 1.7 || name === 'ovning' ? 0 : 1) - view.face) * damp(3, dt); if (view.face < 0.002) view.face = 0; updateTheme(0, view.face);   // i menyn lyser solen på ansiktet, i spelet på ryggen
   // Skjuter bilden åt sidan så att panelen inte täcker figuren
   const k = damp(3.4, dt); view.sx += ((playing || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing || !narrow ? 0 : 0.27) - view.sy) * k;

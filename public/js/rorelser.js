@@ -88,6 +88,10 @@ export const POSES = {
   studs: { leg: (o, c) => { const k = c.p.tuck ?? 0; set(o, mix(0.05, 1.3, k), mix(0.1, 1.9, k), 0.22, -0.8); }, arm: (o, c) => { const k = c.p.tuck ?? 0; set(o, mix(2.7, 0.9, k), mix(0.2, 1.1, k), mix(0.8, 1.5, k), 0.6); }, body: (o, c) => set(o, 0.1 * (c.p.tuck ?? 0), 0, 0, -0.1) },
   /* Trumsolo: tuck = vänster slag, swing = höger slag, från 0 (uppe) till 1 (nere) */
   trumma: { leg: (o, c) => set(o, 0.12 + 0.1 * Math.max(0, sin(c.t * 10 + c.s)), 0.35, 0.3, 0.1), arm: (o, c) => { const k = (c.s < 0 ? c.p.tuck : c.p.swing) ?? 0; set(o, mix(2.1, 0.95, k), mix(0.9, 0.75, k), 0.5, 0.1); }, body: (o, c) => set(o, 0.12, 0.08 * sin(c.t * 5), 0, 0.16 * sin(c.t * 10), 0, 0.12 * sin(c.t * 5)) },
+  /* Bär något stort ovanför huvudet. tuck = hur tungt det är. */
+  bar: { arm: (o, c) => { const k = c.p.tuck ?? 0; set(o, 3.02 + 0.04 * k * sin(c.t * 23 + c.s), 0.16 + 0.2 * k, 0.5 + 0.12 * k, 0.24); }, body: (o, c) => { const k = c.p.tuck ?? 0; set(o, -0.1 * k, 0.1 * k * sin(c.t * 4.2), 0, -0.24, 0, 0, -0.05 * k); } },
+  /* Har just slungat i väg det med hela kroppen */
+  slunga: { arm: (o, c) => set(o, 1.25, 0.1, 0.12, -0.1), body: (o, c) => set(o, 0.62, 0, 0, -0.55) },
   /* Glider ned för en stång med armar och ben runt den */
   stang: { leg: (o, c) => set(o, 1.05 + 0.12 * c.s, 1.5, 0.3, -0.3), arm: (o, c) => set(o, 1.95 + 0.35 * c.s, 0.35, -0.06, -0.12), body: (o, c) => set(o, -0.12, 0, 0, 0.25, 0, 0.1 * sin(c.t * 5)) },
 };

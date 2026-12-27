@@ -220,7 +220,7 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 #signal span{display:inline-block;margin-top:-6px;position:relative;font:400 clamp(22px,calc(4*var(--vh)),42px)/1.1 var(--rubrik);color:#fff;background:var(--ink);border:3px solid #fff;border-radius:16px;padding:6px 18px}
 #signal.nu div{transform:scale(1.12)}
 #signal.nu svg{background:var(--f);color:#fff}
-.medBoss #signal{position:absolute;left:77%;top:70px;translate:-50% 0}.medBoss #kraft{top:62%}   /* så att bossen syns */
+.medBoss #signal{position:absolute;left:77%;top:70px;translate:-50% 0}   /* så att bossen syns */
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #fx b{position:absolute;font:400 48px/1 var(--rubrik);animation:upp .9s ease-out forwards}
 #fx b.stjarna{color:#ffd95e}#fx b.krock{color:#ffb3bb}
@@ -274,7 +274,7 @@ body:not([data-lage=spel]) .iSpel{display:none}
   .panel{left:12px;right:12px;width:auto!important;top:auto;bottom:12px;transform:none}
   .inre{max-height:min(calc(calc(100*var(--vh)) - 140px),calc(calc(100*var(--dvh)) - 140px));padding:26px 18px 20px;gap:14px;border-radius:26px}
   #kalPanel .inre{max-height:calc(calc(100*var(--dvh)) - 60px)}#nyPanel .inre{max-height:calc(56*var(--vh))}
-  #mitten{top:122px}#signal div{width:92px}.medBoss #signal{left:86%;top:60px}
+  #mitten{top:158px}#signal div{width:92px}.medBoss #signal{left:50%;top:calc(69*var(--vh) - 158px)}   /* under figuren, så att bossen syns */
 }
 @media(max-width:560px){#samling>div{grid-template-columns:repeat(6,1fr)}#samling strong{grid-column:1/-1}#samling small{display:inline;margin-left:8px}.van{font-size:0;padding:0}.van .bild{width:100%}}
 @media(max-width:420px){.val{grid-template-columns:1fr}.lagen strong{font-size:17px}.lagen span{grid-template-columns:30px 1fr;padding:8px 9px}.lagen .ikon{width:30px;height:30px}.bricka span{font-size:13px}}
@@ -289,6 +289,7 @@ body:not([data-lage=spel]) .iSpel{display:none}
 @media(max-height:480px) and (orientation:landscape){
   .panel{left:14px;width:min(430px,calc(60*var(--vw)))}.inre{max-height:calc(calc(100*var(--dvh)) - 40px);padding:29px 16px 12px}h1{font-size:44px;margin-bottom:20px}
   #hjartan svg{width:30px;height:30px}#energi svg{width:34px;height:34px}#energi span{height:19px}#signal span{display:none}#signal div{width:74px}
+  #boss{display:flex;align-items:center;gap:9px}#boss>span{font-size:20px}#boss div{width:calc(25*var(--vw));height:18px;margin:0}.medBoss #signal{top:44px}   /* på en rad, så att bossens ansikte syns */
   #kraft{width:min(250px,calc(34*var(--vw)))}#kraft strong{font-size:24px}#kraft span{font-size:0}#kraft b{font-size:18px}#kraft svg{width:40px;height:40px;padding:5px}#kraft{gap:7px}
 }
 

@@ -11,7 +11,8 @@ import { shot } from '../grafik/tagning.js';
 import { ring } from '../effekter.js';
 import { on, player, punch, shake, slowDown } from '../spel/lage.js';
 import { OwnTrack } from './bana.js';
-import { Crowd, lay, many, Props, put, Ravine } from './delar.js';
+import { lay, many, put } from '../grafik/mangd.js';
+import { Crowd, Props, Ravine } from './delar.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], SNOW = '#f7fbff', RAMP = { long: 13, high: 2.3 }, STEEP = 0.0024, FLAT = 0.0005;
 const DOWNHILL = shot(0, 6, 2.75, [0, 0.95, -7], { fov: 7, soft: 0.5, lift: 0.5 }), FLIGHT = shot(-2.45, 5.9, 3, [0, 0.95, 0], { fov: 8, soft: 0.42, lift: 0.9, follow: 1 });

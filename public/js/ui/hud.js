@@ -82,7 +82,7 @@ const ICONS = { jakt: 'snoboll', upp: 'handH' };
 let shown = '', soundFor = null;
 function updateCue() {
   const c = game.waiting ? null : nextCue(), el = $('signal'); show('signal', !!c); if (!c) return;
-  if (c.id !== soundFor && round.counting <= 0) { soundFor = c.id; if (!c.quiet) sound.cue(c.cue); }   // en gång per hinder
+  if (c.id !== soundFor && round.counting <= 0) { soundFor = c.id; if (!c.quiet) sound.cue(c.cue, c.text); }   // en gång per hinder
   const key = c.cue + (c.find ?? '') + (c.text ?? ''); if (key !== shown) { shown = key; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + (ICONS[c.cue] ?? c.cue)); el.querySelector('span').textContent = c.text ?? (c.find ? `Ta ${worldOf(c.find).things[c.find].toLowerCase()}!` : env.name === 'musik' && c.cue.startsWith('hand') ? 'Ta noten!' : CUES[c.cue]); }
   el.style.setProperty('--kvar', c.left.toFixed(3)); el.classList.toggle('nu', c.now);
 }

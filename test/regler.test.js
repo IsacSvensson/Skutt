@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../public/js/config.js';
 import { measure, PoseReader, Settle, PowerReader, RunMeter, StandStill, Practice } from '../public/js/reader.js';
-import { modeFrom, Planner, Fight, Chase, Bonus, Events, bonusPlan, fall, freeLane, introduced, withRide, rideBoost } from '../public/js/rules.js';
+import { ATTACKS, attacks, Fight } from '../public/js/boss/regler.js';
+import { modeFrom, Planner, Chase, Bonus, Events, bonusPlan, fall, freeLane, introduced, withRide, rideBoost } from '../public/js/rules.js';
 import { Recorder } from '../public/js/recorder.js';
 
 /* En påhittad kropp. up = hur högt kroppen är (i kroppslängder), down = hur djup duckningen är */
@@ -153,14 +154,32 @@ test('dubbelhindret och tunneln ger alltid tid nog', () => {
   }
   assert.ok(mixes > 500 && tunnels > 500); for (let i = 0; i < 3000; i++) { const r = new Planner().next(m.at(10)); assert.ok(!r.then && !r.hold); }
 });
-test('bossen: ett hjärta per omgång, alla kommer vidare', () => {
-  const c = CONFIG.boss, play = (level, perSec) => { const f = new Fight(level); let t = 0, owed = 0, rows = 0, clear = 0, e; const states = [];
-    while (t < 300) { t += 0.05; if (f.state === 'kast' && f.left > 0 && t > clear) { f.left--; rows++; clear = t + 1.7; } e = f.update(0.05, t > clear); if (e) states.push(e); if (f.tired) { owed += perSec * 0.05; while (owed >= 1) { owed--; f.hit(); } } if (e === 'slut') break; } return { f, t, rows, states }; };
-  const strong = play(5, 4); assert.ok(strong.f.won && strong.f.round === c.bars && strong.f.hits === c.bars * c.hits); assert.equal(strong.rows, c.bars * c.attacks); assert.ok(strong.t < 45, String(strong.t));
-  const slow = play(5, 0.9); assert.ok(slow.f.won, 'fem rörelser på fem sekunder räcker'); const none = play(5, 0); assert.equal(none.f.won, false); assert.equal(none.f.round, c.maxRounds); assert.equal(none.states.at(-1), 'slut');
-  assert.equal(play(10, 4).rows, c.bars * (c.attacks + c.moreAttacks)); assert.ok(play(60, 4).rows <= c.bars * c.maxAttacks); const f = new Fight(5); assert.equal(f.hit(), false, 'bara när den är trött');
+test('bossen: ett hjärta per omgång, en final, och alla kommer vidare', () => {
+  const c = CONFIG.boss, play = (level, perSec, body = {}, world = 'vinter') => { const f = new Fight(level, world), d = modeFrom('fjall').at((level - 1) * CONFIG.climb.levelTime); let t = 0, owed = 0, rows = 0, clear = 0, e; const states = [];
+    while (t < 300) { t += 0.05; if (f.state === 'kast' && f.left > 0 && t > clear) { clear = t + f.gap(f.launch(), d); rows++; } e = f.update(0.05, t > clear, body); if (e) states.push(e); if (f.tired) { owed += perSec * 0.05; while (owed >= 1) { owed--; f.hit(); } } if (e === 'slut') break; } return { f, t, rows, states }; };
+  const eager = { hand: 0, hop: 0 }, strong = play(5, 4, eager); assert.ok(strong.f.won && strong.f.round === c.bars && strong.f.hits === c.bars * c.hits); assert.equal(strong.rows, c.bars * c.attacks); assert.ok(strong.t < 50, String(strong.t));
+  assert.deepEqual(strong.states, ['kast', 'trott', 'kast', 'trott', 'kast', 'trott', 'final', 'kasta', 'flyger', 'ut', 'slut']);
+  const shy = play(5, 4); assert.ok(shy.f.won, 'bollen flyger även om man står still'); assert.ok(shy.t < strong.t + 5);
+  const slow = play(5, 0.9, eager); assert.ok(slow.f.won, 'fem rörelser på fem sekunder räcker'); const none = play(5, 0); assert.equal(none.f.won, false); assert.equal(none.f.round, c.maxRounds); assert.ok(!none.states.includes('final')); assert.equal(none.states.at(-1), 'slut');
+  assert.equal(play(10, 4).rows, c.bars * (c.attacks + c.moreAttacks)); for (const w of Object.keys(ATTACKS)) { const p = play(60, 4, eager, w); assert.ok(p.rows <= c.bars * c.maxAttacks && p.t < 62, w + ' ' + p.t); } const f = new Fight(5); assert.equal(f.hit(), false, 'bara när den är trött');
   // Löpningen ger ungefär en träff per steg
   const r = new RunMeter(); let hits = 0; for (let t = 0; t < c.window; t += 1 / 11) if (r.add(figure({ scale: 0.6, knee: wave2(t), lift: 0.05 }), 1 / 11)) hits++; assert.ok(hits >= c.hits, String(hits));
+});
+
+test('bossarnas anfall: egna för varje boss, alltid en fri fil ett steg bort, och lagom tid emellan', () => {
+  const c = CONFIG.boss, seen = {}, m = modeFrom('fjall');
+  for (const w of Object.keys(CONFIG.miljo)) {
+    const all = new Set(); assert.ok(ATTACKS[w], w); assert.deepEqual([...new Set(Object.values(ATTACKS[w]).map(a => a.type))].sort(), ['block', 'high', 'low'], w + ' använder alla tre rörelserna');
+    for (const k of Object.keys(ATTACKS[w])) { assert.match(k, /^[a-zA-Z]{1,20}$/, 'servern tar emot namnet'); assert.ok(!seen[k], k + ' finns bara hos en boss'); seen[k] = w; }
+    for (let n = 0; n < 400; n++) for (const phase of [0, 1, 2]) {
+      const f = new Fight(5 + 5 * (n % 6), w), d = m.at((f.level - 1) * CONFIG.climb.levelTime); f.hp = f.full - phase * c.hits; assert.equal(f.phase, phase); f.lane = n % 3; f.go('kast'); assert.equal(f.left, f.attacks); let low = 0;
+      while (f.left) { const at = f.lane, a = f.launch(), gap = f.gap(a, d); all.add(a.kind); low = a.type === 'low' ? low + 1 : 0; assert.ok(low <= 6);
+        if (a.type === 'block') { assert.ok(a.blocked.length === a.wide && [0, 1, 2].some(l => !a.blocked.includes(l) && Math.abs(l - at) <= 1), `${w} ${at} ${a.blocked}`); assert.ok(!a.blocked.includes(f.lane)); } else assert.deepEqual(a.blocked, []);
+        assert.ok(gap >= (a.tight ? c.tight : c.minGap) && gap >= 1.15 && gap <= 3.4, String(gap)); if (a.type === 'block' || f.plan[0]?.type === 'block') assert.ok(gap >= c.tightLane); if (a.roll) assert.ok(gap >= 3); }
+    }
+    assert.deepEqual([...all].sort(), Object.keys(ATTACKS[w]).sort(), 'alla anfall används');
+    assert.ok(attacks(w, 0, 3).some(a => a.type === 'low') || attacks(w, 0, 6).some(a => a.type === 'low'));
+  }
 });
 
 test('jakten: en rörelse i sekunden räcker, den som står still går också vidare', () => {

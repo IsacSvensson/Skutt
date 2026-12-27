@@ -44,6 +44,24 @@ export const sound = {
     src.connect(f).connect(g).connect(this.out); if (room) this.echo(g, room);
     src.start(t, Math.random() * 1.9); src.stop(t + len + 0.02);
   },
+  /* En röst: en sågtand genom två filter som formar munnen till a, o, u, e eller i. rough = hur mycket den morrar, 0 till 1. */
+  vocal(mouth, from, { to = from, len = 0.4, vol = 0.3, rough = 0, at = 0, room = 0.3 } = {}) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime + at, osc = c.createOscillator(), growl = c.createGain(), g = c.createGain(), [one, two] = { a: [720, 1150], o: [430, 780], u: [300, 640], e: [480, 1850], i: [290, 2250] }[mouth];
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(from, t); osc.frequency.exponentialRampToValueAtTime(to, t + len); growl.gain.value = 1 - rough / 2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.05, len * 0.25)); g.gain.setValueAtTime(vol, t + len * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    for (const [f, q, v] of [[one, 4, 2], [two, 7, 1.3]]) { const b = c.createBiquadFilter(), w = c.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; w.gain.value = v; osc.connect(b).connect(w).connect(growl); }
+    if (rough) { const l = c.createOscillator(), d = c.createGain(); l.frequency.value = 23 + Math.random() * 9; d.gain.value = rough / 2; l.connect(d).connect(growl.gain); l.start(t); l.stop(t + len); }
+    growl.connect(g).connect(this.out); this.echo(g, room); osc.start(t); osc.stop(t + len + 0.03);
+  },
+  /* Ett ackord på elgitarr: sågtänder som pressas ihop så att de sprakar */
+  chord(list, { len = 0.8, vol = 0.16, at = 0 } = {}) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime + at, press = c.createWaveShaper(), low = c.createBiquadFilter(), g = c.createGain(); press.curve = Float32Array.from({ length: 256 }, (_, i) => Math.tanh((i / 127.5 - 1) * 4)); low.type = 'lowpass'; low.frequency.setValueAtTime(3200, t); low.frequency.exponentialRampToValueAtTime(900, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(vol * 0.45, t + len * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    for (const f of list) for (const off of [-4, 4]) { const o = c.createOscillator(), w = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = off; w.gain.value = 0.7 / list.length; o.connect(w).connect(press); o.start(t); o.stop(t + len + 0.03); }
+    press.connect(low).connect(g).connect(this.out); this.echo(g, 0.35);
+  },
   echo(node, much) { const g = this.ctx.createGain(); g.gain.value = much; node.connect(g).connect(this.room); },
   /* Instrumenten i Taktbanan. n = halvtoner från C, at = sekunder tills det låter */
   bell(n, { at = 0, len = 1.2, vol = 0.24, pan = 0 } = {}) { const f = 523.25 * 2 ** (n / 12); this.tone(f, { at, len, vol, type: 'sine', pan, room: 0.5 }); this.tone(f / 2, { at, len: len * 0.75, vol: vol * 0.55, pan, room: 0.3 }); this.tone(f * 4, { at, len: 0.16, vol: vol * 0.16, type: 'sine', pan, room: 0.5 }); },
@@ -61,14 +79,14 @@ export const sound = {
   heart() { [784, 1175].forEach((f, i) => this.tone(f, { at: i * 0.1, len: 0.25, vol: 0.26 })); },
   level() { [392, 523, 659, 784].forEach((f, i) => this.tone(f, { at: i * 0.09, len: 0.24, vol: 0.24 })); },
   // Ett eget ljud per rörelse: uppåt = hoppa, nedåt = ducka, från sidan = kliv åt det hållet
-  cue(name) {
+  cue(name, text) {
     if (name === 'hoppa') { this.tone(440, { len: 0.1, vol: 0.2 }); this.tone(660, { to: 990, len: 0.18, vol: 0.24, at: 0.1 }); }
     if (name === 'ducka') { this.tone(520, { len: 0.1, vol: 0.2 }); this.tone(390, { to: 200, len: 0.22, vol: 0.28, at: 0.1 }); }
     if (name === 'vanster' || name === 'hoger') { const pan = name === 'vanster' ? -1 : 1; this.tone(587, { len: 0.09, vol: 0.3, pan }); this.tone(587, { len: 0.12, vol: 0.3, pan, at: 0.14 }); }
     if (name === 'handV' || name === 'handH' || name === 'upp') this.tone(1319, { len: 0.2, vol: 0.18, type: 'sine', pan: name === 'handV' ? -0.8 : name === 'handH' ? 0.8 : 0 });
     if (name === 'nere') { this.tone(520, { len: 0.1, vol: 0.2 }); this.tone(390, { to: 160, len: 0.55, vol: 0.28, at: 0.1 }); }
     if (name === 'spring' || name === 'jakt') [523, 659, 523, 659].forEach((f, i) => this.tone(f, { at: i * 0.08, len: 0.08, vol: 0.22 }));
-    voice.say({ hoppa: 'Hoppa!', ducka: 'Ducka!', nere: 'Ducka länge!', spring: 'Spring!', jakt: 'Spring!', upp: 'Upp med handen!', vanster: 'Vänster!', hoger: 'Höger!' }[name]);
+    voice.say(text ?? { hoppa: 'Hoppa!', ducka: 'Ducka!', nere: 'Ducka länge!', spring: 'Spring!', jakt: 'Spring!', upp: 'Upp med handen!', vanster: 'Vänster!', hoger: 'Höger!' }[name]);
   },
   star(n) { this.tone(1047 * 2 ** (n / 12), { len: 0.1, vol: 0.16, type: 'sine' }); },
   find() { [659, 784, 988, 1319, 1568].forEach((f, i) => this.tone(f, { at: i * 0.07, len: 0.35, vol: 0.24 })); },

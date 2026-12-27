@@ -16,7 +16,7 @@ import { ring } from '../effekter.js';
 import { addScore, cheer, on, player, punch, shake } from '../spel/lage.js';
 import { OwnTrack } from './bana.js';
 import { SONGS } from './regler.js';
-import { lay, many, put, roll } from './delar.js';
+import { lay, many, put, roll } from '../grafik/mangd.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], INK = '#1d1a33', STEEL = '#c6cedb', GOLD = '#ffcf3f', PINK = '#ff5fa8', CYAN = '#4fd8ff', WHITE = '#fffdf6';
 /* Varje ton har sin färg, som på ett klockspel för barn */

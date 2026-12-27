@@ -10,22 +10,21 @@ import { giveStar, takeStar } from '../krafter.js';
 import { cruise, game, player, shake } from './lage.js';
 
 export function addRow() {
-  const g = game, scene = g.scene, thrown = !!scene?.throws, z = g.nextZ, eta = -z / (scene ? g.speed : cruise()), base = g.mode.at(g.clock + (scene ? 0 : eta));             // svårigheten när hindret når fram
-  const d = scene ? scene.row(base) : g.ride ? withRide(base, rideBoost(g.ride.boost, base.speed, eta)) : base;
+  const g = game, scene = g.scene, z = g.nextZ; if (scene?.throws) return addAttack(scene);
+  const eta = -z / cruise(), base = g.mode.at(g.clock + eta), d = g.ride ? withRide(base, rideBoost(g.ride.boost, base.speed, eta)) : base;             // svårigheten när hindret når fram
   // Hindren kommer lite i taget i Fjälltoppen. En ny sort väljs direkt första gången. met = sorterna som har kommit i den här rundan.
-  const climb = g.mode.climb && !g.auto, level = climb ? d.level : Infinity, blocks = introduced(byType('block'), kinds, level).filter(k => !thrown || !kinds[k].move);
+  const climb = g.mode.climb && !g.auto, level = climb ? d.level : Infinity, blocks = introduced(byType('block'), kinds, level);
   const isNew = k => climb && groupOf(kinds[k]) !== 'vanlig' && !g.met.has(groupOf(kinds[k])), choose = list => { const l = list.filter(isNew); return pick(l.length ? l : list); };
-  const fallers = blocks.filter(k => kinds[k].move === 'faller'), drop = !thrown && !g.ride && !g.rows.at(-1)?.falls && fallers.length > 0 && (isNew(fallers[0]) || Math.random() < CONFIG.falling.share), rules = { ...d, ...(drop && level < CONFIG.intro.tva && { twoLanes: 0 }), ...(climb && d.hold > 0 && level >= CONFIG.intro.tunnel && !g.met.has('tunnel') && { hold: 1 }) };
+  const fallers = blocks.filter(k => kinds[k].move === 'faller'), drop = !g.ride && !g.rows.at(-1)?.falls && fallers.length > 0 && (isNew(fallers[0]) || Math.random() < CONFIG.falling.share), rules = { ...d, ...(drop && level < CONFIG.intro.tva && { twoLanes: 0 }), ...(climb && d.hold > 0 && level >= CONFIG.intro.tunnel && !g.met.has('tunnel') && { hold: 1 }) };
   // Väntar en ny sort så blir nästa hinder av rätt typ, men aldrig samma typ två gånger i rad. Tunneln sköts av hold.
-  if (climb && !thrown && !g.planner.force) { const wait = ['block', 'low'].filter(q => q !== g.planner.history.at(-1) && introduced(byType(q), kinds, level).some(isNew)); if (wait.length) g.planner.force = pick(wait); }
+  if (climb && !g.planner.force) { const wait = ['block', 'low'].filter(q => q !== g.planner.history.at(-1) && introduced(byType(q), kinds, level).some(isNew)); if (wait.length) g.planner.force = pick(wait); }
   if (g.auto) g.planner.force = 'low';                                         // i menyn bara det man hoppar över, portarna skulle skymma figuren
   const row = Object.assign(g.planner.next(rules, g.auto), { z, items: [], done: false });
-  if (thrown) { row.star = null; row.thrown = 0; scene.placed(row); }
   // Tunneln är flera valv efter varandra. Dubbelhindret är ett block i två filer med något att hoppa över eller ducka under i den tredje.
   const n = row.hold && d.speed < 26 ? CONFIG.tunnel.arches : 1; if (n === 1 && row.hold) { row.gapAfter -= row.hold; row.hold = 0; }
   row.length = row.hold ? row.hold * d.speed : 0;
-  const put = (kind, x, back = 0) => { const o = takeObstacle(kind); Object.assign(o.userData, { x, back, order: row.items.length, fell: false, hit: false }); o.position.set(x, 0, z - back); row.items.push(o); if (kinds[kind].flat) row.flat = true; }, of = type => { const all = byType(type).filter(k => (thrown || row.then ? !kinds[k].flat && !kinds[k].move && !kinds[k].roll : true) && !!kinds[k].tunnel === !!row.hold), here = introduced(all, kinds, level); return choose(here.length ? here : all); };
-  // En del av blockaderna faller från himlen, men aldrig två i rad, på färdmedel, under bosskampen eller i dubbelhinder
+  const put = (kind, x, back = 0) => { const o = takeObstacle(kind); Object.assign(o.userData, { x, back, order: row.items.length, fell: false, hit: false }); o.position.set(x, 0, z - back); row.items.push(o); if (kinds[kind].flat) row.flat = true; }, of = type => { const all = byType(type).filter(k => (row.then ? !kinds[k].flat && !kinds[k].move && !kinds[k].roll : true) && !!kinds[k].tunnel === !!row.hold), here = introduced(all, kinds, level); return choose(here.length ? here : all); };
+  // En del av blockaderna faller från himlen, men aldrig två i rad, på färdmedel eller i dubbelhinder
   row.falls = row.type === 'block' && !row.then && drop; row.kind = row.type === 'block' && !row.then ? choose(row.falls ? fallers : blocks.filter(k => kinds[k].move !== 'faller')) : of(row.type);
   if (isNew(row.kind)) g.met.add(row.news = groupOf(kinds[row.kind]));
   if (row.falls) row.cue = Math.max(row.cue, CONFIG.falling.cueMin);
@@ -44,15 +43,22 @@ export function addRow() {
   g.nextZ -= d.speed * row.gapAfter;
 }
 
+/* Bossens anfall ligger på banan som vanliga hinder, men bossen bestämmer vilka de blir och de rör sig på sina egna sätt (play i boss/anfall.js) */
+function addAttack(scene) {
+  const g = game, d = g.mode.at(g.clock), z = g.nextZ, a = scene.launch(d), falls = kinds[a.kind].move === 'faller';
+  const row = { ...a, z, items: [], done: false, star: null, falls, level: d.level, cue: falls ? Math.max(d.cue, CONFIG.falling.cueMin) : d.cue, length: 0, side: a.prefer ? 1 : -1, from: -z, full: -z / g.speed };
+  for (const x of a.type === 'block' ? a.blocked.map(l => CONFIG.laneX[l]) : [0]) { const o = takeObstacle(a.kind); Object.assign(o.userData, { x, back: 0, order: row.items.length, fell: false, hit: false }); o.position.set(x, 0, z); row.items.push(o); }
+  placeRow(row, 0); g.rows.push(row); g.nextZ -= g.speed * a.gapAfter;
+}
+
 /* Ställer hindrets delar på plats, en gång per bild. De flesta står stilla, men några glider mellan filerna, skjuter upp ur marken eller faller från himlen.
-   De som glider eller skjuter upp är alltid färdiga i rätt fil när signalen visas. Bossens hinder kommer farande genom luften. */
+   De som glider eller skjuter upp är alltid färdiga i rätt fil när signalen visas. */
 export function placeRow(r, dt) {
   const g = game, eta = -r.z / g.speed, early = eta - r.cue;
-  if (r.thrown < 1) r.thrown = Math.min(1, r.thrown + dt / 0.5);
   for (const o of r.items) {
-    const k = kinds[o.userData.kind], z = r.z - o.userData.back; let x = o.userData.x, y = 0, s = 1, up = 1, wide = 1;
-    if (r.thrown < 1 && g.scene?.from) { const t = r.thrown, from = g.scene.from(); x = mix(from.x, x, t); y = from.y * (1 - t) + 9 * t * (1 - t); s = 0.25 + 0.75 * t; }
-    else if (k.move === 'glid' && early > 0) x = clamp(x + r.side * Math.sin(early * 2.6) * Math.min(1, early * 1.5) * (r.blocked.length > 1 ? 0.7 : 2.4), -3.1, 3.1);
+    const k = kinds[o.userData.kind], z = r.z - o.userData.back; let x = o.userData.x, y = 0, up = 1, wide = 1;
+    if (k.play) { k.play(o, r, dt); continue; }
+    if (k.move === 'glid' && early > 0) x = clamp(x + r.side * Math.sin(early * 2.6) * Math.min(1, early * 1.5) * (r.blocked.length > 1 ? 0.7 : 2.4), -3.1, 3.1);
     else if (k.move === 'upp') { up = clamp(1 - (early - 0.05) / 0.35, 0, 1); up = up * (1 + 0.35 * Math.sin(up * Math.PI)); if (up > 0 && !r.popped && !g.auto) { r.popped = true; r.items.forEach(q => burst(q.position.x, 0.1, z, 10, env.dust, 5)); } }
     else if (k.move === 'faller') {
       const f = fall(eta, r.cue, o.userData.order); y = f.down ? 0 : f.y; if (!r.done) o.visible = f.falling;
@@ -61,7 +67,7 @@ export function placeRow(r, dt) {
       if (!g.auto && !r.done) { if (f.falling && !o.userData.fell) { o.userData.fell = true; sound.fall(CONFIG.falling.time); } if (f.down && !o.userData.hit) { o.userData.hit = true; landed(x, z); } }
     }
     if (k.move === 'glid') o.rotation.z = early > 0 ? 0.09 * Math.sin(early * 9) : o.rotation.z * 0.9;
-    o.position.set(x, y, z); o.scale.set(s * wide, s * Math.max(0.02, up), s * wide);
+    o.position.set(x, y, z); o.scale.set(wide, Math.max(0.02, up), wide);
     o.userData.far(-z - 24); if (k.type === 'high' && z > 0.2 && o.visible) setFade(o, 1 - smooth(0.2, 2.6, z));
     if (k.whirl) o.children.forEach(m => { m.rotation.y -= dt * k.whirl; });
     if (k.roll) o.children.forEach(m => { m.rotation.x += dt * (g.speed * 0.25 + 4); });

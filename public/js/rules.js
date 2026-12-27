@@ -99,31 +99,6 @@ export function withRide(d, boost) {
   return { ...d, speed, gap: Math.max(Math.min(d.gap, c.minGap), d.gap * k), comboGap: Math.max(Math.min(d.comboGap, c.minCombo), d.comboGap * k) };
 }
 
-/* Bosskampen: bossen kastar några hinder, blir trött, får tillbaka och börjar om. Vet inget om bilden eller ljudet.
-   state: in = den kommer, kast = den kastar, trott = nu kastar man tillbaka, ut = den ger upp */
-export class Fight {
-  constructor(level) {
-    const c = CONFIG.boss; this.level = level; this.rank = Math.max(1, Math.round(level / c.every));
-    this.full = this.hp = c.bars * c.hits; this.state = 'in'; this.t = 0; this.time = 0; this.round = 0; this.hits = 0; this.won = null; this.left = 0;
-  }
-  get attacks() { const c = CONFIG.boss; return Math.min(c.maxAttacks, c.attacks + c.moreAttacks * (this.rank - 1)); }
-  get tired() { return this.state === 'trott'; }
-  go(state) { this.state = state; this.t = 0; if (state === 'kast') { this.round++; this.left = this.attacks; } if (state === 'trott') this.floor = Math.max(0, this.hp - CONFIG.boss.hits); return state; }
-  // En träff. Högst hits träffar per omgång, så att det blir flera vändor.
-  hit() { if (!this.tired || this.hp <= this.floor) return false; this.hp--; this.hits++; return true; }
-  /* clear = inga kastade hinder är kvar. Svarar med det nya läget när det ändras, 'slut' när allt är över. */
-  update(dt, clear) {
-    const c = CONFIG.boss; this.t += dt; this.time += dt;
-    if (this.state === 'in' && this.t >= c.intro) return this.go('kast');
-    if (this.state === 'kast' && this.left <= 0 && clear) return this.go('trott');
-    if (this.state === 'trott' && (this.t >= c.window || (this.hp <= this.floor && this.t > 1))) {
-      if (this.hp > 0 && this.round < c.maxRounds) return this.go('kast');
-      this.won = this.hp <= 0; return this.go('ut');
-    }
-    return this.state === 'ut' && this.t >= c.outro ? 'slut' : null;
-  }
-}
-
 /* Jakten: spelaren springer på stället för att hålla försprånget lead (0 = precis bakom, 1 = långt efter).
    state: vanta = de sista hindren passerar, in = jägaren kommer, spring = nu springer man, ut = jägaren ger upp */
 export class Chase {
