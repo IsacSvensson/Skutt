@@ -8,11 +8,11 @@ const freeze = async (f, n) => { await page.waitForFunction(f, null, { timeout: 
 if (dir) await page.setViewportSize({ width: 1100, height: 700 });
 try {
   await page.click('#gast'); await page.click(`label:has(> [value=${miljo}])`); for (const r of ['#bossRad', '#jaktRad', '#bonusRad']) await page.click(r);
-  await ev(() => { P.play = true; const c = snospurten.CONFIG; c.viewDistance = 45; c.falling.share = 1; Object.assign(c.intro, { faller: 1, tva: 1 }); c.stars.chance = 0; c.climb.levelTime = 1e6; c.climb.twoLanes = { start: 0.6, step: 0, limit: 0.6 }; });
+  await ev(() => { P.play = true; const c = snospurten.CONFIG; c.viewDistance = 45; c.falling.share = 1; Object.assign(c.intro, { faller: 1, tva: 1 }); c.stars.chance = 0; c.climb.levelTime = 1e6; c.climb.gap = { start: 2.1, step: 0, limit: 2.1 }; c.climb.twoLanes = { start: 0.6, step: 0, limit: 0.6 }; });
   await page.click('#startKamera'); await mode(page, 'kalibrering'); await page.click('#kalibrera'); await mode(page, 'spel');
   await ev(async () => {
     const { spots } = await import('/js/effekter.js'), { CONFIG, game: g } = snospurten, w = window.fall = { rows: 0, two: 0, kinds: {}, bad: [], shade: 9, still: 9 }, p = g.planner, own = p.pick; p.pick = list => (list.includes('block') ? 'block' : own.call(p, list));
-    const look = () => { requestAnimationFrame(look); g.hearts = 3; for (const r of g.rows) if (r.falls && !r.done) {
+    const look = () => { requestAnimationFrame(look); g.hearts = 3; g.rows.forEach((r, i) => { if (r.falls && g.rows[i - 1]?.falls) w.bad.push('två fallande i rad'); }); for (const r of g.rows) if (r.falls && !r.done) {
       const eta = -r.z / g.speed; w.kinds[r.kind] = 1;
       r.items.forEach((o, i) => {
         const x = CONFIG.laneX[r.blocked[i]], s = spots.find(q => q.dark.visible && q.ring.visible && Math.abs(q.dark.position.x - x) < 0.01 && Math.abs(q.dark.position.z - r.z) < 0.6), up = o.visible && o.position.y > 0.01, seen = r.seen ??= {};
