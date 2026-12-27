@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '3.3.1',
+  version: '3.4.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -22,6 +22,14 @@ export const CONFIG = {
 
   // Tunneln: så många sekunder man ska hålla sig nere. Dubbelhindret får minst mixGap sekunder på sig.
   tunnel: { hold: 0.9, arches: 4 }, mixGap: 2.1,
+
+  /* Fallande hinder: share = andel av blockaderna som faller från himlen. Skuggan syns early sekunder före signalen och växer tills saken
+     landar. Den landar land av signalens tid innan den når figuren, men minst landMin sekunder. Faller två landar de apart sekunder isär. */
+  falling: { share: 0.35, cueMin: 1.6, early: 0.5, land: 0.42, landMin: 0.75, apart: 0.16, time: 0.6, height: 15 },
+
+  /* Hindren i Fjälltoppen kommer lite i taget. Siffran är nivån där sorten börjar. Från början finns bara start vanliga hinder av varje typ,
+     och sedan kommer ett till på nivå 2, 4, 6 och så vidare. tva = nivån där två saker kan falla samtidigt. Tidsrundan har alla hinder direkt. */
+  intro: { start: 2, rullar: 2, tunnel: 2, faller: 3, glid: 4, dike: 4, upp: 5, tva: 6 },
 
   /* Bossen kommer var femte nivå i Fjälltoppen, om det är valt i menyn. Nivåns klocka står still under tiden.
      Den kastar attacks hinder, blir trött i window sekunder och då kastar man tillbaka genom att röra sig på stället.

@@ -1,7 +1,8 @@
 /* Atmosfär och spelkänsla: norrsken, fåglar, rök, moln, skärvor och figurens markskugga.
    Allt här är bara för ögat. Reglerna finns i game.js och rules.js. */
 import { CONFIG } from './config.js';
-import { clamp, damp, pick } from './util.js';
+import { fall } from './rules.js';
+import { clamp, damp, pick, calmMotion } from './util.js';
 import { THREE, Mesh, Color, scene, env, air, dot, canvasTexture, makeMatte, makePoints, burst, chunks, kinds } from './world.js';
 
 /* ---------- Norrsken som rör sig, bara under norrskenshimlen ---------- */
@@ -84,8 +85,26 @@ function drawGuide(dt, cue, speed) {
   const long = clamp(speed, 9, 24); arrows.repeat.y = long / 3.6; guide.scale.z = long; guide.position.x = CONFIG.laneX[cue.lane]; guide.position.z = Math.min(cue.id.z + long / 2 + 1, 2); arrows.offset.y = -(air.time.value * 1.2) % 1;
 }
 
+/* Skuggan under det som faller. Ringen visar platsen direkt, och den mörka fläcken växer tills saken landar.
+   Ringen är röd med vit och mörk kant, så att den syns både på snö, på våfflor och på natten. */
+const target = canvasTexture(256, 256, c => { for (const [r, w, k] of [[100, 50, 'rgba(24,20,44,.8)'], [100, 40, '#ffffff'], [100, 26, '#ff4b2b']]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.arc(128, 128, r, 0, 7); c.stroke(); } });
+const flat = new THREE.PlaneGeometry(1, 1, 1, 4).rotateX(-Math.PI / 2), shade = canvasTexture(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(12,10,34,.95)'); g.addColorStop(0.72, 'rgba(12,10,34,.85)'); g.addColorStop(1, 'rgba(12,10,34,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+export const spots = Array.from({ length: 6 }, () => { const make = (map, y, order) => { const m = new Mesh(flat, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })); m.position.y = y; m.renderOrder = order; m.visible = false; scene.add(m); return m; }; return { dark: make(shade, 0.032, 1), ring: make(target, 0.045, 2) }; });
+function drawSpots(game) {
+  let n = 0;
+  for (const r of game.rows) if (r.falls) for (const o of r.items) {
+    const f = fall(-r.z / game.speed, r.cue, o.userData.order); if (f.shadow <= 0 || n >= spots.length || (f.down && (r.done || f.since > 0.35))) continue;
+    const { dark, ring } = spots[n++], z = r.z - o.userData.back, gone = f.down ? 1 - f.since / 0.35 : 1, beat = calmMotion.matches ? 0 : Math.sin(air.time.value * (7 + 9 * f.shadow));
+    dark.visible = ring.visible = true; dark.position.x = ring.position.x = o.userData.x; dark.position.z = ring.position.z = z;
+    // Utdragna längs banan, så att de ser runda ut från kameran även på håll
+    dark.scale.setScalar(0.9 + 1.4 * f.shadow); dark.scale.z *= 1.5; dark.material.opacity = (0.6 + 0.35 * f.shadow) * gone;
+    ring.scale.setScalar((2.5 + 0.16 * beat) * (f.down ? 1 + f.since : 1)); ring.scale.z *= 1.5; ring.material.opacity = Math.min(1, f.shadow * 6) * (0.85 + 0.15 * beat) * gone;
+  }
+  for (; n < spots.length; n++) spots[n].dark.visible = spots[n].ring.visible = false;
+}
+
 export function updateEffects(dt, game, player, dist, cue) {
-  drawGuide(dt, cue, game.speed);
+  drawGuide(dt, cue, game.speed); drawSpots(game);
   const t = air.time.value, want = env.sky === 'norrsken' ? 1 : 0, on = aurora.material.uniforms.uOn;
   on.value += (want - on.value) * damp(0.8, dt); aurora.visible = on.value > 0.02;
   // Träden skakar när den stora bollen rullar förbi

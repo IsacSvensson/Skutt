@@ -64,6 +64,8 @@ export const sound = {
   land(big = 0) { this.noise(big ? 0.4 : 0.12, big ? 0.8 : 0.28, big ? 900 : 700); this.tone(big ? 150 : 170, { to: 60, len: big ? 0.3 : 0.1, type: 'sine', vol: big ? 0.35 : 0.2 }); },
   smash() { this.noise(0.3, 0.7, 1300); this.tone(140, { to: 45, len: 0.28, type: 'square', vol: 0.14 }); this.tone(880, { to: 1320, len: 0.12, vol: 0.12, at: 0.06 }); },
   toss() { this.tone(300, { to: 700, len: 0.2, type: 'sine', vol: 0.18 }); this.noise(0.18, 0.25, 1600); },
+  fall(len) { this.tone(1250, { to: 300, len, type: 'sine', vol: 0.13 }); },
+  thud() { this.noise(0.28, 0.65, 520); this.tone(125, { to: 42, len: 0.26, type: 'sine', vol: 0.38 }); },
   boss() { [98, 98, 131, 87].forEach((f, i) => this.tone(f, { at: i * 0.22, len: 0.3, type: 'sawtooth', vol: 0.2 })); this.noise(0.7, 0.5, 400); },
   rumble(k) { this.noise(0.75, 0.25 + 0.6 * k, 170 + 120 * k); },
   bonus() { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => this.tone(f, { at: i * 0.09, len: 0.3, vol: 0.24 })); voice.say('Bonusbana!'); },

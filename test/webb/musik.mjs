@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { start, mode } from './lib.mjs';
 const t = await start(), { page } = t, ev = f => page.evaluate(f), dir = process.env.BILDER, shot = n => dir && page.screenshot({ path: `${dir}/musik-${n}.png` });
 if (dir) await page.setViewportSize({ width: 1100, height: 700 });
-const own = ['gitarr', 'kassettband', 'virveltrummor', 'lerpol', 'skylt', 'hogtalare', 'jattegitarr', 'telefonkiosk', 'forstarkare', 'trumset', 'bulldogg', 'jukebox', 'skoter', 'mikrofon', 'gangtunnel'], kinds = () => ev(() => snospurten.game.rows.map(r => r.kind));
+const own = ['gitarr', 'kassettband', 'virveltrummor', 'lerpol', 'skylt', 'hogtalare', 'jattegitarr', 'telefonkiosk', 'forstarkare', 'trumset', 'bulldogg', 'jukebox', 'skoter', 'mikrofon', 'gangtunnel', 'hogtalarlada', 'diskokula'], kinds = () => ev(() => snospurten.game.rows.map(r => r.kind));
 try {
   await page.click('#gast'); assert.ok(!(await kinds()).some(k => own.includes(k))); await page.click('label:has(> [value=musik])'); await page.waitForTimeout(900); assert.ok((await kinds()).every(k => own.includes(k))); await shot('meny');
   await page.reload(); await page.click('#gast'); assert.equal(await ev(() => snospurten.env.name), 'musik'); assert.equal(await ev(() => document.querySelector('#energi use').getAttribute('href')), '#i-not'); console.log('valet är sparat');

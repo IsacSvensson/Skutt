@@ -288,6 +288,8 @@ const pop = id => { if (!calmMotion.matches) $(id).animate([{ transform: 'scale(
 on.crash = () => { floatText('Oj!', 'krock'); if (!calmMotion.matches) $('blixt').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }); };
 on.level = level => { $('nivaText').textContent = 'Nivå ' + level; pop('nivaText'); flashText('Nivå ' + level); };
 const POWERS = { flyga: 'Flyg!', get snoboll() { return env.ball + '!'; } }, RIDE_NAMES = { skateboard: 'Skateboard', hoverboard: 'Hoverboard', kickbike: 'Kickbike', cykel: 'Cykel', inlines: 'Inlines' };
+const NEWS = { rullar: 'Nu rullar det!', tunnel: 'En tunnel!', faller: 'Akta skuggan!', glid: 'Nu rör de sig!', dike: 'Akta hålet!', upp: 'Upp ur marken!' };
+on.news = sort => flashText(NEWS[sort]);
 on.star = s => { if (s.side) floatText('+' + CONFIG.stars.handPoints, 'stjarna'); };
 on.ready = () => { powers.reset(); flashText('Superkraft!'); };
 on.boss = (what, b) => {

@@ -1,7 +1,7 @@
 /* Spelets gång: figurens fysik, hinder, poäng, hjärtan och nivåer. Ritar inget gränssnitt självt. */
 import { CONFIG } from './config.js';
 import { clamp, damp, mix, pick, smooth, calmMotion } from './util.js';
-import { modeFrom, Planner, Fight, Chase, Bonus, Events, bonusPlan, freeLane, withRide, rideBoost } from './rules.js';
+import { fall, groupOf, introduced, modeFrom, Planner, Fight, Chase, Bonus, Events, bonusPlan, freeLane, withRide, rideBoost } from './rules.js';
 import { Recorder } from './recorder.js';
 import { sound } from './sound.js';
 import { env, burst, moveWorld, setTheme, updateTheme, kinds, byType, takeObstacle, giveBack, setFade } from './world.js';
@@ -14,9 +14,9 @@ import { drawBoss, throwAtBoss, bossDistance, bossAt } from './boss.js';
 
 export const player = { lane: 1, x: 0, vx: 0, airT: -1, y: 0, duck: 0, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9] };
 export const game = { mode: null, planner: null, recorder: null, auto: true, byCamera: false, rows: [], time: 0, left: 0, speed: 12, nextZ: 0, level: 1,
-  score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo: false, stars: [], energy: 0, power: null, ride: null, tally: null, clock: 0, bosses: false, boss: null, bossDue: 0, events: new Events([]), eventDue: null, chase: null, heat: 0, bonus: null };
+  score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo: false, stars: [], energy: 0, power: null, ride: null, tally: null, clock: 0, bosses: false, boss: null, bossDue: 0, events: new Events([]), eventDue: null, chase: null, heat: 0, bonus: null, met: new Set() };
 // Kopplas till gränssnittet i main.js
-export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, boss() {}, chase() {}, bonus() {} };
+export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, boss() {}, chase() {}, bonus() {}, news() {} };
 
 export function jump() { if (player.airT < 0 && game.power?.name !== 'flyga') { player.airT = 0; if (!game.auto) sound.jump(); } }
 export function setLane(l) { if (game.chase?.turned) return; l = clamp(l, 0, 2); if (l !== player.lane) { player.lane = l; if (!game.auto) sound.step(); } }
@@ -30,7 +30,7 @@ export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, l
   const mode = modeFrom(key), d = mode.at(0);
   const used = mode.climb && !auto ? events : [];
   Object.assign(g, { mode, auto, planner: new Planner(), recorder: auto ? null : new Recorder(limits), rows: [], time: 0, left: mode.seconds, speed: d.speed, nextZ: -d.speed * 3.4, level: 1,
-    score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo, stars: [], energy: 0, power: null, ride: null, tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [], bonuses: [] }, readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, boss: null, bossDue: 0, events: new Events(used, bosses, lastFirst), eventDue: null, chase: null, heat, bonus: null }); hideChase(); hideBonus();
+    score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, demo, stars: [], energy: 0, power: null, ride: null, tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [], bonuses: [] }, readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, boss: null, bossDue: 0, events: new Events(used, bosses, lastFirst), eventDue: null, chase: null, heat, bonus: null, met: new Set() }); hideChase(); hideBonus();
   Object.assign(player, { lane, airT: -1, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9] });
   g.planner.lane = lane; g.planner.maybe = [lane];
   setTheme(mode.climb && !auto ? env.themes[0] : env.start);
@@ -39,13 +39,20 @@ export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, l
 
 function addRow() {
   const g = game, z = g.nextZ, eta = -z / g.speed, base = g.mode.at(g.clock + (g.boss ? 0 : eta)), d = g.boss ? bossRules(base) : g.ride ? withRide(base, rideBoost(g.ride.boost, base.speed, eta)) : base;           // svårigheten när hindret når fram
-  const row = Object.assign(g.planner.next(d, g.auto), { z, items: [], done: false });
+  // Hindren kommer lite i taget i Fjälltoppen. En ny sort väljs direkt första gången. met = sorterna som har kommit i den här rundan.
+  const climb = g.mode.climb && !g.auto, level = climb ? d.level : Infinity, blocks = introduced(byType('block'), kinds, level).filter(k => !g.boss || !kinds[k].move);
+  const isNew = k => climb && groupOf(kinds[k]) !== 'vanlig' && !g.met.has(groupOf(kinds[k])), choose = list => { const l = list.filter(isNew); return pick(l.length ? l : list); };
+  const fallers = blocks.filter(k => kinds[k].move === 'faller'), drop = !g.boss && fallers.length > 0 && (isNew(fallers[0]) || Math.random() < CONFIG.falling.share), rules = { ...d, ...(drop && level < CONFIG.intro.tva && { twoLanes: 0 }), ...(climb && d.hold > 0 && level >= CONFIG.intro.tunnel && !g.met.has('tunnel') && { hold: 1 }) };
+  const row = Object.assign(g.planner.next(rules, g.auto), { z, items: [], done: false });
   if (g.boss) { row.star = null; row.thrown = 0; g.boss.left--; g.boss.threw = g.time; sound.toss(); }
   // Tunneln är flera valv efter varandra. Dubbelhindret är ett block i två filer med något att hoppa över eller ducka under i den tredje.
   const n = row.hold && d.speed < 26 ? CONFIG.tunnel.arches : 1; if (n === 1 && row.hold) { row.gapAfter -= row.hold; row.hold = 0; }
   row.length = row.hold ? row.hold * d.speed : 0;
-  const put = (kind, x, back = 0) => { const o = takeObstacle(kind); Object.assign(o.userData, { x, back }); o.position.set(x, 0, z - back); row.items.push(o); if (kinds[kind].flat) row.flat = true; }, of = type => pick(byType(type).filter(k => (g.boss || row.then ? !kinds[k].flat && !kinds[k].move && !kinds[k].roll : true) && !!kinds[k].tunnel === !!row.hold));
-  row.kind = of(row.type);
+  const put = (kind, x, back = 0) => { const o = takeObstacle(kind); Object.assign(o.userData, { x, back, order: row.items.length, fell: false, hit: false }); o.position.set(x, 0, z - back); row.items.push(o); if (kinds[kind].flat) row.flat = true; }, of = type => { const all = byType(type).filter(k => (g.boss || row.then ? !kinds[k].flat && !kinds[k].move && !kinds[k].roll : true) && !!kinds[k].tunnel === !!row.hold), here = introduced(all, kinds, level); return choose(here.length ? here : all); };
+  // En del av blockaderna faller från himlen, men inte under bosskampen eller i dubbelhinder
+  row.falls = row.type === 'block' && !row.then && drop; row.kind = row.type === 'block' && !row.then ? choose(row.falls ? fallers : blocks.filter(k => kinds[k].move !== 'faller')) : of(row.type);
+  if (isNew(row.kind)) g.met.add(row.news = groupOf(kinds[row.kind]));
+  if (row.falls) row.cue = Math.max(row.cue, CONFIG.falling.cueMin);
   if (row.type === 'block') row.blocked.forEach(l => put(row.kind, CONFIG.laneX[l], row.then ? -0.5 : 0)); else for (let i = 0; i < n; i++) put(row.kind, 0, row.length * i / Math.max(1, n - 1));
   if (row.then) put(row.thenKind = of(row.then), 0, 0.5);
   if (row.flat) row.cue *= 1.25;                                               // diken syns sent, så signalen kommer tidigare
@@ -58,22 +65,34 @@ function addRow() {
   g.nextZ -= d.speed * row.gapAfter;
 }
 
-/* Ställer hindrets delar på plats. De flesta står stilla, men några glider mellan filerna eller skjuter upp ur marken.
-   De är alltid färdiga i rätt fil när signalen visas. Bossens hinder kommer farande genom luften. */
+/* Ställer hindrets delar på plats. De flesta står stilla, men några glider mellan filerna, skjuter upp ur marken eller faller från himlen.
+   De som glider eller skjuter upp är alltid färdiga i rätt fil när signalen visas. Bossens hinder kommer farande genom luften. */
 function placeRow(r, dt) {
   const g = game, eta = -r.z / g.speed, early = eta - r.cue;
   if (r.thrown < 1) r.thrown = Math.min(1, r.thrown + dt / 0.5);
   for (const o of r.items) {
-    const k = kinds[o.userData.kind], z = r.z - o.userData.back; let x = o.userData.x, y = 0, s = 1, up = 1;
+    const k = kinds[o.userData.kind], z = r.z - o.userData.back; let x = o.userData.x, y = 0, s = 1, up = 1, wide = 1;
     if (r.thrown < 1) { const t = r.thrown, from = bossAt(); x = mix(from.x, x, t); y = from.y * (1 - t) + 9 * t * (1 - t); s = 0.25 + 0.75 * t; }
     else if (k.move === 'glid' && early > 0) x = clamp(x + r.side * Math.sin(early * 2.6) * Math.min(1, early * 1.5) * (r.blocked.length > 1 ? 0.7 : 2.4), -3.1, 3.1);
     else if (k.move === 'upp') { up = clamp(1 - (early - 0.05) / 0.35, 0, 1); up = up * (1 + 0.35 * Math.sin(up * Math.PI)); if (up > 0 && !r.popped && !g.auto) { r.popped = true; r.items.forEach(q => burst(q.position.x, 0.1, z, 10, env.dust, 5)); } }
+    else if (k.move === 'faller') {
+      const f = fall(eta, r.cue, o.userData.order); y = f.down ? 0 : f.y; if (!r.done) o.visible = f.falling;
+      const left = f.down ? 0 : 1 - f.y / CONFIG.falling.height, turn = f.down ? 0 : (1 - left) * 1.5; o.rotation.set(turn, 0, turn * 0.5 * r.side);
+      if (f.down) { const b = 0.3 * Math.exp(-7 * f.since) * Math.cos(20 * f.since); up = 1 - b; wide = 1 + b * 0.6; }        // trycks ihop och studsar till
+      if (!g.auto && !r.done) { if (f.falling && !o.userData.fell) { o.userData.fell = true; sound.fall(CONFIG.falling.time); } if (f.down && !o.userData.hit) { o.userData.hit = true; landed(x, z); } }
+    }
     if (k.move === 'glid') o.rotation.z = early > 0 ? 0.09 * Math.sin(early * 9) : o.rotation.z * 0.9;
-    o.position.set(x, y, z); o.scale.set(s, s * Math.max(0.02, up), s);
+    o.position.set(x, y, z); o.scale.set(s * wide, s * Math.max(0.02, up), s * wide);
     o.userData.far(-z - 24); if (k.type === 'high' && z > 0.2 && o.visible) setFade(o, 1 - smooth(0.2, 2.6, z));
     if (k.whirl) o.children.forEach(m => { m.rotation.y -= dt * k.whirl; });
     if (k.roll) o.children.forEach(m => { m.rotation.x += dt * (g.speed * 0.25 + 4); });
   }
+}
+
+/* Något har landat framför figuren: en duns, en krans av damm och en liten skakning */
+function landed(x, z) {
+  sound.thud(); game.shake = Math.max(game.shake, 0.4);
+  for (let i = 0; i < 16; i++) burst(x, 0, z, 1, env.dust, 5, i / 16 * Math.PI * 2);
 }
 
 /* ---------- Bossen ---------- */
@@ -185,7 +204,7 @@ export function usePower(name) {
 /* Tar bort hinder och stjärnor längre bort än from sekunder. Nästa hinder kommer om next sekunder. */
 function clearAhead(from, next) {
   const g = game, ahead = x => !x.done && x.z < -g.speed * from;
-  g.rows.filter(ahead).forEach(x => x.items.forEach(giveBack)); g.rows = g.rows.filter(x => !ahead(x));
+  g.rows.filter(ahead).forEach(x => { x.items.forEach(giveBack); if (x.news) g.met.delete(x.news); }); g.rows = g.rows.filter(x => !ahead(x));
   g.stars.filter(ahead).forEach(x => giveStar(x.mesh)); g.stars = g.stars.filter(x => !ahead(x));
   Object.assign(g.planner, { lane: player.lane, maybe: [player.lane], force: null }); g.nextZ = -g.speed * next;
 }
@@ -278,6 +297,7 @@ export function step(dt) {
 
   for (const r of g.rows) {
     r.z += dist; placeRow(r, dt);
+    if (r.news && !g.power && -r.z / g.speed < r.cue + 0.9) { on.news(r.news); r.news = null; }       // berättar om en ny sort strax innan signalen
   }
   g.nextZ += dist; moveBoss(dt); moveChase(dt); moveBonus(dt, dist);
   // Fri bana medan barnet gör superkraftens rörelse

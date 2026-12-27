@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { start, mode } from './lib.mjs';
 const t = await start(), { page } = t, ev = f => page.evaluate(f), dir = process.env.BILDER, shot = n => dir && page.screenshot({ path: `${dir}/godis-${n}.png` });
 if (dir) await page.setViewportSize({ width: 1100, height: 700 });
-const own = ['polkagris', 'karameller', 'munkar', 'kexskylt', 'klubbor', 'gelebjorn', 'tarta', 'pepparkaka', 'chokladflod', 'kanin', 'jatteklubba', 'vaffelvalv'], kinds = () => ev(() => snospurten.game.rows.map(r => r.kind));
+const own = ['polkagris', 'karameller', 'munkar', 'kexskylt', 'klubbor', 'gelebjorn', 'tarta', 'pepparkaka', 'chokladflod', 'kanin', 'jatteklubba', 'vaffelvalv', 'jattekola', 'gelehallon'], kinds = () => ev(() => snospurten.game.rows.map(r => r.kind));
 try {
   await page.click('#gast'); assert.ok(!(await kinds()).some(k => own.includes(k))); await page.click('label:has(> [value=godis])'); await page.waitForTimeout(900); assert.ok((await kinds()).every(k => own.includes(k))); await shot('meny');
   await page.reload(); await page.click('#gast'); assert.equal(await ev(() => snospurten.env.name), 'godis'); console.log('valet är sparat');

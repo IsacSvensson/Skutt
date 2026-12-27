@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../public/js/config.js';
 import { measure, PoseReader, Settle, PowerReader, RunMeter, StandStill, Practice } from '../public/js/reader.js';
-import { modeFrom, Planner, Fight, Chase, Bonus, Events, bonusPlan, freeLane, withRide, rideBoost } from '../public/js/rules.js';
+import { modeFrom, Planner, Fight, Chase, Bonus, Events, bonusPlan, fall, freeLane, introduced, withRide, rideBoost } from '../public/js/rules.js';
 import { Recorder } from '../public/js/recorder.js';
 
 /* En påhittad kropp. up = hur högt kroppen är (i kroppslängder), down = hur djup duckningen är */
@@ -241,3 +241,15 @@ test('den längsta tunneln flyttar inte normalläget', () => {
   const r = new PoseReader(); r.setBase(child(1)); playChild(r, 2, () => 1, () => 0); const y = r.base.y, held = playChild(r, 2.4, () => 1, s => -0.4 - 0.03 * Math.sin(s * 9), 2); assert.ok(held.slice(3).every(x => x.ducking)); assert.ok(Math.abs(r.base.y - y) < 0.01);
 });
 test('gamla, för höga gränser sänks', () => { const r = new PoseReader(); r.setLimits({ jump: 0.135, duck: 0.22, lane: 0.178 }); assert.deepEqual(r.limits, { jump: 0.09, duck: 0.18, lane: 0.178 }); });
+test('fallande hinder: skuggan syns i god tid och saken ligger still innan den når figuren', () => {
+  const c = CONFIG.falling;
+  for (const cue of [2.4, c.cueMin]) for (const order of [0, 1]) {
+    assert.equal(fall(cue + c.early + 0.01, cue, order).shadow, 0); assert.ok(fall(cue, cue, order).shadow > 0.1, 'skuggan syns när signalen kommer'); assert.ok(!fall(cue, cue, order).falling);
+    let last = 0, high = c.height; for (let eta = 3.5; eta > 0; eta -= 0.02) { const f = fall(eta, cue, order); assert.ok(f.shadow >= last && f.y <= high + 1e-9); last = f.shadow; high = f.y; }
+    const near = fall(c.landMin - 0.01, cue, order); assert.ok(near.down && near.shadow === 1 && near.y === 0); const land = Math.max(c.landMin, cue * c.land) + order * c.apart; assert.ok(cue + c.early - land >= 1, 'minst en sekund från skugga till nedslag');
+  }
+});
+test('hindren introduceras lite i taget', () => {
+  const kinds = { a: {}, b: {}, c: {}, d: {}, rull: { roll: true }, dike: { flat: true }, valv: { tunnel: true }, glid: { move: 'glid' }, upp: { move: 'upp' }, ner: { move: 'faller' } }, on = level => introduced(Object.keys(kinds), kinds, level).join(' ');
+  assert.equal(on(1), 'a b'); assert.equal(on(2), 'a b c rull valv'); assert.equal(on(3), 'a b c rull valv ner'); assert.equal(on(4), 'a b c d rull dike valv glid ner'); assert.equal(on(5), Object.keys(kinds).join(' ')); assert.equal(on(Infinity), on(5));
+});

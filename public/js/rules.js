@@ -69,6 +69,20 @@ export class Planner {
   }
 }
 
+/* Vilken sort ett hinder hör till, och vilka i listan som har kommit på en viss nivå. Listan innehåller hinder av samma typ. */
+export const groupOf = k => (k.tunnel ? 'tunnel' : k.roll ? 'rullar' : k.flat ? 'dike' : k.move ?? 'vanlig');
+export function introduced(list, kinds, level) {
+  const c = CONFIG.intro; let n = 0;
+  return list.filter(id => { const s = groupOf(kinds[id]); return (s === 'vanlig' ? 2 * Math.max(0, ++n - c.start) : c[s]) <= level; });
+}
+
+/* Ett fallande hinder. eta = sekunder tills det når figuren, cue = så länge i förväg signalen visas, order = 0 eller 1 när två faller samtidigt.
+   shadow växer från 0 till 1, y är höjden över banan och since är tiden sedan det landade (negativ före). */
+export function fall(eta, cue, order = 0) {
+  const c = CONFIG.falling, land = Math.max(c.landMin, cue * c.land) + order * c.apart, start = cue + c.early, t = Math.min(1, Math.max(0, (land + c.time - eta) / c.time));
+  return { shadow: Math.min(1, Math.max(0, (start - eta) / (start - land))), y: c.height * (1 - t * t), falling: t > 0, down: eta <= land, since: land - eta };
+}
+
 /* Den fria fil som ligger närmast. Är båda sidorna lika nära avgör prefer (0 = vänster, 2 = höger),
    som slumpas per hinder. Annars skulle banan alltid dra åt samma håll. */
 export function freeLane(blocked, lane, prefer = 0, also = lane) {
