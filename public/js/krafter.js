@@ -24,7 +24,7 @@ export function takeStar(big) {
   if (!g) { g = new Group(); const m = new Mesh(starGeo, gold); m.scale.setScalar(big ? 0.38 : 0.24); g.add(m); if (big) g.add(new Mesh(ringGeo, halo)); g.userData.big = big; scene.add(g); }
   g.children[0].geometry = pickGeo(env.name, big); g.children[0].material = env.name === 'musik' ? shiny : gold; g.visible = true; return g;
 }
-export const giveStar = g => { g.visible = false; pool[g.userData.big].push(g); };
+export const giveStar = g => { g.visible = false; if (!g.userData.find) pool[g.userData.big].push(g); };
 
 export const BALL_Z = -3.4;
 /* Den stora bollen ser olika ut i varje miljö och byggs första gången den behövs */

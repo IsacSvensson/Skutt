@@ -45,6 +45,23 @@ legend{padding:0;margin-bottom:6px;font-weight:800}
 .seg span{display:grid;place-items:center;min-height:44px;border-radius:11px;font-weight:800;font-size:15px}
 .seg input:checked+span{background:var(--ink);color:#fff}
 .rad{display:grid;gap:12px}
+/* ---------- Samlingen ---------- */
+.tre{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tre button{padding:12px 6px;font-size:16px}
+#samlingPanel{width:min(600px,calc(100vw - 40px));gap:14px}
+#samling{display:grid;gap:10px}
+#samling>div{display:grid;grid-template-columns:78px repeat(5,1fr) 96px;gap:8px;align-items:center}
+#samling strong{font:400 19px/1.1 var(--rubrik)}
+#samling small{display:block;font:700 14px/1.3 Nunito,system-ui,sans-serif;color:var(--mjuk)}
+.bild{display:block;width:100%;aspect-ratio:1;border-radius:14px}
+.van{display:grid;gap:2px;justify-items:center;padding:4px 4px 7px;font-size:13px;line-height:1.15;min-height:0;border-radius:16px}
+.van .bild{width:62px}
+.van:disabled{color:var(--mjuk);cursor:default;background:var(--is)}
+.van[aria-pressed=true]{background:var(--ink);color:#fff}
+#slutFynd{display:grid;gap:8px;text-align:center}
+#slutFynd>div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#slutFynd figure{margin:0;width:88px;font-size:13px;line-height:1.2}
+@media (max-width:560px){#samling>div{grid-template-columns:repeat(6,1fr)}#samling strong{grid-column:1/-1}#samling small{display:inline;margin-left:8px}.van{font-size:0;padding:0}.van .bild{width:100%}}
 .liten{font-size:14px;line-height:1.45}
 .fel{background:#fde4e6;color:#7a1220!important;border-radius:14px;padding:12px 14px}
 .stapel{height:16px;border-radius:8px;background:var(--is);overflow:hidden}

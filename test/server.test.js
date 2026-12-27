@@ -59,5 +59,12 @@ test('utseende: standardvärden, ändring, kontroll och gamla databaser', async 
   for (const bad of [{ hair: 'x' }, { skin: 'red' }, { hairColor: 5 }]) assert.equal((await call('PATCH', '/api/profiles/' + p.id, bad)).status, 400);
   const dir = mkdtempSync(join(tmpdir(), 'sno-')), old = new DatabaseSync(join(dir, 'snospurten.sqlite'));
   old.exec("CREATE TABLE profiles (id INTEGER PRIMARY KEY, name TEXT NOT NULL, jacket TEXT NOT NULL, hat TEXT NOT NULL, limits TEXT, created_at INTEGER NOT NULL); INSERT INTO profiles VALUES (1, 'Gammal', '#111111', '#222222', NULL, 1)"); old.close();
-  const d = openDatabase(dir); assert.deepEqual(d.profiles()[0], { id: 1, name: 'Gammal', jacket: '#111111', hat: '#222222', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', limits: null }); d.close(); rmSync(dir, { recursive: true });
+  const d = openDatabase(dir); assert.deepEqual(d.profiles()[0], { id: 1, name: 'Gammal', jacket: '#111111', hat: '#222222', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', limits: null, found: [], pal: null }); d.close(); rmSync(dir, { recursive: true });
+});
+
+test('samlingen läggs ihop, följer med spelaren och kontrolleras', async () => {
+  const p = (await call('POST', '/api/profiles', { name: 'Samlaren', ...look })).data, patch = b => call('PATCH', '/api/profiles/' + p.id, b); assert.deepEqual([p.found, p.pal], [[], null]);
+  await patch({ found: ['vante'] }); const q = (await patch({ found: ['mugg', 'vante'], pal: 'rav' })).data; assert.deepEqual([q.found, q.pal], [['vante', 'mugg'], 'rav']);
+  assert.deepEqual((await patch({ limits: { jump: 0.06, duck: 0.12, lane: 0.2 } })).data.found, ['vante', 'mugg']); assert.equal((await patch({ pal: null })).data.pal, null);
+  for (const bad of [{ found: 'x' }, { found: ['<b>'] }, { found: [5] }, { pal: 'A B' }, { found: Array(101).fill('a') }]) assert.equal((await patch(bad)).status, 400);
 });

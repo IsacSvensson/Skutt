@@ -10,11 +10,12 @@ import { StandStill, Settle, PowerReader, RunMeter, Practice, PRACTICE_STEPS } f
 import { tracker, reader, on as camera_, loadTracker, openCamera, closeCamera, track, listCameras, currentCamera } from './tracker.js';
 import { env, setMiljo, V3, renderer, scene, camera, sun } from './world.js';
 import { updateEffects } from './effekter.js';
+import { icon, setPal, updatePal } from './samling.js';
 import { dress, setAvatarPose, updateAvatar } from './avatar.js';
 import { player, game, on, jump, setLane, resetRound, step, nextCue, powerReady, usePower, hitBoss, bossDone, runStep, chaseDone, bonusDone } from './game.js';
 
 const ui = { mode: 'vem', since: 0 };
-const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null };
+const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null, found: [], pal: null };
 let who = GUEST, players = [];
 const powers = new PowerReader(), runner = new RunMeter();   // runner = löpningen när bossen är trött
 const choice = name => document.querySelector(`input[name=${name}]:checked`).value;
@@ -51,9 +52,40 @@ function choosePlayer(p) {
   setPlayer(p); showTurns(); goMenu();
 }
 function setPlayer(p) {
-  who = p; dress(p); store.set('spelare', p.id === null ? null : String(p.id));
+  who = p; dress(p); loadSaved(p); setPal(p.pal); store.set('spelare', p.id === null ? null : String(p.id));
   $('menyNamn').textContent = p.id === null ? 'Hej!' : `Hej ${p.name}!`; $('menyFigur').replaceChildren(portrait(p)); show('andra', p.id !== null);
 }
+
+/* Samlingen sparas på servern. Svarar den inte ligger fynden kvar på datorn och skickas nästa gång spelaren väljs. */
+const worldOf = id => Object.values(CONFIG.finds.worlds).find(w => id in w.things), hasAll = (p, w) => Object.keys(w.things).every(id => p.found.includes(id));
+function loadSaved(p) {
+  p.found ??= []; p.pal ??= null; if (p.id === null) return;
+  const extra = (store.get('fynd.' + p.id) ?? '').split(',').filter(id => id && !p.found.includes(id)); if (extra.length) { p.found.push(...extra); save(p, { found: extra }); }
+}
+async function save(p, body) {
+  if (p.id === null) return; if (body.found) store.set('fynd.' + p.id, p.found.join());
+  try { await api('PATCH', 'profiles/' + p.id, body); if (body.found) store.set('fynd.' + p.id, ''); } catch (e) { console.warn('Samlingen sparades inte:', e.message); }
+}
+on.find = id => {
+  const w = worldOf(id); if (!who.found.includes(id)) who.found.push(id); const n = Object.keys(w.things).filter(x => who.found.includes(x)).length, all = n === Object.keys(w.things).length;
+  if (all) { who.pal = w.pal; setPal(w.pal); sound.win(); }
+  flashText(all ? `${w.palName} följer med!` : `${w.things[id]}! ${n} av 5`, all ? 2600 : 1700); save(who, { found: [id], ...(all && { pal: w.pal }) });
+};
+let samlingFrom = 'meny';
+function openSamling(from) { samlingFrom = from; setMode('samling'); fillSamling(); }
+function fillSamling() {
+  const worlds = Object.entries(CONFIG.finds.worlds), total = worlds.flatMap(([, w]) => Object.keys(w.things)).filter(id => who.found.includes(id)).length;
+  $('samlingText').textContent = `${total} av 25 hittade. Hitta alla fem i en värld, så får du en följeslagare.` + (who.id === null ? ' Som gäst sparas inget.' : '');
+  $('samling').replaceChildren(...worlds.map(([name, w]) => {
+    const row = document.createElement('div'), title = document.createElement('strong'), all = hasAll(who, w), n = Object.keys(w.things).filter(id => who.found.includes(id)).length;
+    title.textContent = document.querySelector(`input[name=miljo][value=${name}]`).nextElementSibling.textContent; const count = document.createElement('small'); count.textContent = `${n} av 5`; title.append(count);
+    const things = Object.entries(w.things).map(([id, label]) => { const known = who.found.includes(id), d = document.createElement('div'); d.className = 'sak'; d.title = known ? label : 'Inte hittad än'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', d.title); d.append(icon(id, known)); return d; });
+    const b = document.createElement('button'), on = who.pal === w.pal; b.className = 'van'; b.disabled = !all; b.setAttribute('aria-pressed', on); b.dataset.pal = w.pal; b.append(icon(w.pal, all), all ? (on ? 'Följer med' : w.palName) : 'Hemlig'); b.setAttribute('aria-label', all ? `${w.palName}, ${on ? 'följer med' : 'välj som följeslagare'}` : 'Hemlig följeslagare');
+    b.onclick = () => { who.pal = on ? null : w.pal; setPal(who.pal); save(who, { pal: who.pal }); fillSamling(); };
+    row.append(title, ...things, b); return row;
+  }));
+}
+$('visaSamling').onclick = () => openSamling('meny'); $('samlingTillbaka').onclick = () => setMode(samlingFrom);
 
 /* Turas om: de valda spelarna spelar en runda var, utan att kameran stängs */
 let turns = new Set();
@@ -245,7 +277,8 @@ let lastKey = 'fjall', startedAt = 0, frames = 0, playTime = 0;
 function startRound(again = false) {
   lastKey = chosenMode(); startedAt = Date.now(); frames = playTime = 0; newest = null; counting = 0; powers.reset();
   if (game.byCamera) { const b = reader.base; reader.setBase(b, reader.home); tooClose = 0; }
-  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, events: [$('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), heat: +store.get('jakt.' + who.id) || 0 });
+  resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, events: [$('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), heat: +store.get('jakt.' + who.id) || 0,
+    finds: Object.keys(CONFIG.finds.worlds[env.name].things).filter(id => !who.found.includes(id)) });
   $('hjartan').replaceChildren(...Array.from({ length: game.mode.hearts }, () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.innerHTML = '<use href="#i-hjarta"/>'; return s; }));
   document.body.classList.remove('medBoss', 'medJakt', 'medBonus'); show('boss', false); show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
   on.score(); setMode('spel');
@@ -259,10 +292,10 @@ function report(finished) {
   const g = game, r = reader; bossDone(); chaseDone(); bonusDone();
   if (who.id === null || !g.total) return Promise.resolve(null);
   if (g.byCamera && powerReady() && powers.t > 1) endTry(null);   // redo, men aldrig använd
-  const id = newest = crypto.randomUUID(), round1 = v => Math.round(v * 10) / 10;
+  const list = g.recorder.finish(), id = newest = crypto.randomUUID(), round1 = v => Math.round(v * 10) / 10;
   return saveRound({ id, profileId: who.id, startedAt, mode: g.mode.key, input: g.byCamera ? 'kamera' : 'tangent', score: g.score, cleared: g.cleared, total: g.total, streak: g.best, level: g.level,
-    seconds: round1(g.time), finished, obstacles: g.recorder.finish(),
-    meta: { version: CONFIG.version, renderFps: playTime ? round1(frames / playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: env.name, ...g.tally,
+    seconds: round1(g.time), finished, obstacles: list,
+    meta: { version: CONFIG.version, renderFps: playTime ? round1(frames / playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: env.name, ...g.tally, filer: list.flatMap((o, n) => (o.ok || !o.lanes ? [] : [[n, o.lanes]])),
       ...(g.byCamera && { trackFps: round1(tracker.fps), trackMs: round1(tracker.cost), delegate: tracker.delegate, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tooClose }) } });
 }
 async function endRound() {
@@ -271,6 +304,7 @@ async function endRound() {
   $('slutTredjeNamn').textContent = climb ? 'Nivå' : 'Sekunder'; $('slutTredje').textContent = climb ? g.level : g.mode.seconds;
   $('slutRubrik').textContent = g.cleared === g.total && g.total ? 'Helt felfritt!' : climb ? `Du nådde nivå ${g.level}!` : 'Bra spurtat!';
   const next = nextPlayer(); $('igen').textContent = next ? `Nästa: ${next.name}` : 'Spela igen'; $('slutTips').textContent = next ? `${next.name}: håll upp båda händerna över huvudet när du står på plats.` : 'Håll upp båda händerna över huvudet för att spela igen.';
+  $('slutFynd').lastElementChild.replaceChildren(...g.tally.finds.map(([, id]) => { const f = document.createElement('figure'), name = document.createElement('figcaption'); name.textContent = worldOf(id).things[id]; f.append(icon(id), name); return f; })); show('slutFynd', g.tally.finds.length > 0);
   show('slutTips', g.byCamera); show('placering', false);
   setMode('slut'); sound.end(); resetRound({ auto: true });      // banan rullar vidare bakom resultatet
   const id = newest, res = await saved;
@@ -345,7 +379,7 @@ function updateCue() {
   if (el.hidden === !!c) el.hidden = !c;
   if (!c) return;
   if (c.id !== cueFor && counting <= 0) { cueFor = c.id; sound.cue(c.cue); }   // en gång per hinder
-  if (c.cue !== cueShown) { cueShown = c.cue; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + ({ jakt: 'snoboll', upp: 'handH' }[c.cue] ?? c.cue)); el.querySelector('span').textContent = env.name === 'musik' && c.cue.startsWith('hand') ? 'Ta noten!' : CUES[c.cue]; }
+  if (c.cue + (c.find ?? '') !== cueShown) { cueShown = c.cue + (c.find ?? ''); el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + ({ jakt: 'snoboll', upp: 'handH' }[c.cue] ?? c.cue)); el.querySelector('span').textContent = c.find ? `Ta ${worldOf(c.find).things[c.find].toLowerCase()}!` : env.name === 'musik' && c.cue.startsWith('hand') ? 'Ta noten!' : CUES[c.cue]; }
   el.style.setProperty('--kvar', c.left.toFixed(3)); el.classList.toggle('nu', c.now);
 }
 function floatText(text, cls = '') {
@@ -440,6 +474,7 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0.001, 0.25); last = now;
+  reader.want = ui.mode === 'spel' && counting <= 0 ? nextCue()?.lane ?? null : null;   // hjälper tolkningen när ett kliv hamnar mitt på gränsen
   try { track(performance.now()); } catch (e) { console.error(e); goMenu(); showError('menyFel', 'Kroppsspårningen stannade. Starta kameran igen.'); }
   // Vänta om spelaren har gått ur bild
   const lost = ui.mode === 'spel' && game.byCamera && performance.now() - tracker.seenAt > CONFIG.pose.LOST_AFTER * 1000;
@@ -448,6 +483,7 @@ function frame(now) {
   const running = () => (ui.mode === 'spel' && !game.waiting && counting <= 0) || (game.auto && ui.mode !== 'paus' && ui.mode !== 'ny');
   if (ui.mode === 'spel' && running()) { frames++; playTime += dt; }
   if (running()) for (let n = Math.ceil(dt / 0.02), i = 0; i < n && running(); i++) step(dt / n);
+  if (ui.mode !== 'paus' && !game.waiting) updatePal(dt, player, game, ui.mode === 'ny');
   // I omklädningsrummet står figuren framför kameran, vinkar och vänder sig långsamt, så att även ryggsäcken syns
   if (ui.mode === 'ny') { const t = (now - ui.since) / 1000; updateAvatar(dt, { x: 0, y: 0, vx: 0, air: 0, duck: 0, stumble: 0, cadence: 5, auto: true, idle: true, turn: 0.35 * Math.sin(t * 0.7) + Math.PI * 2 * smooth(0, 1, clamp((t % 12 - 7) / 4, 0, 1)) }); }
   if (ui.mode !== 'paus' && !game.waiting) updateEffects(dt, game, player, running() ? game.speed * dt : 0, ui.mode === 'spel' && counting <= 0 ? nextCue() : null);

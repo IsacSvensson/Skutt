@@ -114,7 +114,7 @@ export class PowerReader {
 export class PoseReader {
   constructor() { this.base = null; this.limits = { ...CONFIG.pose.limits }; this.reset(); }
   reset() {
-    Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, side: 1, sideAt: -9, mid: 0, rise: 0, hipRise: 0, offset: 0,
+    Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, side: 1, sideAt: -9, mid: 0, want: null, trail: [], rise: 0, hipRise: 0, offset: 0,
       past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 }, resting: false, early: false, peak: 0, falseStarts: 0, jumps: 0, earlyJumps: 0, ducks: 0 });
   }
   // home är storleken i bild vid kalibreringen. Den ligger kvar, så att spelet märker om barnet kommer närmare.
@@ -160,8 +160,15 @@ export class PoseReader {
     // FIL: en dödzon runt gränsen hindrar att filen fladdrar
     const e = this.edge, h = e * c.LANE_DEAD, o = this.offset;
     // Ett vanligt kliv är längre än mittfilen är bred. side = den yttre filen spelaren nyss stod i. Därifrån stannar klivet i mitten, om det inte är riktigt långt.
-    const far = side => (e + h) * (this.side === side && t - this.sideAt < c.PASS_TIME ? c.PASS_FAR : 1);
+    // want = filen som pilen på skärmen visar. Ligger den på andra sidan ska man förbi mitten, och då gäller den vanliga gränsen.
+    const want = this.want, far = side => (e + h) * (this.side === side && want !== 2 - side && t - this.sideAt < c.PASS_TIME ? c.PASS_FAR : 1);
     if (o < -far(2)) this.lane = 0; else if (o > far(0)) this.lane = 2; else if (Math.abs(o) < e - h || (this.lane === 0 && o > 0) || (this.lane === 2 && o < 0)) this.lane = 1;
+    // Mitt på gränsen avgör pilen, men bara om spelaren verkligen har klivit åt det hållet den senaste sekunden
+    this.trail.push({ t, o }); while (this.trail[0].t < t - 1) this.trail.shift();
+    if (want !== null && want !== this.lane) {
+      const moved = o - this.trail[0].o, s = want === 1 ? (this.lane === 2 ? -1 : 1) : want - 1;
+      if (moved * s > c.WANT_MOVE && (want === 1 ? Math.abs(o) < e + h : o * s > e - h)) this.lane = want;
+    }
     if (this.lane !== 1) { this.side = this.lane; this.sideAt = t; }
     this.mid = Math.abs(o) < e - h ? this.mid + dt : 0; if (this.mid > c.PASS_REST) this.side = 1;
 

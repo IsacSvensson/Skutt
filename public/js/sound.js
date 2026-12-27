@@ -57,6 +57,7 @@ export const sound = {
     voice.say({ hoppa: 'Hoppa!', ducka: 'Ducka!', nere: 'Ducka länge!', spring: 'Spring!', jakt: 'Spring!', upp: 'Upp med handen!', vanster: 'Vänster!', hoger: 'Höger!' }[name]);
   },
   star(n) { this.tone(1047 * 2 ** (n / 12), { len: 0.1, vol: 0.16, type: 'sine' }); },
+  find() { [659, 784, 988, 1319, 1568].forEach((f, i) => this.tone(f, { at: i * 0.07, len: 0.35, vol: 0.24 })); },
   ready() { [523, 784, 1047, 1568].forEach((f, i) => this.tone(f, { at: i * 0.08, len: 0.3, vol: 0.22 })); voice.say('Superkraft!'); },
   power() { this.tone(262, { to: 1047, len: 0.5, vol: 0.28 }); this.noise(0.5, 0.4, 3000); },
   lost() { this.noise(0.4, 0.6, 1800); this.tone(520, { to: 130, len: 0.4, vol: 0.26 }); this.tone(330, { to: 90, len: 0.3, vol: 0.2, at: 0.12 }); },

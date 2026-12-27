@@ -99,7 +99,7 @@
   <p class="fel" id="menyFel" role="alert" hidden></p>
   <div class="rad">
     <button class="stor" id="startKamera">Starta med kamera</button>
-    <div class="tva"><button id="visaLista">Topplista</button><button id="startTangent">Utan kamera</button></div>
+    <div class="tre"><button id="visaSamling">Samlingen</button><button id="visaLista">Topplista</button><button id="startTangent">Utan kamera</button></div>
   </div>
   <label class="kryss" id="rostRad" hidden><input type="checkbox" id="rost"> Läs upp rörelserna</label>
   <button class="lank" id="ovaIgen" style="background:none;min-height:0" hidden>Gör om hopp- och duckövningen</button>
@@ -113,6 +113,14 @@
   <ol class="lista" id="lista"></ol>
   <p id="listText" role="status" hidden></p>
   <button id="listTillbaka">Tillbaka</button>
+</section>
+
+<!-- Samlingen: fem saker och en följeslagare per värld -->
+<section class="panel" id="samlingPanel" data-panel="samling" hidden>
+  <h2>Samlingen</h2>
+  <p id="samlingText"></p>
+  <div id="samling"></div>
+  <button id="samlingTillbaka">Tillbaka</button>
 </section>
 
 <!-- Laddning -->
@@ -159,6 +167,7 @@
     <div><dt>Längsta svit</dt><dd id="slutSvit">0</dd></div>
     <div><dt id="slutTredjeNamn">Nivå</dt><dd id="slutTredje">0</dd></div>
   </dl>
+  <div id="slutFynd" hidden><strong>Nytt i samlingen</strong><div></div></div>
   <div class="rad">
     <button class="stor" id="igen">Spela igen</button>
     <div class="tva"><button id="slutLista">Topplista</button><button id="slutMeny">Till menyn</button></div>

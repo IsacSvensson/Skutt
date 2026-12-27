@@ -22,6 +22,7 @@ export class Recorder {
     const s = this.samples.filter(p => p.t >= passT - BEFORE && p.t <= passT + AFTER);
     if (s.length < 4) return o;                                    // tangentbord, eller spelaren var ur bild
     if (row.type === 'block') {
+      o.lanes = row.blocked.join('');                              // spärrade filer, sparas för missarna
       o.need = this.limits.lane;
       const start = s[0].lane, move = s.find(p => p.lane !== start), late = s.find(p => p.t > passT && !row.blocked.includes(p.lane));
       if (move) o.actionMs = Math.round((move.t - passT) * 1000);
@@ -34,7 +35,7 @@ export class Recorder {
       if (o.peak < need * 0.35) { o.actionMs = null; if (!ok) o.why = 'ingen'; }
       else if (!ok) o.why = row.up ? 'tidig' : o.peak < need ? 'lag' : best.t > passT ? 'sen' : 'tidig';
     }
-    if (!ok) o.curve = s.map(p => [Math.round((p.t - passT) * 1000), Math.round(p.rise * 1000), Math.round(p.offset * 1000)]);
+    if (!ok) o.curve = s.map(p => [Math.round((p.t - passT) * 1000), Math.round(p.rise * 1000), Math.round(p.offset * 1000), p.lane]);
     return o;
   }
   finish() { this.tick(0, true); return this.obstacles; }

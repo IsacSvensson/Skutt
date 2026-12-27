@@ -45,6 +45,14 @@ function cleanLimits(v) {
   return JSON.stringify({ jump: num(v.jump, 0.03, 0.3, 'jump'), duck: num(v.duck, 0.05, 0.4, 'duck'), lane: num(v.lane, 0.08, 0.5, 'lane') });
 }
 
+/* Samlingen: sakerna läggs ihop med dem som redan finns, så att två datorer aldrig skriver över varandra */
+const ID = /^[a-z]{1,20}$/, savedOf = text => ({ found: [], pal: null, ...(text && JSON.parse(text)) });
+function cleanSaved(b, old) {
+  if ('found' in b && (!Array.isArray(b.found) || b.found.length > 100)) fail('found');
+  const found = [...new Set([...old.found, ...(b.found ?? []).map(v => match(v, ID, 'found'))])]; if (found.length > 200) fail('found');
+  return JSON.stringify({ found, pal: 'pal' in b ? orNull(b.pal, v => match(v, ID, 'pal')) : old.pal });
+}
+
 /* Frisyr, hårfärg och hudton. Det som saknas får standardvärden eller behåller det gamla. */
 const HAIR = ['kort', 'lockar', 'flator', 'hastsvans'], LOOK = { hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c' };
 const lookOf = text => ({ ...LOOK, ...(text && JSON.parse(text)) });
@@ -57,9 +65,11 @@ export function openDatabase(dir) {
   db.exec(SCHEMA);
   // Kolumnen kom i version 2.6. Äldre databaser får den vid start, och spelarna behåller sina färger.
   if (!db.prepare('PRAGMA table_info(profiles)').all().some(c => c.name === 'look')) db.exec('ALTER TABLE profiles ADD COLUMN look TEXT');
+  // Samlingen kom i version 3.5
+  if (!db.prepare('PRAGMA table_info(profiles)').all().some(c => c.name === 'saved')) db.exec('ALTER TABLE profiles ADD COLUMN saved TEXT');
   const q = {}; // förberedda frågor återanvänds
   const sql = text => (q[text] ??= db.prepare(text));
-  const profileRow = r => ({ id: r.id, name: r.name, jacket: r.jacket, hat: r.hat, ...lookOf(r.look), limits: r.limits ? JSON.parse(r.limits) : null });
+  const profileRow = r => ({ id: r.id, name: r.name, jacket: r.jacket, hat: r.hat, ...lookOf(r.look), limits: r.limits ? JSON.parse(r.limits) : null, ...savedOf(r.saved) });
   const needProfile = id => sql('SELECT * FROM profiles WHERE id = ?').get(id) ?? (() => { throw new ApiError(404, 'Spelaren finns inte.'); })();
 
   return {
@@ -79,9 +89,9 @@ export function openDatabase(dir) {
     changeProfile(id, b) {
       const old = needProfile(id), name = 'name' in b ? cleanName(b.name) : old.name;
       if (this.profiles().some(p => p.id !== id && p.name.toLowerCase() === name.toLowerCase())) throw new ApiError(409, 'Det finns redan en spelare med det namnet.');
-      sql('UPDATE profiles SET name = ?, jacket = ?, hat = ?, look = ?, limits = ? WHERE id = ?').run(name,
+      sql('UPDATE profiles SET name = ?, jacket = ?, hat = ?, look = ?, limits = ?, saved = ? WHERE id = ?').run(name,
         'jacket' in b ? match(b.jacket, COLOR, 'jacka') : old.jacket, 'hat' in b ? match(b.hat, COLOR, 'mössa') : old.hat, cleanLook(b, lookOf(old.look)),
-        'limits' in b ? cleanLimits(b.limits) : old.limits, id);
+        'limits' in b ? cleanLimits(b.limits) : old.limits, cleanSaved(b, savedOf(old.saved)), id);
       return profileRow(needProfile(id));
     },
     removeProfile(id) { needProfile(id); sql('DELETE FROM profiles WHERE id = ?').run(id); return { ok: true }; },

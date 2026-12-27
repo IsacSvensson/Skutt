@@ -15,6 +15,7 @@ export async function start({ w = 480, h = 360, body = true, url, args = [] } = 
   page.on('pageerror', e => log.push('FEL ' + String(e.stack ?? e).slice(0, 500)));
   page.on('request', r => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
   if (body) await page.addInitScript(fakePlayer);
+  if (process.env.DJUR) await page.addInitScript(id => { setInterval(async () => { if (!window.snospurten) return; const s = await import('/js/samling.js'); if (!s.palOnTrack()) s.setPal(id); }, 300); }, process.env.DJUR);   // DJUR=rav ger en följeslagare i vilket test som helst
   await page.goto(url);
   return { page, db, url, log, outside, close: async () => { await browser.close(); app?.close(); app?.closeAllConnections(); } };
 }
@@ -50,6 +51,7 @@ function fakePlayer() {
     if (S.game.bonus?.items.length && !P.lazy) { const c = S.nextCue(); P.pose = null; P.hand = c?.cue === 'upp' && c.left < 0.6 ? 1 : 0; if (c && !c.id.acted && c.left < 0.65 && c.cue !== 'upp' && c.cue !== 'bra') { if (c.cue !== 'hoppa') { c.id.acted = true; P.goal = (c.lane - 1) * 0.38; } else if (c.left < 0.2) { c.id.acted = true; P.do('jump'); } } return; }
     const star = S.game.stars.find(s => !s.done && s.side); P.hand = star && -star.z / S.game.speed < 0.8 ? star.side : 0;
     P.pose = S.game.boss?.tired || (S.game.chase?.running && !P.lazy) ? 'snoboll' : P.power && S.powerReady() ? P.power : null;
+    const f = S.nextCue(); if (f?.find && P.finds !== false && f.lane !== S.player.lane) P.goal = (f.lane - 1) * 0.38;   // kliver till sakerna i samlingen
     const r = S.game.rows.find(r => !r.done); if (r?.then && !r.jumped && r.acted && -r.z / S.game.speed < 0.5) { r.jumped = true; P.long = 0; P.do(r.then === 'low' ? 'jump' : 'duck'); } if (!r || r.acted || S.game.power) return; const eta = -r.z / S.game.speed;
     if (r.type !== 'block' && eta < 0.45 + Math.random() * 0.1) { r.acted = true; P.long = r.hold || 0; P.do(r.type === 'low' ? 'jump' : 'duck'); }
     if (r.type === 'block' && eta < 1.1) { r.acted = true; const l = S.player.lane; if (r.blocked.includes(l)) P.goal = ([0, 1, 2].filter(x => !r.blocked.includes(x)).sort((a, b) => Math.abs(a - l) - Math.abs(b - l))[0] - 1) * 0.38; }

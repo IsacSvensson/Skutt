@@ -99,6 +99,8 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 
 **Hinder.** Låga hinder hoppar man över, höga duckar man under och blockader kliver man förbi. Några hinder glider mellan filerna eller skjuter upp ur marken, men de är alltid på plats när signalen visas. Andra faller från himlen: en skugga med röd ring visar filen i god tid, och saken landar en bra bit framför figuren. I Fjälltoppen kommer hindren lite i taget: rullande hinder och tunnlar från nivå 2, fallande från nivå 3, diken och glidande från nivå 4, uppskjutande från nivå 5 och två fallande samtidigt från nivå 6. Nivåerna ändras i `intro` i `config.js`. Tidsrundan har alla hinder direkt. Från nivå 2 kommer tunnlar där man ska hålla sig nere i knappt en sekund. Från nivå 5 kommer dubbelhinder: kliv till den fria filen och hoppa eller ducka där.
 
+**Samlingen.** I varje värld finns fem saker att hitta, 25 totalt. De ligger då och då i en fil, med en gul ljuspelare och en pil som visar vägen. Missar man en kommer den tillbaka. Den som har hittat alla fem i en värld får världens följeslagare: räven, apan, enhörningen, dinosaurien eller punkigelkotten. Den springer bredvid och hjälper inte till med hindren. Under **Samlingen** i menyn ser man vad som är hittat och väljer vem som ska följa med. Allt sparas per spelare på servern, men inte för gäster.
+
 **Bossar.** Frostjätten, Gorillakungen, Geléjätten eller Vulkanosaurien kommer på nivå 5, 10, 15 och så vidare. Bossen kastar några hinder i taget och blir sedan trött i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast mot bossen. Nivåns klocka står still under kampen. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
 
 **Slumpad ordning.** Mellan bossarna kommer jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2, samma sak kommer aldrig tre gånger i rad och ibland är en nivå utan händelse. Nivåns klocka står still under tiden.
@@ -129,6 +131,8 @@ Föräldrasidan har en knapp som laddar ned loggen: varje runda, varje hinder oc
 
 ## Utveckling
 
+Planerade idéer står i `TODO.md`.
+
 Kräver Node 24.
 
 ```bash
@@ -149,6 +153,7 @@ node test/webb/boss.mjs               # MILJO=djungel, godis eller spel byter mi
 node test/webb/hinder.mjs
 node test/webb/fall.mjs
 node test/webb/nytt.mjs
+node test/webb/samling.mjs
 node test/webb/bonus.mjs              # MILJO= byter miljö
 node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med flera
 ```
@@ -164,6 +169,7 @@ node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med fler
 | `public/js/recorder.js` | Loggen per hinder |
 | `public/js/vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js` | De fem miljöerna: hinder, landmärken, djur och växter |
 | `public/js/fallande.js` | Sakerna som faller från himlen, två per värld |
+| `public/js/samling.js` | De 25 sakerna, följeslagarna och deras bilder i menyn |
 | `public/js/former.js` | Mjuka grundformer som miljöerna och figurerna byggs av |
 | `public/js/mark.js`, `bana.js`, `himmel.js` | Terrängen, banans yta och himlarna |
 | `public/js/karaktar.js`, `avatar.js` | Figurerna: utseende, ansiktsuttryck och porträtt, samt hur de rör sig |

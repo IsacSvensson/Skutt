@@ -240,7 +240,7 @@ test('3-2-1 mäter om normalläget när någon har flyttat sig eller bytt plats'
 test('den längsta tunneln flyttar inte normalläget', () => {
   const r = new PoseReader(); r.setBase(child(1)); playChild(r, 2, () => 1, () => 0); const y = r.base.y, held = playChild(r, 2.4, () => 1, s => -0.4 - 0.03 * Math.sin(s * 9), 2); assert.ok(held.slice(3).every(x => x.ducking)); assert.ok(Math.abs(r.base.y - y) < 0.01);
 });
-test('gamla, för höga gränser sänks', () => { const r = new PoseReader(); r.setLimits({ jump: 0.135, duck: 0.22, lane: 0.178 }); assert.deepEqual(r.limits, { jump: 0.09, duck: 0.18, lane: 0.178 }); });
+test('gamla, för höga gränser sänks', () => { const r = new PoseReader(); r.setLimits({ jump: 0.135, duck: 0.22, lane: 0.178 }); assert.deepEqual(r.limits, { jump: 0.08, duck: 0.18, lane: 0.178 }); });
 test('fallande hinder: skuggan syns i god tid och saken ligger still innan den når figuren', () => {
   const c = CONFIG.falling;
   for (const cue of [2.4, c.cueMin]) for (const order of [0, 1]) {
@@ -261,4 +261,10 @@ test('ett vanligt kliv från en yttre fil stannar i mitten', () => {
     assert.deepEqual(lanes(3.4, [0.5, side * 0.21], [1.5, 0], [2.6, -side * 0.21]), [out, 1, 2 - out], 'stannar i mitten och kliver vidare direkt');
     assert.deepEqual(lanes(3.1, [0.5, side * 0.3], [2, -side * 0.45]), [out, 1, 2 - out], 'ett riktigt långt kliv'); assert.deepEqual(lanes(2, [0.5, side * 0.21]), [out], 'från mitten räcker ett kort kliv');
   }
+});
+test('pilen hjälper till när ett kliv hamnar mitt på gränsen', () => {
+  const lanes = (want, from, to) => { const r = calibrated(1, { lane: 0.15 }); r.reset(); const seen = []; for (let i = 0; i < 2.4 * FPS; i++) { const t = i / FPS, k = Math.min(1, Math.max(0, (t - 1.4) / 0.4)); r.want = t > 1.2 ? want : null; const e = r.update(person({ x: from + (to - from) * k, noise: 0.002 }), 10 + t, 1 / FPS); if (seen.at(-1) !== e.lane) seen.push(e.lane); } return seen; };
+  assert.deepEqual(lanes(1, -0.4, -0.15), [1, 0, 1].slice(lanes(1, -0.4, -0.15)[0] === 0 ? 1 : 0), 'in mot mitten'); assert.equal(lanes(null, -0.4, -0.15).at(-1), 0, 'utan pil händer inget');
+  assert.equal(lanes(0, 0.1, -0.15).at(-1), 0, 'ut åt sidan'); assert.equal(lanes(0, -0.15, -0.15).at(-1), 1, 'den som står still flyttas inte');
+  assert.equal(lanes(2, -0.25, 0.25).at(-1), 2, 'förbi mitten när pilen pekar dit'); assert.equal(lanes(1, -0.25, 0.25).at(-1), 1, 'men inte annars');
 });
