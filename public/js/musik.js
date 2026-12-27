@@ -1,9 +1,8 @@
 /* Musikvärlden: brittisk indierock i moll, med radhusgata, skivaffär, lerig festival, replokal och arena.
-   Alla skyltar, instrument och figurer är egna. Högtalare och publik rör sig i takt med bandet i band.js. */
+   Alla skyltar, instrument och figurer är egna. Högtalare och publik rör sig i en jämn takt. */
 import * as THREE from '/vendor/three/three.module.js';
 import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, ditch, onto } from './former.js';
 import { makeSite } from './mark.js';
-import { band } from './band.js';
 
 /* Världen går i moll: kväll, regn och dis. low = ljuset som dröjer kvar vid horisonten, disc = en blek sol i diset. */
 export const MUSIC_THEMES = {
@@ -219,7 +218,7 @@ export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }
     const string = new THREE.Mesh(build([0, 1].flatMap(k => { const z = 6 + k * 12, line = sag([-6.6, 7.4, z], [6.6, 7.4, z + 1.5], 1.1, 14); return [[limb(line, 0.03, 4), INK], ...line.slice(1, -1).map(([x, y, q], j) => [ball, [GOLD, PINK, '#7fe6ff', GLOW][j % 4], [x, y - 0.2, q], O, [0.14, 0.18, 0.14], 1.7]), ...[-1, 1].map(a => [limb([[a * 6.6, -0.5, z + (a > 0 ? 1.5 : 0)], [a * 6.6, 7.5, z + (a > 0 ? 1.5 : 0)]], 0.08, 6), INK])]; }), 'ingen'), matte); g.add(string);
     const tones = [0, 1, 2].map(k => { const m = place(notes[(k + i) % 3], (i % 2 ? 1 : -1) * (5.4 + k * 0.7), 15 + k * 2.2, 0, 1.6 + k * 0.6); return m; }); moving.push(t => tones.forEach((m, k) => { m.position.y = 1.9 + k * 0.6 + 0.3 * Math.sin(t * 2 + k * 1.4); m.rotation.y = 0.6 * Math.sin(t * 1.3 + k); }));
     hill.forEach((geo, k) => site.spread(geo, 2, { x: [60, 78], pow: 1, s: [17, 26], tall: [0.7, 1], sink: 0.08, room: 0, first: k }));
-    g.add(halo(glow, i === 4 ? '#ff9adc' : '#ffc46a', 4.6)); site.ground(); g.userData.tick = t => { const beat = band.beat(t); if (i === 4) { film.offset.x = Math.floor(beat * 2) / 16; show.color.setScalar(0.78 + 0.3 * (1 - beat % 1) ** 2); } for (const f of moving) f(t, beat); };
+    g.add(halo(glow, i === 4 ? '#ff9adc' : '#ffc46a', 4.6)); site.ground(); g.userData.tick = t => { const beat = t * 2.1; /* slag */ if (i === 4) { film.offset.x = Math.floor(beat * 2) / 16; show.color.setScalar(0.78 + 0.3 * (1 - beat % 1) ** 2); } for (const f of moving) f(t, beat); };
     return g;
   }
   const notes = [GOLD, PINK, '#7fe6ff'].map(k => build(note(k, 1.4), 'ingen'));

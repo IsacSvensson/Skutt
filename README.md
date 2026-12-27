@@ -107,7 +107,7 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 
 **Jakter.** I en jakt vänder sig kameran och visar vad som kommer bakifrån. Banan är fri i 14 sekunder, och man springer på stället eller trummar med händerna för att öka försprånget. Första gången räcker ungefär en rörelse i sekunden. Den som kommer undan lätt får en snabbare jägare nästa gång, och den som inte hinner undan får en långsammare. Det sparas för varje spelare på datorn. Den som kommer undan får 50 poäng och ett hjärta om något saknas. Ingen kan förlora, och nivåns klocka står still. Jägarna turas om och kommer vid olika tidpunkter: lavinen och jättesnöbollen i vintern, jättestenen och dinosaurien i djungeln, karamellfloden och jättekaramellen i godisvärlden, dinosaurien och tornadon i TV-spelsvärlden samt turnébussen och jättetrumman i musikvärlden. Kryssa ur *Jakter* i menyn för att spela utan.
 
-**Musikvärlden.** Här samlar man noter i stället för stjärnor. Världen är en engelsk stad på kvällen, i regn, dis och scenljus, med radhus, skivaffär, lerig festival, replokal och arena. Bandet spelar en egen låt i h-moll som räknas fram i webbläsaren, utan ljudfiler. Den blir tuffare under bossar och jakter, och högtalare och publik rör sig i takt. Musiken sänks när signalerna och rösten hörs. Kryssa ur *Bandet spelar* i menyn för att spela utan. Skyltar, instrument och figurer är egna, och inga riktiga band finns med.
+**Musikvärlden.** Här samlar man noter i stället för stjärnor. Världen är en engelsk stad på kvällen, i regn, dis och scenljus, med radhus, skivaffär, lerig festival, replokal och arena. Högtalare och publik rör sig i takt. Skyltar, instrument och figurer är egna, och inga riktiga band finns med.
 
 **Turas om.** Välj flera spelare i menyn. Efter varje runda håller nästa barn upp händerna, och kameran ställs in på nytt av sig själv.
 
@@ -158,7 +158,6 @@ node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med fler
 | `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, bosskampens gång, poäng och hjärtan |
 | `public/js/boss.js`, `bossar.js` | Hur bossarna rör sig och ser ut |
 | `public/js/bonus.js` | Hur bonusbanorna ser ut |
-| `public/js/band.js` | Musikvärldens låt: ackord, melodi och hur den räknas fram |
 | `public/js/jakt.js` | Jägarna: hur de byggs och rör sig |
 | `public/js/recorder.js` | Loggen per hinder |
 | `public/js/vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js` | De fem miljöerna: hinder, landmärken, djur och växter |
