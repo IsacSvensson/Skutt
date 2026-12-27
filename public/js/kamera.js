@@ -1,25 +1,54 @@
-/* Regin: kameran i 3D-världen. Varje läge har en plats och en blickpunkt, och kameran glider mjukt mellan dem. */
-import { clamp, damp, mix, smooth, calmMotion } from './util.js';
-import { V3, camera, updateTheme } from './world.js';
+/* Regin: kameran i 3D-världen. Varje läge är en tagning som beskrivs från figuren: vinkel runt om, avstånd, höjd, blickpunkt och bildvinkel.
+   Kameran glider alltid i en båge runt figuren mellan tagningarna, så den åker aldrig rakt igenom hen. */
+import { clamp, damp, mix, calmMotion } from './util.js';
+import { V3, camera, updateTheme, bild } from './world.js';
 import { fit } from './grafik/ritare.js';
 import { game, player } from './spel/lage.js';
 import { ui } from './ui/skarm.js';
 import { calibration } from './ui/kalibrering.js';
 
-export const view = { pos: V3(-5.4, 1.9, -5.2), look: V3(0, 1.15, 0), sx: 0, sy: 0, face: 1 };
-const aim = V3(); let fovExtra = 0, turn = 0;
-export function updateCamera(dt) {
-  const { w, h } = fit(), narrow = w <= 760, playing = ui.mode === 'spel' || ui.mode === 'paus' || (ui.mode === 'kalibrering' && calibration.resume), demo = ui.mode === 'kalibrering' && !!calibration.practice, dresser = ui.mode === 'ny';
-  // I jakten svänger kameran runt figuren och visar vad som kommer bakifrån
-  turn = clamp(turn + (playing && game.scene?.front ? 1 : -1) * dt / (calmMotion.matches ? 0.01 : 1.1), 0, 1); const swing = smooth(0, 1, turn), side = Math.PI * swing;
-  view.face += (((playing && swing < 0.5) || demo ? 0 : 1) - view.face) * damp(3, dt); if (view.face < 0.002) view.face = 0; updateTheme(0, view.face);   // i menyn lyser solen på ansiktet, i spelet på ryggen
-  const aspect = w / h, k = damp(mix(3.2, 14, Math.min(1, turn * 4)), dt), far = clamp(1.15 / aspect, 1, 1.7);   // i stående format backar kameran så att alla filer får plats
-  view.pos.lerp(playing ? aim.set(player.x * 0.32 * (1 - swing) - Math.sin(side) * 5 - 1.1 * swing, mix(3.7 * mix(1, far, 0.6), 2.5 * mix(1, far, 0.3), swing), Math.cos(side) * mix(6.4, 7, swing) * far) : demo ? aim.set(0, 2.9, 6.8) : dresser ? aim.set(0, 1.35, narrow ? -6.4 : -4.3) : aim.set(-5.4, 1.9, -5.2), k);
-  view.look.lerp(playing ? aim.set(player.x * 0.32 * (1 - swing), mix(1.15, 2.2, swing), -7 * Math.cos(side)) : demo ? aim.set(0, 1.4, 0) : dresser ? aim.set(0, 0.98, 0) : aim.set(0, 1.15, 0), k);
-  // Skjuter bilden åt sidan så att panelen inte täcker figuren
-  view.sx += ((playing || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing || !narrow ? 0 : 0.27) - view.sy) * k;
-  camera.position.copy(view.pos); camera.position.y += player.fly * 2.2 - (calmMotion.matches ? 0 : 0.14 * player.land);   // följer med upp när figuren flyger
-  if (game.shake > 0 && !calmMotion.matches) { const a = game.shake ** 2 * 0.22; camera.position.x += (Math.random() - 0.5) * a * 2; camera.position.y += (Math.random() - 0.5) * a * 2; }
-  camera.lookAt(view.look.x, view.look.y + player.fly * 1.6, view.look.z); camera.aspect = aspect; camera.fov = (aspect < 1 ? 66 : 55) + fovExtra; fovExtra += ((calmMotion.matches ? 0 : Math.min(10, game.ride?.boost ?? 0)) - fovExtra) * k;   // vidare bild ger fartkänsla
-  camera.setViewOffset(w, h, -view.sx * w, view.sy * h, w, h);   // uppdaterar även projektionen
+/* ang: 0 = bakom figuren, −π = rakt framför, π/2 = från sidan med färden åt höger. soft = sekunder innan kameran är framme. */
+const shot = (ang, rad, h, look = [0, 1.15, 0], more) => ({ ang, rad, h, look: V3(...look), shift: 0, fov: 0, roll: 0, near: 0.1, soft: 0.3, ...more });
+const SHOTS = {
+  meny: shot(-2.34, 7.5, 1.9), klader: shot(-Math.PI, 4.3, 1.35, [0, 0.98, 0]), ovning: shot(0, 6.8, 2.9, [0, 1.4, 0]), slut: shot(-2.75, 5.4, 1.5, [0, 1.2, 0], { soft: 0.55 }),
+  spel: shot(0, 6.4, 3.7, [0, 1.15, -7]), bakat: shot(-2.985, 7.1, 2.5, [0, 2.2, 7], { soft: 0.36 }),
+};
+export const view = { ang: -2.34, rad: 7.5, h: 1.9, shift: 0, look: V3(0, 1.15, 0), fov: 0, roll: 0, sx: 0, sy: 0, face: 1, speed: { ang: 0, rad: 0, h: 0, shift: 0, x: 0, y: 0, z: 0, fov: 0, roll: 0 } };
+
+/* Kritiskt dämpad fjäder: mjuk start, mjukt stopp och aldrig förbi målet */
+function ease(o, key, to, v, vk, soft, dt) {
+  const w = 2 / soft, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), d = o[key] - to, t = (v[vk] + w * d) * dt; v[vk] = (v[vk] - w * t) * e; o[key] = to + (d + t) * e;
 }
+let dip = 0, dipV = 0, landed = 0, clock = 0, rush = 0;
+const noise = (t, k) => Math.sin(t * 31 + k * 7.1) * 0.6 + Math.sin(t * 47.3 + k * 3.7) * 0.4;
+
+export function updateCamera(dt) {
+  const { w, h } = fit(), aspect = w / h, narrow = w <= 760, calm = calmMotion.matches, resume = ui.mode === 'kalibrering' && calibration.resume, playing = ui.mode === 'spel' || ui.mode === 'paus' || resume, scene = playing ? game.scene : null;
+  const name = playing ? (scene?.front ? 'bakat' : 'spel') : ui.mode === 'kalibrering' && calibration.practice ? 'ovning' : ui.mode === 'ny' ? 'klader' : ui.mode === 'slut' ? 'slut' : 'meny', s = scene?.view ?? SHOTS[name], v = view.speed; clock += dt;
+  // Smal skärm: kameran backar så att alla filer får plats
+  const far = playing ? clamp(1.15 / aspect, 1, 1.7) : name === 'klader' && narrow ? 1.5 : 1, own = !!scene?.view, soft = calm ? 0.06 : s.soft;
+  ease(view, 'ang', s.ang + (name === 'slut' && !calm ? 0.35 * Math.sin(clock * 0.35) : 0), v, 'ang', soft * 1.15, dt); ease(view, 'rad', s.rad * mix(1, far, s.stay ?? 1), v, 'rad', soft, dt); ease(view, 'h', s.h * mix(1, far, 0.6), v, 'h', soft, dt);
+  const follow = own ? s.follow ?? 0.32 : name === 'spel' ? 0.34 : 0; ease(view, 'shift', s.shift + player.x * follow, v, 'shift', 0.2, dt);
+  ease(view.look, 'x', s.look.x + player.x * follow * 1.35, v, 'x', 0.17, dt); ease(view.look, 'y', s.look.y, v, 'y', soft, dt); ease(view.look, 'z', s.look.z, v, 'z', soft, dt);
+  view.face += ((playing && Math.abs(view.ang) < 1.7 || name === 'ovning' ? 0 : 1) - view.face) * damp(3, dt); if (view.face < 0.002) view.face = 0; updateTheme(0, view.face);   // i menyn lyser solen på ansiktet, i spelet på ryggen
+  // Skjuter bilden åt sidan så att panelen inte täcker figuren
+  const k = damp(3.4, dt); view.sx += ((playing || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing || !narrow ? 0 : 0.27) - view.sy) * k;
+
+  // Kroppen känns i kameran: den sjunker i landningen, lutar i filbytet och skakar mjukt av en smäll
+  if (player.land > landed) dipV -= player.big ? 2.4 : 1.35; landed = player.land;
+  for (let left = Math.min(dt, 0.1); left > 0.0001; left -= 0.016) { const q = Math.min(left, 0.016); dipV += (-dip * 210 - dipV * 17) * q; dip += dipV * q; }
+  game.punch = Math.max(0, game.punch - dt * 2.4); const a = calm ? 0 : game.shake ** 2, live = calm || !playing ? 0 : 1;
+  ease(view, 'roll', s.roll - live * clamp(player.vx * 0.0045, -0.05, 0.05), v, 'roll', 0.14, dt);
+  ease(view, 'fov', s.fov + live * (clamp((game.speed - 12) * 0.32, 0, 4.5) + Math.min(9, game.ride?.boost ?? 0) + game.punch * 6), v, 'fov', 0.16, dt);
+
+  const px = view.shift + Math.sin(view.ang) * view.rad, pz = Math.cos(view.ang) * view.rad, lift = player.fly;
+  camera.position.set(px + noise(clock, 1) * a * 0.2, view.h + lift * 2.2 + (own ? 0 : player.y * 0.07) + live * dip + noise(clock, 2) * a * 0.2, pz + noise(clock, 3) * a * 0.12);   // följer med upp när figuren flyger
+  camera.up.set(Math.sin(view.roll + noise(clock, 4) * a * 0.02), Math.cos(view.roll), 0); camera.lookAt(view.look.x, view.look.y + lift * 1.6 + live * dip * 0.5, view.look.z);
+  camera.near = s.near; camera.aspect = aspect; camera.fov = (aspect < 1 ? 66 : 55) + view.fov; camera.setViewOffset(w, h, -view.sx * w, view.sy * h, w, h);   // uppdaterar även projektionen
+
+  // Farten syns i bildens kanter
+  rush += ((live ? clamp((game.speed - 17) / 17, 0, 0.85) + game.punch * 0.45 : 0) - rush) * damp(5, dt); bild.look.speed.value = rush < 0.02 ? 0 : rush;
+}
+/* En ny runda: kameran börjar framför figuren och svänger runt bakom ryggen */
+export function sweepIn() { if (calmMotion.matches) return; Object.assign(view, { ang: -2.5, rad: 4.6, h: 1.25, shift: player.x }); view.look.set(player.x, 1.1, 0); for (const k in view.speed) view.speed[k] = 0; }
+export { shot };

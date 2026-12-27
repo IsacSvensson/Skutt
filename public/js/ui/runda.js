@@ -12,10 +12,11 @@ import { bigText, chosenMode, flashText, setMode, show, ui } from './skarm.js';
 import { nextPlayer, people, setPlayer, worldOf } from './spelare.js';
 import { goMenu } from './meny.js';
 import { calibration, endTry, powers } from './kalibrering.js';
+import { sweepIn } from '../kamera.js';
 
 /* counting = sekunder kvar av 3-2-1. newest = den senaste rundans nummer i topplistan. */
-export const round = { key: 'fjall', counting: 0, startedAt: 0, frames: 0, playTime: 0, tooClose: 0, newest: null };
-export const running = () => (ui.mode === 'spel' && !game.waiting && round.counting <= 0) || (game.auto && ui.mode !== 'paus' && ui.mode !== 'ny');
+export const round = { key: 'fjall', counting: 0, startedAt: 0, frames: 0, playTime: 0, tooClose: 0, newest: null, record: false };
+export const running = () => (ui.mode === 'spel' && !game.waiting && round.counting <= 0) || (game.auto && !['paus', 'ny', 'slut'].includes(ui.mode));
 
 /* ---------- 3-2-1 innan spelet fortsätter efter paus, omkalibrering eller när spelaren kommer tillbaka i bild ---------- */
 let shown = 0, settle = new Settle();
@@ -31,11 +32,11 @@ export function countDown(dt) {
 
 /* ---------- Start, paus och slut ---------- */
 export function startRound(again = false) {
-  const { who } = people; Object.assign(round, { key: chosenMode(), startedAt: Date.now(), frames: 0, playTime: 0, newest: null, counting: 0 }); powers.reset();
+  const { who } = people; Object.assign(round, { key: chosenMode(), startedAt: Date.now(), frames: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
   if (game.byCamera) { reader.setBase(reader.base, reader.home); round.tooClose = 0; }
   resetRound({ key: round.key, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, events: [$('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), heat: +store.get('jakt.' + who.id) || 0,
     finds: Object.keys(CONFIG.finds.worlds[env.name].things).filter(id => !who.found.includes(id)) });
-  on.level(1, true); on.score(); setMode('spel');
+  on.level(1, true); on.score(); setMode('spel'); sweepIn();
   if (again && game.byCamera) countIn(); else { flashText('Kör!'); sound.go(); }   // en ny runda börjar med 3-2-1, då mäts normalläget om
 }
 export function playAgain() {
@@ -65,12 +66,12 @@ on.end = async () => {
   const next = nextPlayer(); $('igen').textContent = next ? `Nästa: ${next.name}` : 'Spela igen'; $('slutTips').textContent = next ? `${next.name}: håll upp båda händerna över huvudet när du står på plats.` : 'Håll upp båda händerna över huvudet för att spela igen.';
   $('slutFynd').lastElementChild.replaceChildren(...g.tally.finds.map(([, id]) => { const f = document.createElement('figure'), name = document.createElement('figcaption'); name.textContent = worldOf(id).things[id]; f.append(icon(id), name); return f; })); show('slutFynd', g.tally.finds.length > 0);
   show('slutTips', g.byCamera); show('placering', false);
-  setMode('slut'); sound.end(); resetRound({ auto: true });      // banan rullar vidare bakom resultatet
+  setMode('slut'); sound.end(); resetRound({ auto: true });      // figuren firar bakom resultatet
   const id = round.newest, res = await saved;
   if (id !== round.newest || ui.mode !== 'slut' || people.who.id === null) return;
   $('placering').textContent = !res ? 'Servern svarar inte. Rundan sparas så fort den är tillbaka.' : !res.counts ? 'Rundor utan kamera räknas inte på topplistan.'
     : res.record && res.before !== null ? `Nytt personligt rekord! Plats ${res.place} på listan.` : `Plats ${res.place} på listan.`;
-  show('placering', true); if (res?.record && res.before !== null) sound.streak();
+  show('placering', true); if (res?.record && res.before !== null) { round.record = true; ui.since = performance.now(); sound.streak(); }   // firandet börjar om
 };
 // Fjälltoppen räknas även när man slutar i förtid. En avbruten tidsrunda loggas men räknas inte.
 $('pausMeny').onclick = () => { if (ui.mode === 'paus' && !game.auto) report(game.mode.climb); goMenu(); };

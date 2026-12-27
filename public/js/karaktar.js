@@ -1,17 +1,16 @@
-/* Figurerna: huvud med målat ansikte, hår i fyra frisyrer, kläder för varje miljö, och porträtten i menyn.
-   Allt byggs i kod. Framåt är −z och varje del hänger från sin led. Rörelserna finns i avatar.js. */
+/* Figurerna: huvudet, hår i fyra frisyrer, kläder för varje miljö, och porträtten i menyn.
+   Allt byggs i kod. Framåt är −z och varje del hänger från sin led. Ansiktet finns i ansikte.js och rörelserna i avatar.js. */
 import { THREE, V3, Color, Mesh, Group, env, matte, makeMatte, canvasTexture, build, box, ball, cyl } from './world.js';
+import { makeFace, mul, blend } from './ansikte.js';
 import { photo, studioLights, toCanvas } from './grafik/foto.js';
 import { fade, striped, swirl, swirlBall, turned, onto } from './former.js';
 import { guitar } from './musik.js';
 import { clamp, smooth } from './util.js';
 
-export const LEN = { uarm: 0.235, farm: 0.215, thigh: 0.265, shin: 0.265, torso: 0.44, shoulder: 0.2, hip: 0.1, foot: 0.12 };
+export const LEN = { uarm: 0.235, farm: 0.215, thigh: 0.265, shin: 0.265, torso: 0.44, shoulder: 0.2, hip: 0.1, foot: 0.107 };   // foot = från ankeln till sulan
 export const LOOK = { jacket: '#d62839', hat: '#2f7fb5', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c' };
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, two = [-1, 1];
-// Färger blandas som ögat ser dem (sRGB), så att mörkt hår inte blir grått
-const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), hex = v => '#' + v.map(x => Math.round(clamp(x, 0, 255)).toString(16).padStart(2, '0')).join('');
-const mul = (c, f) => hex(rgb(c).map(x => x * f)), blend = (a, b, t) => { const q = rgb(b); return hex(rgb(a).map((x, i) => x + (q[i] - x) * t)); };
+// mul och blend räknar med färgerna som ögat ser dem (sRGB), så att mörkt hår inte blir grått
 
 /* ---------- Mjuka grundformer ---------- */
 // Nya normaler efter en omformning, även över sömmen där kanterna möts
@@ -60,61 +59,6 @@ const headGeo = (() => {
   for (let i = 0; i < p.count; i++) { v.copy(skull(v.fromBufferAttribute(p, i))); const back = v.z > 0.06; uv.setXY(i, back ? (v.x > 0 ? 0.02 : 0.98) : 0.5 - v.x / FACE, 0.5 + v.y / FACE); p.setXYZ(i, v.x, v.y + MID, v.z); }
   return weld(g);
 })();
-
-/* Ansiktet målas i sex uttryck på samma bild, så att det går att byta utan ny textur */
-export const MOODS = ['glad', 'oj', 'nojd', 'skratt', 'blink', 'bus'];
-const T = 512, faces = {};
-const faceFor = (skin, hair) => (faces[skin + hair] ??= canvasTexture(T * 3, T * 2, (c, W, H) => {
-  const dark = mul(skin, 0.62), warm = blend(skin, '#d8452f', 0.42), brow = mul(hair, new Color(hair).getHSL({}).l > 0.45 ? 0.62 : 0.85), light = new Color(skin).getHSL({}).l > 0.4;
-  c.fillStyle = skin; c.fillRect(0, 0, W, H); c.lineCap = c.lineJoin = 'round';
-  const line = (color, w, ...cmd) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(cmd[0], cmd[1]); c.quadraticCurveTo(...cmd.slice(2)); c.stroke(); };
-  const glow = (x, y, r, color, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, color); g.addColorStop(1, color + '00'); c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; };
-  const dot = (x, y, rx, ry, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); };
-  MOODS.forEach((mood, n) => {
-    c.save(); c.translate((n % 3) * T, Math.floor(n / 3) * T); c.beginPath(); c.rect(0, 0, T, T); c.clip();
-    glow(256, 330, 150, warm, 0.1);
-    for (const s of two) {
-      c.save(); c.translate(256, 0); c.scale(s, 1);
-      glow(142, 330, 54, warm, light ? 0.75 : 0.5);                                      // rosiga kinder
-      const X = 90, Y = 258, shut = mood === 'skratt' || mood === 'blink', wide = mood === 'oj' ? 1.1 : mood === 'bus' ? 0.86 : 1;
-      if (shut) {                                                                       // blundande ögon: en glad båge, eller en stilla
-        const up = mood === 'skratt' ? -34 : 24; line('#2a1712', 13, X - 46, Y + 10, X, Y + 10 + up * 1.5, X + 48, Y + 8);
-        for (const d of [44]) line('#2a1712', 7, X + d, Y + 4 + up * 0.35, X + d + 10, Y - 2 + up * 0.3, X + d + 15, Y - 10 + up * 0.3);
-      } else {
-        glow(X, Y + 4, 82, dark, 0.28);
-        const eye = () => { c.beginPath(); c.moveTo(X - 50, Y + 14); c.bezierCurveTo(X - 44, Y - 58 * wide, X + 32, Y - 74 * wide, X + 53, Y + 2); c.bezierCurveTo(X + 48, Y + 62, X - 34, Y + 70, X - 50, Y + 14); };
-        eye(); c.fillStyle = '#fffdf8'; c.fill(); c.save(); eye(); c.clip();
-        const ix = X - 3, iy = Y + 1, g = c.createRadialGradient(ix, iy + 16, 4, ix, iy, 41); g.addColorStop(0, '#c98244'); g.addColorStop(0.55, '#7b4320'); g.addColorStop(1, '#3a1c0e');
-        dot(ix, iy, 40, 44, '#2b150b'); dot(ix, iy, 37, 41, g); dot(ix, iy, 20, 23, '#140a07');
-        for (let i = 0; i < 18; i++) { const a = i * 0.35; line('rgba(255,190,120,.22)', 2, ix + cos(a) * 22, iy + sin(a) * 25, ix + cos(a) * 28, iy + sin(a) * 31, ix + cos(a) * 34, iy + sin(a) * 38); }
-        c.fillStyle = 'rgba(60,30,30,.28)'; c.fillRect(X - 60, Y - 80, 130, 46 + 8 * (1 - wide));  // skugga från ögonlocket
-        c.restore();
-        dot(ix - s * 13, iy - 15, 12, 14, '#ffffff'); dot(ix + s * 14, iy + 17, 6, 7, 'rgba(255,255,255,.8)');
-        c.strokeStyle = '#2a1712'; c.lineWidth = 11; c.beginPath(); c.moveTo(X - 51, Y + 12); c.bezierCurveTo(X - 44, Y - 58 * wide, X + 32, Y - 74 * wide, X + 55, Y); c.stroke();
-        for (const [d, h] of [[52, -16]]) line('#2a1712', 7, X + d - 4, Y + h * wide, X + d + 7, Y + h * wide - 5, X + d + 13, Y + h * wide - 14);
-        line(dark, 4, X - 38, Y - 58 * wide, X + 4, Y - 84 * wide, X + 44, Y - 50 * wide); line(dark, 3, X - 26, Y + 58, X + 4, Y + 66, X + 34, Y + 50);
-      }
-      // Ögonbrynen bär mycket av uttrycket
-      const lift = { oj: -22, bus: 12, skratt: -8, nojd: -2 }[mood] ?? -6, tilt = { oj: 4, bus: 20 }[mood] ?? -3;
-      c.strokeStyle = brow; for (const [w, o] of [[19, 0], [12, 1]]) { c.lineWidth = w; c.beginPath(); c.moveTo(X - (o ? 48 : 34), 176 + lift + tilt); c.quadraticCurveTo(X + 6, 146 + lift, X + (o ? 54 : 34), 176 + lift - tilt * 0.4); c.stroke(); }
-      c.restore();
-    }
-    glow(256, 322, 30, warm, 0.35);
-    // Munnen
-    const M = 372, lip = blend(skin, '#8a2a22', 0.62);
-    if (mood === 'oj') { dot(256, M + 12, 27, 34, '#5d1420'); dot(256, M + 30, 18, 14, '#d9606a'); c.strokeStyle = lip; c.lineWidth = 6; c.beginPath(); c.ellipse(256, M + 12, 28, 35, 0, 0, 7); c.stroke(); }
-    else if (mood === 'nojd' || mood === 'blink') { line(lip, 9, 200, M - 6, 256, M + 38, 312, M - 6); line(lip, 6, 194, M - 12, 197, M - 4, 205, M - 2); line(lip, 6, 318, M - 12, 315, M - 4, 307, M - 2); }
-    else if (mood === 'bus') { line(lip, 9, 208, M + 8, 262, M + 34, 314, M - 12); line(lip, 6, 320, M - 20, 316, M - 12, 308, M - 7); }
-    else {
-      const w = mood === 'skratt' ? 74 : 64, d = mood === 'skratt' ? 76 : 58, mouth = () => { c.beginPath(); c.moveTo(256 - w, M - 14); c.quadraticCurveTo(256, M + 10, 256 + w, M - 14); c.bezierCurveTo(256 + w * 0.8, M + d, 256 - w * 0.8, M + d, 256 - w, M - 14); };
-      mouth(); c.fillStyle = '#5d1420'; c.fill(); c.save(); mouth(); c.clip(); dot(256, M + d * 0.72, w * 0.52, 22, '#e0656f');
-      c.fillStyle = '#fffdf8'; c.beginPath(); c.moveTo(256 - w, M - 22); c.lineTo(256 + w, M - 22); c.lineTo(256 + w * 0.8, M + 6); c.quadraticCurveTo(256, M + 27, 256 - w * 0.8, M + 6); c.fill(); c.restore();
-      mouth(); c.strokeStyle = lip; c.lineWidth = 6; c.stroke(); for (const s of two) line(lip, 6, 256 + s * (w + 5), M - 23, 256 + s * (w + 3), M - 14, 256 + s * (w - 6), M - 11);
-    }
-    line(blend(skin, dark, 0.45), 5, 242, 436, 256, 442, 270, 436);
-    c.restore();
-  });
-}));
 
 /* ---------- Håret ---------- */
 // Själva hårbotten: en skålad yta från hårfästet till hjässan, med fåror som följer håret
@@ -223,9 +167,10 @@ function bodyParts(look, j, g, v, m) {
     [strand([[-0.05, 0.19, 0, 0.012], [-0.045, 0.245, 0.004, 0.014], [0.045, 0.245, 0.004, 0.014], [0.05, 0.19, 0, 0.012]], 10, 6), leather],
     ...(g ? [[ball, '#fffafc', [0, 0.1, 0.112], [0, 0, 0], [0.05, 0.05, 0.014]], [new THREE.TorusGeometry(0.028, 0.009, 5, 12, 4.6), '#ee3355', [0, 0.1, 0.126]]] : v ? [[box, '#ffcb2e', [0, 0.1, 0.116], [0, 0, PI / 4], [0.06, 0.06, 0.012], 1.15]] : m ? [] : j ? leaf(0, 0.1, 0.112, 0.045, mark) : flake(0, 0.095, 0.118, 0.052, mark)), ...(j ? [] : flake(0, -0.09, 0.145, 0.03, gold)),
     ...(g ? candyRoll(pale) : v ? gamePack(bag) : m ? rockPack(near(bag, '#f2b32c')) : j ? [[cyl, '#7f9b52', [0, 0.27, 0.01], [0, 0, PI / 2], [0.078, 0.42, 0.078]], ...two.flatMap(s => [[cyl, '#5f7a3a', [s * 0.212, 0.27, 0.01], [0, 0, PI / 2], [0.066, 0.01, 0.066]], [cyl, '#93b062', [s * 0.216, 0.27, 0.01], [0, 0, PI / 2], [0.036, 0.012, 0.036]], [cyl, leather, [s * 0.12, 0.27, 0.01], [0, 0, PI / 2], [0.084, 0.03, 0.084]]]), [soft(0.085, 0.022, 0.05, 3), pale, [0, -0.09, 0.115]]] : [])];
-  const boot = [[turn([[-0.3, 0.07], [-0.26, 0.09], [-0.19, 0.092], [-0.12, 0.096], [-0.1, 0.08]], 14, 2), leather, [0, 0, 0.012]], [soft(0.094, 0.07, 0.15, 2.7), leather, [0, -0.298, -0.052]], [soft(0.09, 0.05, 0.06, 2.5), blend(leather, '#ffffff', 0.16), [0, -0.312, -0.146]], [soft(0.1, 0.026, 0.168, 4), dark, [0, -0.346, -0.054]],
+  const boot = [[turn([[-0.3, 0.07], [-0.26, 0.09], [-0.19, 0.092], [-0.12, 0.096], [-0.1, 0.08]], 14, 2), leather, [0, 0, 0.012]]], shoe = [[soft(0.094, 0.07, 0.15, 2.7), leather, [0, -0.298, -0.052]], [soft(0.09, 0.05, 0.06, 2.5), blend(leather, '#ffffff', 0.16), [0, -0.312, -0.146]], [soft(0.1, 0.026, 0.168, 4), dark, [0, -0.346, -0.054]],
     ...[0, 1, 2].map(i => [box, '#f2d9a0', [0, -0.215 - i * 0.026, -0.083 - i * 0.019], [0.6 + i * 0.15, 0, i % 2 ? 0.12 : -0.12], [0.085, 0.013, 0.014]])];
   for (const [side, s] of [['L', -1], ['R', 1]]) {
+    out['foot' + side] = shoe.map(([geo, color, at, ...rest]) => [geo, color, [at[0], at[1] + LEN.shin, at[2]], ...rest]);
     if (!j) {
       out['uarm' + side] = [[turn([[0.085, 0], [0.07, 0.055], [0.02, 0.092], [-0.06, 0.097], [-0.105, 0.087], [-0.15, 0.095], [-0.22, 0.09], [-0.28, 0.06], [-0.3, 0]], 16, 2), jacket]];
       out['farm' + side] = [[turn([[0.075, 0], [0.05, 0.075], [0, 0.092], [-0.06, 0.094], [-0.1, 0.085], [-0.15, 0.09], [-0.185, 0.07], [-0.19, 0]], 16, 2), jacket], [fur(0.078, 0.042, 22), furc, [0, -0.178, 0]],
@@ -248,7 +193,7 @@ function bodyParts(look, j, g, v, m) {
 
 /* ---------- En hel figur ---------- */
 export function makeCharacter() {
-  const root = new Group(), parts = {}, face = makeMatte({ vertexColors: false }), knit = makeMatte({ vertexColors: false }); let blank = null;
+  const root = new Group(), parts = {}, face = makeFace(), knit = makeMatte({ vertexColors: false });
   parts.head = new Group(); root.add(parts.head);
   const put = (name, geo, mat = matte, parent = root, own = true) => {
     const m = parts[name] ??= (() => { const m = new Mesh(geo, mat); m.castShadow = true; parent.add(m); return m; })(); if (m.geometry !== geo && m.userData.own) m.geometry.dispose(); m.geometry = geo; m.userData.own = own; m.visible = true; return m;
@@ -256,8 +201,7 @@ export function makeCharacter() {
   function dress(want) {
     const look = { ...LOOK, ...want }, g = env.name === 'godis', v = env.name === 'spel', m = env.name === 'musik', j = g || v || m || env.name === 'djungel', { hat, skin, hair, hairColor } = look, bare = j && hair === 'hastsvans';   // hästsvans ger pannband till sommarkläderna
     for (const [name, list] of Object.entries(bodyParts(look, j, g, v, m))) put(name, build(list, 'form'));
-    face.map?.dispose(); face.map = faceFor(skin, hairColor).clone(); face.map.repeat.set(1 / 3, 1 / 2); blank = null; mood('glad');
-    put('face', headGeo, face, parts.head, false); knit.map = knitFor(hat);
+    face.paint(skin, hairColor); put('face', headGeo, face.material, parts.head, false); knit.map = knitFor(hat);
     const skinDeep = blend(skin, '#c4543a', 0.3), y = MID + 0.13;
     const list = [...hairParts(hair, hairColor, bare), [soft(0.038, 0.032, 0.036, 2.3), blend(skin, '#d8603f', 0.12), [0, MID - 0.078, -0.316]],
       ...two.flatMap(s => [[soft(0.04, 0.066, 0.05, 2.3), skin, [s * 0.338, MID - 0.03, 0.02], [0, s * -0.35, s * -0.12]], [soft(0.018, 0.04, 0.03, 2.2), skinDeep, [s * 0.364, MID - 0.03, 0.006], [0, s * -0.35, s * -0.12]]])];
@@ -271,16 +215,15 @@ export function makeCharacter() {
     if (parts.hat) parts.hat.rotation.x = 0.16;
     const t = tails(hair, hairColor, hat, bare); ['tail0', 'tail1'].forEach((n, i) => { if (t[i]) put(n, build(t[i].parts, 'form'), matte, parts.head).position.set(...t[i].at); else if (parts[n]) parts[n].visible = false; });
   }
-  function mood(name) { if (name === blank) return; blank = name; const n = MOODS.indexOf(name); face.map.offset.set((n % 3) / 3, n < 3 ? 0.5 : 0); }
-  return { root, parts, dress, mood };
+  return { root, parts, dress, face };
 }
 
 /* ---------- Porträtt till menyer och topplistor: samma figur, fotograferad framifrån ---------- */
 const S = 144, shots = {}; let studio = null;
 function shoot(look) {
   if (!studio) { const scene = new THREE.Scene(), who = makeCharacter(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 10); studioLights(scene); scene.add(who.root); cam.position.set(-0.75, 1.12, -2.55); cam.lookAt(0, 0.79, 0); studio = { scene, who, cam }; }
-  const { scene, who, cam } = studio, p = who.parts; who.dress(look);
-  p.head.position.y = LEN.torso + 0.01; for (const [n, s] of [['L', -1], ['R', 1]]) { p['uarm' + n].position.set(s * LEN.shoulder, LEN.torso - 0.08, 0); p['uarm' + n].rotation.z = s * 0.25; for (const q of ['farm', 'thigh', 'shin']) p[q + n].visible = false; } p.scarf.visible = false; p.pack.position.set(0, 0.24, 0.27);
+  const { scene, who, cam } = studio, p = who.parts; who.dress(look); who.face.look(0.35, -0.05); who.face.snap('glad');
+  p.head.position.y = LEN.torso + 0.01; for (const [n, s] of [['L', -1], ['R', 1]]) { p['uarm' + n].position.set(s * LEN.shoulder, LEN.torso - 0.08, 0); p['uarm' + n].rotation.z = s * 0.25; for (const q of ['farm', 'thigh', 'shin', 'foot']) p[q + n].visible = false; } p.scarf.visible = false; p.pack.position.set(0, 0.24, 0.27);
   return photo(scene, cam, S);
 }
 export function portrait(look) { const q = { ...LOOK, ...look }, key = [env.name, q.jacket, q.hat, q.hair, q.hairColor, q.skin].join(); return toCanvas(shots[key] ??= shoot(q), 'figur'); }

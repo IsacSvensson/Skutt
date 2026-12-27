@@ -100,17 +100,19 @@ export function takeFind(id) {
 }
 
 /* ---------- Följeslagaren på banan ---------- */
-const pals = {}; let now = null, step = 0, hop = 0, side = 1;
+const pals = {}; let now = null, step = 0, hop = 0, side = 1, turn = 0;
 export function setPal(id) { if (now) now.visible = false; now = id && PALS[id] ? (pals[id] ??= (() => { const g = makePal(id); scene.add(g); return g; })()) : null; if (now) { now.visible = true; now.position.set(1, 0, 0.4); } }
 export const palOnTrack = () => now;
 /* Springer bredvid figuren, på insidan av banan, och skuttar själv över låga hinder. idle = står still i omklädningsrummet. */
-export function updatePal(dt, player, game, idle) {
-  if (!now) return; now.visible = !idle; if (idle) return;
-  side += ((player.lane === 2 ? -1 : 1) - side) * damp(5, dt); step += dt * (7 + game.speed * 0.45);
+/* how: 'dold', 'vila' = står och studsar av glädje bredvid figuren, annars springer den med */
+export function updatePal(dt, player, game, how) {
+  if (!now) return; now.visible = how !== 'dold'; if (!now.visible) return; const still = how === 'vila';
+  if (still && hop <= 0 && Math.random() < dt * 0.9) hop = 1;
+  side += ((player.lane === 2 ? -1 : 1) - side) * damp(5, dt); step += dt * (still ? 3.5 : 7 + game.speed * 0.45);
   const low = game.rows.find(r => r.type === 'low' && r.z > -game.speed * 0.3 && r.z < 0.6); if (low && hop <= 0) hop = 1; hop = Math.max(0, hop - dt / 0.62);
-  const up = Math.max(Math.sin(Math.PI * hop) * 1.15, player.y * 0.92), air = clamp(up * 3, 0, 1), trot = calmMotion.matches ? 0 : Math.abs(Math.sin(step)) * 0.07 * (1 - air), p = now.position, was = p.x;
+  const up = Math.max(Math.sin(Math.PI * hop) * 1.15, player.y * 0.92), air = clamp(up * 3, 0, 1), trot = calmMotion.matches ? 0 : Math.abs(Math.sin(step)) * (still ? 0.025 : 0.07) * (1 - air), p = now.position, was = p.x;
   p.x += (player.x + side * 1 - p.x) * damp(7, dt); p.y += (up + trot - p.y) * damp(18, dt); p.z += (0.35 - p.z) * damp(4, dt);
-  now.rotation.set(-0.35 * air * Math.cos(Math.PI * hop), clamp((was - p.x) / dt * 0.12, -0.6, 0.6), 0);
-  const { legs, tail } = now.userData; legs.forEach((l, i) => { l.rotation.x = (1 - air) * 0.75 * Math.sin(step + (i % 2 ? P : 0)) + air * (i < legs.length / 2 ? 0.9 : -0.9); });
+  turn += ((still ? 2.7 : 0) - turn) * damp(6, dt); now.rotation.set(-0.35 * air * Math.cos(Math.PI * hop), turn + clamp((was - p.x) / dt * 0.12, -0.6, 0.6), 0);
+  const { legs, tail } = now.userData; legs.forEach((l, i) => { l.rotation.x = (1 - air) * (still ? 0.06 : 0.75) * Math.sin(step + (i % 2 ? P : 0)) + air * (i < legs.length / 2 ? 0.9 : -0.9); });
   if (tail) tail.rotation.set(0.12 * Math.sin(step * 2), 0.35 * Math.sin(step * 0.9), 0);
 }

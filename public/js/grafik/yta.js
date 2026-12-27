@@ -74,17 +74,18 @@ THREE.Material.prototype.onBeforeCompile = function (s) { if (!this.isShaderMate
 /* ---------- Spelets egna material ---------- */
 /* sway = svajar i vinden, flap = vingslag (båda kräver instanser). gloss = lägsta blankhet, för ytor utan hörnfärger.
    glitter = hur mycket snö och socker gnistrar. fade = kan tonas bort med m.userData.fade.value, utan att bli genomskinlig på riktigt.
-   glow = hela saken glöder lite, som stjärnorna. */
-export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, fade = false, wet = 0, glow = 0, ...rest } = {}) {
+   glow = hela saken glöder lite, som stjärnorna. paint = egen målning på ytan: { key, uniforms, vertex, fragment, functions } (se ansikte.js). */
+export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, fade = false, wet = 0, glow = 0, paint = null, ...rest } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest }), own = { uGloss: { value: gloss }, uGlint: { value: glitter }, uFade: { value: 1 }, uWet: { value: wet }, uOwnGlow: { value: glow } };
   m.userData.fade = own.uFade; m.userData.gloss = own.uGloss; m.userData.wet = own.uWet; m.userData.glint = own.uGlint; m.userData.glow = own.uOwnGlow;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, shared, own);
+    Object.assign(s.uniforms, shared, own, paint?.uniforms);
+    if (paint?.vertex) s.vertexShader = s.vertexShader.replace('void main() {', `${paint.pars ?? ''}\nvoid main() {\n${paint.vertex}`);
     if (sway || flap) s.vertexShader = 'uniform float uTime, uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float phase = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .4;
       ${sway ? `float lean = position.y * position.y * .0045 * uWind; transformed.x += (sin(uTime * (1. + uWind * .5) + phase) + .35 * sin(uTime * 2.7 + phase * 3.) + .4 * (uWind - 1.)) * lean; transformed.z += cos(uTime * 1.1 + phase) * lean * .6;`
         : `float span = abs(position.x), beat = uTime * (8. + .6 * sin(phase * 5.)) + phase * 9., rest = smoothstep(-.35, .5, sin(uTime * .7 + phase * 3.)); transformed.y += span * mix(.22, sin(beat) * .6, rest) + max(0., span - .5) * mix(-.2, sin(beat - .9) * .7, rest);`}`);
-    s.fragmentShader = `uniform vec3 uRim, uSky, uHorizon, uGround; uniform float uGloss, uGlint, uGlitter, uFade, uWay, uTime, uWet, uOwnGlow;\nfloat glowing = 0.;\n#define GLOW glowing\n` + s.fragmentShader
+    s.fragmentShader = `uniform vec3 uRim, uSky, uHorizon, uGround; uniform float uGloss, uGlint, uGlitter, uFade, uWay, uTime, uWet, uOwnGlow;\nfloat glowing = 0.;\n#define GLOW glowing\n${paint?.pars ?? ''}\n${paint?.functions ?? ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `
         float shine = uGloss;
         #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) || defined( USE_INSTANCING_COLOR )
@@ -93,6 +94,7 @@ export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, 
             glowing = max(0., -vColor.a); shine = max(shine, vColor.a);
           #endif
         #endif
+        ${paint?.fragment ?? ''}
         ${fade ? '{ vec2 p = floor(mod(gl_FragCoord.xy, 4.)); float grid = mod(p.x * 5. + p.y * 9. + p.x * p.y * 3., 16.) / 16.; if (uFade <= grid + .02) discard; }' : ''}`)
       .replace('#include <lights_lambert_fragment>', '#include <lights_lambert_fragment>\nmaterial.gloss = shine;')
       .replace('#include <opaque_fragment>', `
@@ -114,7 +116,7 @@ export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, 
         glowing = max(glowing, uOwnGlow);
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `matte${sway}${flap}${fade}${wet > 0}`;
+  m.customProgramCacheKey = () => `matte${sway}${flap}${fade}${wet > 0}${paint?.key ?? ''}`;
   return m;
 }
 

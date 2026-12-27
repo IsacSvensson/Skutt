@@ -6,7 +6,7 @@ import { sound } from '../sound.js';
 import { plus } from '../figur.js';
 import { portrait, LOOK } from '../karaktar.js';
 import { setPal } from '../samling.js';
-import { dress } from '../avatar.js';
+import { act, dress } from '../avatar.js';
 import { game, on, resetRound } from '../game.js';
 import { choice, flashText, setMode, show, showError } from './skarm.js';
 import { goMenu, leaveCamera } from './meny.js';
@@ -70,13 +70,15 @@ export function nextPlayer() {
 /* ---------- Omklädningsrummet: en ny spelare, eller nytt utseende för den som redan finns ---------- */
 let dressing = null;
 const LOOKS = ['jacket', 'hat', 'hair', 'hairColor', 'skin'], chosenLook = () => Object.fromEntries(LOOKS.map(k => [k, choice(k)])), preview = () => dress(chosenLook());
+/* Figuren blir glad åt nya kläder */
+const REACT = ['jubel', 'peka', 'tuta', 'vinka']; let react = 0;
 function openDresser(p) {
   dressing = p; $('nyNamn').value = p?.name ?? ''; $('nyRubrik').textContent = p ? 'Ändra figur' : 'Ny spelare'; showError('nyFel', '');
   const look = { ...LOOK, ...p }; for (const k of LOOKS) { const all = [...document.querySelectorAll(`input[name=${k}]`)]; (all.find(r => r.value === look[k]) ?? all[0]).checked = true; }
   resetRound({ auto: true, demo: true }); setMode('ny'); preview(); if (!p) $('nyNamn').focus();
 }
 $('andra').onclick = () => openDresser(people.who);
-$('nyPanel').addEventListener('change', preview);
+$('nyPanel').addEventListener('change', e => { preview(); if (LOOKS.includes(e.target.name)) act(REACT[react++ % REACT.length]); });
 $('nyPanel').onsubmit = async e => {
   e.preventDefault();
   const body = { name: $('nyNamn').value, ...chosenLook() }, old = dressing;

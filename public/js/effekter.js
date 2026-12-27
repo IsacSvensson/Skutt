@@ -7,6 +7,7 @@ import { THREE, Mesh, Color, scene, env, air, dot, canvasTexture, build, makeMat
 import { lump } from './former.js';
 import { spray } from './grafik/partiklar.js';
 import { gustBy } from './grafik/vader.js';
+import { updateTracks } from './spar.js';
 
 const P = Math.PI, tone = new Color();
 
@@ -81,6 +82,9 @@ function moveBits(dt, dist) {
   chips.instanceMatrix.needsUpdate = true;
 }
 
+/* Konfetti som singlar ned runt figuren */
+export function confetti(x = 0, n = 24, z = 0) { spray({ x, y: 4.6, z, n, shape: ['konfetti', 'konfetti', 'stjarna'], color: ['#ff5a6e', '#ffd23f', '#4fc3f7', '#7ed957', '#b58cff', '#ffffff'], area: 3.4, speed: 0.7, up: [-0.6, 0.6], size: [0.13, 0.1], life: 3.4, gravity: 1.5, drag: 0.9, spin: 7 }); }
+
 /* Mjuk skugga rakt under figuren. Den krymper med höjden, så att hoppet blir lätt att läsa av. */
 const under = new Mesh(new THREE.PlaneGeometry(1.6, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dot, color: '#0c2338', transparent: true, depthWrite: false })); under.position.y = 0.02; scene.add(under);
 
@@ -115,7 +119,7 @@ function drawSpots(game) {
 }
 
 export function updateEffects(dt, game, player, dist, cue) {
-  drawGuide(dt, cue, game.speed); drawSpots(game);
+  drawGuide(dt, cue, game.speed); drawSpots(game); updateTracks(dt, game, player, dist);
   const t = air.time.value, want = env.sky === 'norrsken' ? 1 : 0, on = aurora.material.uniforms.uOn;
   on.value += (want - on.value) * damp(0.8, dt); aurora.visible = on.value > 0.02;
   // Träden skakar när den stora bollen rullar förbi
