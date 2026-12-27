@@ -331,6 +331,8 @@ on.boss = (what, b) => {
   if (what === 'in') { $('boss').firstElementChild.textContent = name; flashText(name + '!'); }
   if (what === 'trott') runner.reset();
   if (what === 'hit') pop('bossOrk');
+  if (what === 'drag') flashText((b.final ? 'Final! ' : '') + b.move.text, b.final ? 2000 : 1600);
+  $('bossOrk').classList.toggle('final', what !== 'slut' && b.final && b.hp > 0);
   if (what === 'vinst') flashText(`${name} är besegrad!`, 2200); if (what === 'flykt') flashText(`${name} sprang sin väg!`, 2200);
   bar.style.transform = `scaleX(${b.hp / b.full})`; document.body.classList.toggle('medBoss', what !== 'slut'); show('boss', what !== 'slut'); show('niva', what === 'slut' && game.mode.climb);
 };

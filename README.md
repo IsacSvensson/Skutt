@@ -101,7 +101,17 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 
 **Samlingen.** I varje värld finns fem saker att hitta, 25 totalt. De ligger då och då i en fil, med en gul ljuspelare och en pil som visar vägen. Missar man en kommer den tillbaka. Den som har hittat alla fem i en värld får världens följeslagare: räven, apan, enhörningen, dinosaurien eller punkigelkotten. Den springer bredvid och hjälper inte till med hindren. Under **Samlingen** i menyn ser man vad som är hittat och väljer vem som ska följa med. Allt sparas per spelare på servern, men inte för gäster.
 
-**Bossar.** Frostjätten, Gorillakungen, Geléjätten eller Vulkanosaurien kommer på nivå 5, 10, 15 och så vidare. Bossen kastar några hinder i taget och blir sedan trött i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast mot bossen. Nivåns klocka står still under kampen. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
+**Bossar.** Frostjätten, Gorillakungen, Geléjätten, Vulkanosaurien eller Rockjätten kommer på nivå 5, 10, 15 och så vidare. Bossen kastar något hinder, gör sitt eget anfall och blir sedan trött i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast mot bossen. Nivåns klocka står still under kampen. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
+
+| Boss | Eget anfall | Vad man gör |
+|---|---|---|
+| Gorillakungen | Slår i marken så att jordvågor rullar fram | Hoppar i takt |
+| Frostjätten | Fryser två filer åt gången | Kliver ett steg i taget, som i slalom |
+| Geléjätten | Skickar studsande geléklot | Hoppar och duckar varannan gång |
+| Vulkanosaurien | Får utbrott så att meteorer regnar | Kliver bort från skuggan |
+| Rockjätten | Trummar ett riff med ljudvågor | Gör samma tre rörelser om och om igen |
+
+När bossen har en stapel kvar börjar finalen. Då kommer bara det egna anfallet, och det är längre. Det sista kastet är världens stora boll. Takten blir lite högre för varje ny boss i samma runda. Den ställs in under `bossMoves` i `public/js/config.js`.
 
 **Slumpad ordning.** Mellan bossarna kommer jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2, samma sak kommer aldrig tre gånger i rad och ibland är en nivå utan händelse. Nivåns klocka står still under tiden.
 
@@ -169,6 +179,7 @@ node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med fler
 | `public/js/recorder.js` | Loggen per hinder |
 | `public/js/vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js` | De fem miljöerna: hinder, landmärken, djur och växter |
 | `public/js/fallande.js` | Sakerna som faller från himlen, två per värld |
+| `public/js/bossdrag.js` | Hindren i bossarnas egna anfall |
 | `public/js/samling.js` | De 25 sakerna, följeslagarna och deras bilder i menyn |
 | `public/js/former.js` | Mjuka grundformer som miljöerna och figurerna byggs av |
 | `public/js/mark.js`, `bana.js`, `himmel.js` | Terrängen, banans yta och himlarna |

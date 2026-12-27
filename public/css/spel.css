@@ -45,6 +45,10 @@ legend{padding:0;margin-bottom:6px;font-weight:800}
 .seg span{display:grid;place-items:center;min-height:44px;border-radius:11px;font-weight:800;font-size:15px}
 .seg input:checked+span{background:var(--ink);color:#fff}
 .rad{display:grid;gap:12px}
+/* I finalen blinkar bossens sista stapel */
+#bossOrk.final i{animation:final .7s ease-in-out infinite alternate}
+@keyframes final{to{filter:brightness(1.7)}}
+@media (prefers-reduced-motion:reduce){#bossOrk.final i{animation:none}}
 /* ---------- Samlingen ---------- */
 .tre{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tre button{padding:12px 6px;font-size:16px}

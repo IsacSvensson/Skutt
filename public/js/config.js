@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '3.5.0',
+  version: '3.6.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -34,8 +34,17 @@ export const CONFIG = {
   /* Bossen kommer var femte nivå i Fjälltoppen, om det är valt i menyn. Nivåns klocka står still under tiden.
      Den kastar attacks hinder, blir trött i window sekunder och då kastar man tillbaka genom att röra sig på stället.
      hits träffar tar ett av de tre hjärtana. Efter maxRounds omgångar ger den upp ändå, så alla kommer vidare. */
-  boss: { every: 5, bars: 3, hits: 6, attacks: 3, moreAttacks: 1, maxAttacks: 6, window: 5, maxRounds: 5, minGap: 1.7, intro: 2.6, outro: 2.4, ahead: 2, near: 13, points: 100, hitPoints: 3 },
+  boss: { every: 5, bars: 3, hits: 6, attacks: 1, moreAttacks: 1, maxAttacks: 3, own: 3, ownLast: 4, moreLast: 1, maxLast: 6, window: 5, maxRounds: 5, minGap: 1.7, intro: 2.6, outro: 2.4, ahead: 2, near: 13, points: 100, hitPoints: 3 },
 
+  /* Varje boss har ett eget anfall, som kommer efter de vanliga kasten. gap = sekunder mellan anfallets delar, quicker = så mycket tätare per bossnivå, min = tätast.
+     I finalen, när en stapel är kvar, kommer bara det egna anfallet, och det är längre. */
+  bossMoves: {
+    djungel: { move: 'vagor', gap: 1.6, quicker: 0.08, min: 1.3, text: 'Hoppa i takt!' },
+    vinter: { move: 'is', gap: 2.1, quicker: 0.08, min: 1.75, text: 'Akta isen!' },
+    godis: { move: 'studs', gap: 1.7, quicker: 0.08, min: 1.4, text: 'De studsar!' },
+    spel: { move: 'meteorer', gap: 2.1, quicker: 0.08, min: 1.75, text: 'Meteorregn!' },
+    musik: { move: 'riff', gap: 1.6, quicker: 0.08, min: 1.3, text: '' },
+  },
   /* Händelserna mellan bossarna: jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2.
      calm = hur ofta en nivå är utan händelse, other = hur ofta det blir den andra sorten än sist.
      Händelsen börjar någonstans mellan after[0] och after[1] av nivån. Den första kommer tidigt (first), så att även den som får korta rundor hinner vara med. */

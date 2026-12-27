@@ -23,13 +23,6 @@ Att bestämma innan bygget:
 - Ordningen på banorna.
 - Vad som händer med spelare som redan har spelat alla banor, och om en förälder kan låsa upp.
 
-## Egna bosstrider
-
-- Gorillakungen slår i marken, och man hoppar i takt.
-- Frostjätten fryser en fil och fäller istappar.
-- Rockjätten skickar ljudvågor.
-- Alla bossar får en final.
-
 ## Levande världar
 
 En händelse per värld som bara är till för ögat.

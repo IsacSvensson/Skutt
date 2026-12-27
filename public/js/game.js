@@ -7,6 +7,7 @@ import { sound } from './sound.js';
 import { env, burst, moveWorld, setTheme, updateTheme, kinds, byType, takeObstacle, giveBack, setFade } from './world.js';
 import { updateAvatar } from './avatar.js';
 import { ring, shatter } from './effekter.js';
+import { bossAttacks, finalBlow } from './boss.js';
 import { takeFind } from './samling.js';
 import { takeStar, giveStar, drawPowers, BALL_Z } from './krafter.js';
 import { drawChase, hideChase, chaseBurst, chaseKind } from './jakt.js';
@@ -46,15 +47,17 @@ function addRow() {
   const fallers = blocks.filter(k => kinds[k].move === 'faller'), drop = !g.boss && !g.ride && !g.rows.at(-1)?.falls && fallers.length > 0 && (isNew(fallers[0]) || Math.random() < CONFIG.falling.share), rules = { ...d, ...(drop && level < CONFIG.intro.tva && { twoLanes: 0 }), ...(climb && d.hold > 0 && level >= CONFIG.intro.tunnel && !g.met.has('tunnel') && { hold: 1 }) };
   // Väntar en ny sort så blir nästa hinder av rätt typ, men aldrig samma typ två gånger i rad. Tunneln sköts av hold.
   if (climb && !g.boss && !g.planner.force) { const wait = ['block', 'low'].filter(q => q !== g.planner.history.at(-1) && introduced(byType(q), kinds, level).some(isNew)); if (wait.length) g.planner.force = pick(wait); }
-  const row = Object.assign(g.planner.next(rules, g.auto), { z, items: [], done: false });
-  if (g.boss) { row.star = null; row.thrown = 0; g.boss.left--; g.boss.threw = g.time; sound.toss(); }
+  // Bossen kastar vanliga hinder och gör sedan sitt eget anfall
+  if (g.boss && g.rows.every(r => r.done)) { g.planner.lane = player.lane; g.planner.maybe = [player.lane]; }
+  const own = g.boss?.take(env.name, g.planner.lane), row = Object.assign(own ? g.planner.own(own, d) : g.planner.next(rules, g.auto), { z, items: [], done: false });
+  if (g.boss) { row.star = null; g.boss.threw = g.time; if (own) { row.own = own.kind; row.rise = 0; bossAttacks(g.boss, row); if (g.boss.first) on.boss('drag', g.boss); } else { row.thrown = 0; sound.toss(); } }
   // Tunneln är flera valv efter varandra. Dubbelhindret är ett block i två filer med något att hoppa över eller ducka under i den tredje.
   const n = row.hold && d.speed < 26 ? CONFIG.tunnel.arches : 1; if (n === 1 && row.hold) { row.gapAfter -= row.hold; row.hold = 0; }
   row.length = row.hold ? row.hold * d.speed : 0;
   const put = (kind, x, back = 0) => { const o = takeObstacle(kind); Object.assign(o.userData, { x, back, order: row.items.length, fell: false, hit: false }); o.position.set(x, 0, z - back); row.items.push(o); if (kinds[kind].flat) row.flat = true; }, of = type => { const all = byType(type).filter(k => (g.boss || row.then ? !kinds[k].flat && !kinds[k].move && !kinds[k].roll : true) && !!kinds[k].tunnel === !!row.hold), here = introduced(all, kinds, level); return choose(here.length ? here : all); };
   // En del av blockaderna faller från himlen, men aldrig två i rad, på färdmedel, under bosskampen eller i dubbelhinder
-  row.falls = row.type === 'block' && !row.then && drop; row.kind = row.type === 'block' && !row.then ? choose(row.falls ? fallers : blocks.filter(k => kinds[k].move !== 'faller')) : of(row.type);
-  if (isNew(row.kind)) g.met.add(row.news = groupOf(kinds[row.kind]));
+  row.falls = own ? !!own.falls : row.type === 'block' && !row.then && drop; row.kind = own ? own.kind : row.type === 'block' && !row.then ? choose(row.falls ? fallers : blocks.filter(k => kinds[k].move !== 'faller')) : of(row.type);
+  if (!own && isNew(row.kind)) g.met.add(row.news = groupOf(kinds[row.kind]));
   if (row.falls) row.cue = Math.max(row.cue, CONFIG.falling.cueMin);
   if (row.type === 'block') row.blocked.forEach(l => put(row.kind, CONFIG.laneX[l], row.then ? -0.5 : 0)); else for (let i = 0; i < n; i++) put(row.kind, 0, row.length * i / Math.max(1, n - 1));
   if (row.then) put(row.thenKind = of(row.then), 0, 0.5);
@@ -75,10 +78,14 @@ function addRow() {
    De som glider eller skjuter upp är alltid färdiga i rätt fil när signalen visas. Bossens hinder kommer farande genom luften. */
 function placeRow(r, dt) {
   const g = game, eta = -r.z / g.speed, early = eta - r.cue;
-  if (r.thrown < 1) r.thrown = Math.min(1, r.thrown + dt / 0.5);
+  if (r.thrown < 1) r.thrown = Math.min(1, r.thrown + dt / 0.5); if (r.rise < 1) r.rise = Math.min(1, r.rise + dt / 0.45);
   for (const o of r.items) {
     const k = kinds[o.userData.kind], z = r.z - o.userData.back; let x = o.userData.x, y = 0, s = 1, up = 1, wide = 1;
     if (r.thrown < 1) { const t = r.thrown, from = bossAt(); x = mix(from.x, x, t); y = from.y * (1 - t) + 9 * t * (1 - t); s = 0.25 + 0.75 * t; }
+    else if (k.rise) { up = r.rise * (1 + 0.3 * Math.sin(r.rise * Math.PI)); if (!r.blocked.length) wide = 0.3 + 0.7 * r.rise; if (k.dust && !r.done && Math.random() < dt * 22) burst((Math.random() - 0.5) * 6.6, 0.4, z + 0.5, 2, env.dust, 3.5); }   // bossens vågor växer ut från bossen, isen växer upp ur marken
+    else if (k.bounce) {   // studsar i takt, så att det är nere eller uppe just när det når figuren
+      const q = Math.PI * eta / 0.85, h = 1.5 * (k.bounce === 'low' ? Math.abs(Math.sin(q)) : Math.abs(Math.cos(q)) ** 0.6); y = h * Math.min(1, r.rise * 2); up = 0.72 + 0.28 * Math.min(1, h / 0.45); wide = 1.1 - 0.1 * Math.min(1, h / 0.45); s = 0.4 + 0.6 * r.rise;
+    }
     else if (k.move === 'glid' && early > 0) x = clamp(x + r.side * Math.sin(early * 2.6) * Math.min(1, early * 1.5) * (r.blocked.length > 1 ? 0.7 : 2.4), -3.1, 3.1);
     else if (k.move === 'upp') { up = clamp(1 - (early - 0.05) / 0.35, 0, 1); up = up * (1 + 0.35 * Math.sin(up * Math.PI)); if (up > 0 && !r.popped && !g.auto) { r.popped = true; r.items.forEach(q => burst(q.position.x, 0.1, z, 10, env.dust, 5)); } }
     else if (k.move === 'faller') {
@@ -110,7 +117,7 @@ function startBoss() {
 /* Spelaren rör sig på stället när bossen är trött: varje rörelse är ett kast */
 export function hitBoss() {
   const g = game; if (!g.boss?.hit()) return false;
-  throwAtBoss(player.x, player.y); sound.star(g.boss.hits % 6 * 2); g.score += CONFIG.boss.hitPoints; on.score(); on.boss('hit', g.boss); return true;
+  if (g.boss.hp <= 0) finalBlow(player.x, player.y); else throwAtBoss(player.x, player.y); sound.star(g.boss.hits % 6 * 2); g.score += CONFIG.boss.hitPoints; on.score(); on.boss('hit', g.boss); return true;
 }
 function moveBoss(dt) {
   const g = game, b = g.boss, c = CONFIG.boss; if (!b) return;
@@ -118,7 +125,7 @@ function moveBoss(dt) {
   if (b.state !== 'kast' || b.left <= 0) g.nextZ = Math.min(g.nextZ, -bossDistance(g.speed) - g.speed * 0.9);
   const now = b.update(dt, !g.rows.some(r => !r.done));
   if (now === 'trott') { sound.dizzy(); on.boss('trott', b); }
-  if (now === 'kast' && b.round > 1) on.boss('kast', b);
+  if (now === 'kast' && b.round > 1) { on.boss(b.final ? 'final' : 'kast', b); if (b.final) sound.boss(); }
   if (now === 'ut') {
     if (b.won) { g.score += c.points * b.rank; if (g.hearts < g.mode.hearts) { g.hearts++; on.heart(); } g.energy = CONFIG.stars.full; g.shake = 0.8; sound.win(); } else sound.lost();
     player.spin = calmMotion.matches ? 0 : 1; on.boss(b.won ? 'vinst' : 'flykt', b); on.score();
