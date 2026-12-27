@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '3.4.0',
+  version: '3.4.1',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -88,13 +88,14 @@ export const CONFIG = {
     LOST_LOW: 10, LOST_HIGH: 1.2, HIGH_MIN: 0.2, // utan längre rygg är det troligen en huksittning, så då väntar vi längre. Svävar gör ingen.
     DUCK_FAST: 1.4,       // en duckning så här mycket djupare än gränsen räknas direkt, utan att vänta på nästa bild
     TOO_CLOSE: 1.35, CLOSE_FOR: 1.5, CLOSE_EVERY: 8, // så mycket större i bild än vid kalibreringen: säg till, men inte för ofta
+    PASS_TIME: 1.3, PASS_FAR: 2, PASS_REST: 0.4, // den som kliver från en yttre fil stannar i mitten. Så lång tid och så många gånger längre bort krävs för att hamna i den andra yttre filen, om man inte först har stått PASS_REST sekunder i mitten.
     LANE_MAX: 0.20,       // filgränsen ligger aldrig längre från mitten än så (andel av bildbredden)
     TORSO_TO_BODY: 2.5,   // kroppslängd ≈ bål × 2,5 när fötterna inte syns
     MIN_VISIBILITY: 0.5, LOST_AFTER: 0.9,
   },
   calibration: { SECONDS: 3, SAMPLE_LAST: 1.0, MAX_WOBBLE: 0.035 },
   // Övningen: gränsen sätts till en andel av vad barnet visar, inom rimliga värden
-  practice: { SHARE: 0.55, TIMEOUT: 14, jump: [0.05, 0.09], duck: [0.09, 0.18], lane: [0.12, 0.30] },
+  practice: { SHARE: 0.55, TIMEOUT: 14, jump: [0.05, 0.09], duck: [0.09, 0.18], lane: [0.15, 0.30] },
 
   hit: { EARLY: 0.4, LATE: 0.18 },     // tidsmarginal runt hindret, väger upp kamerans fördröjning
   jump: { HEIGHT: 1.55, TIME: 0.78 },

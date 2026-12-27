@@ -253,3 +253,12 @@ test('hindren introduceras lite i taget', () => {
   const kinds = { a: {}, b: {}, c: {}, d: {}, rull: { roll: true }, dike: { flat: true }, valv: { tunnel: true }, glid: { move: 'glid' }, upp: { move: 'upp' }, ner: { move: 'faller' } }, on = level => introduced(Object.keys(kinds), kinds, level).join(' ');
   assert.equal(on(1), 'a b'); assert.equal(on(2), 'a b c rull valv'); assert.equal(on(3), 'a b c rull valv ner'); assert.equal(on(4), 'a b c d rull dike valv glid ner'); assert.equal(on(5), Object.keys(kinds).join(' ')); assert.equal(on(Infinity), on(5));
 });
+test('ett vanligt kliv från en yttre fil stannar i mitten', () => {
+  const go = (...stops) => t => ({ x: stops.reduce((x, [at, to], i) => { const from = i ? stops[i - 1][1] : 0, k = Math.min(1, Math.max(0, (t - at) / 0.5)); return k > 0 ? from + (to - from) * k : x; }, 0) });
+  for (const side of [-1, 1]) {
+    const out = side < 0 ? 0 : 2, lanes = (seconds, ...stops) => run(calibrated(1, { lane: 0.12 }), seconds, go(...stops), 1).lanes;
+    assert.deepEqual(lanes(3.1, [0.5, side * 0.21], [2, -side * 0.21]), [out, 1], 'förbi mitten med ett vanligt kliv'); assert.deepEqual(lanes(5, [0.5, side * 0.21], [2, -side * 0.21]), [out, 1, 2 - out], 'den som står kvar byter till slut');
+    assert.deepEqual(lanes(3.4, [0.5, side * 0.21], [1.5, 0], [2.6, -side * 0.21]), [out, 1, 2 - out], 'stannar i mitten och kliver vidare direkt');
+    assert.deepEqual(lanes(3.1, [0.5, side * 0.3], [2, -side * 0.45]), [out, 1, 2 - out], 'ett riktigt långt kliv'); assert.deepEqual(lanes(2, [0.5, side * 0.21]), [out], 'från mitten räcker ett kort kliv');
+  }
+});

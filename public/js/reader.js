@@ -114,12 +114,12 @@ export class PowerReader {
 export class PoseReader {
   constructor() { this.base = null; this.limits = { ...CONFIG.pose.limits }; this.reset(); }
   reset() {
-    Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, rise: 0, hipRise: 0, offset: 0,
+    Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, side: 1, sideAt: -9, mid: 0, rise: 0, hipRise: 0, offset: 0,
       past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 }, resting: false, early: false, peak: 0, falseStarts: 0, jumps: 0, earlyJumps: 0, ducks: 0 });
   }
   // home är storleken i bild vid kalibreringen. Den ligger kvar, så att spelet märker om barnet kommer närmare.
   setBase(b, home = b.body) { this.base = { ...b }; this.home = home; this.reset(); }
-  setLimits(l) { const all = { ...CONFIG.pose.limits, ...l }, p = CONFIG.practice; this.limits = { ...all, jump: Math.min(all.jump, p.jump[1]), duck: Math.min(all.duck, p.duck[1]) }; }   // äldre, för höga gränser sänks
+  setLimits(l) { const all = { ...CONFIG.pose.limits, ...l }, p = CONFIG.practice; this.limits = { ...all, jump: Math.min(all.jump, p.jump[1]), duck: Math.min(all.duck, p.duck[1]), lane: Math.max(all.lane, p.lane[0]) }; }   // äldre gränser rättas: för höga hopp och duckningar, för smal mittfil
 
   // Avståndet från mitten till filgränsen, i kroppslängder. Gränsen ska alltid synas i bild.
   get edge() { return Math.min(this.limits.lane, CONFIG.pose.LANE_MAX * this.base.aspect / this.base.body); }
@@ -159,7 +159,11 @@ export class PoseReader {
 
     // FIL: en dödzon runt gränsen hindrar att filen fladdrar
     const e = this.edge, h = e * c.LANE_DEAD, o = this.offset;
-    if (o < -(e + h)) this.lane = 0; else if (o > e + h) this.lane = 2; else if (Math.abs(o) < e - h) this.lane = 1;
+    // Ett vanligt kliv är längre än mittfilen är bred. side = den yttre filen spelaren nyss stod i. Därifrån stannar klivet i mitten, om det inte är riktigt långt.
+    const far = side => (e + h) * (this.side === side && t - this.sideAt < c.PASS_TIME ? c.PASS_FAR : 1);
+    if (o < -far(2)) this.lane = 0; else if (o > far(0)) this.lane = 2; else if (Math.abs(o) < e - h || (this.lane === 0 && o > 0) || (this.lane === 2 && o < 0)) this.lane = 1;
+    if (this.lane !== 1) { this.side = this.lane; this.sideAt = t; }
+    this.mid = Math.abs(o) < e - h ? this.mid + dt : 0; if (this.mid > c.PASS_REST) this.side = 1;
 
     // Följ långsamt med om barnet glider framåt eller bakåt medan det står normalt
     if (!this.jumping && !this.ducking && Math.abs(this.rise) < Math.min(0.05, jump * 0.45) && Math.abs(v) < 0.3) {
