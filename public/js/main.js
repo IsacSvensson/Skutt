@@ -6,7 +6,7 @@ import { api, saveRound, sendQueue } from './api.js';
 import { plus } from './figur.js';
 import { portrait, LOOK } from './karaktar.js';
 import { modeFrom } from './rules.js';
-import { StandStill, PowerReader, RunMeter, Practice, PRACTICE_STEPS } from './reader.js';
+import { StandStill, Settle, PowerReader, RunMeter, Practice, PRACTICE_STEPS } from './reader.js';
 import { tracker, reader, on as camera_, loadTracker, openCamera, closeCamera, track, listCameras, currentCamera } from './tracker.js';
 import { env, setMiljo, V3, renderer, scene, camera, sun } from './world.js';
 import { updateEffects } from './effekter.js';
@@ -70,7 +70,7 @@ function nextPlayer() {
   return game.byCamera && who.id !== null && list.length > 1 ? list[(i + 1) % list.length] : null;
 }
 function playAgain() {
-  const next = nextPlayer(); if (!next) return startRound();
+  const next = nextPlayer(); if (!next) return startRound(true);
   setPlayer(next); reader.setLimits(next.limits ?? {});
   calibration.open(!next.limits); calibration.start(); $('kalRubrik').textContent = `${next.name}s tur!`;
 }
@@ -180,7 +180,7 @@ const calibration = {
     if (r.count) { if (r.count !== this.shown) { this.shown = r.count; bigText(String(r.count)); sound.tick(); this.say('Stå rakt och stilla …'); } return; }
     reader.setBase(r.base); sound.go();
     if (!this.wants) return this.done();
-    this.stop(); this.practice = new Practice(r.base); this.view(); resetRound({ auto: true, demo: true }); this.task();
+    this.stop(); this.practice = new Practice(reader.base); this.view(); resetRound({ auto: true, demo: true }); this.task();
   },
   task() { const [icon, text] = TASKS[this.practice.step]; this.say(text); $('kalIkon').firstElementChild.setAttribute('href', '#i-' + icon); this.demoAt = 0; voice.say(text); $('ovStapel').firstElementChild.style.width = this.practice.i / PRACTICE_STEPS.length * 100 + '%'; },
   train(m, dt) {
@@ -204,11 +204,12 @@ async function saveLimits(p) { if (p.id !== null) try { await api('PATCH', 'prof
 const endTry = used => { if (game.tally.tries.length < 8) game.tally.tries.push(powers.summary(used)); powers.reset(); };
 camera_.seen = (m, dt, move, world) => {
   if (ui.mode === 'kalibrering') calibration.seen(m, dt);
-  if (move && ui.mode === 'spel' && game.byCamera && (counting > 0 || game.waiting)) syncBody();
+  if (move && ui.mode === 'spel' && game.byCamera && (counting > 0 || game.waiting)) { if (counting > 0) settle.add(m, performance.now() / 1000); syncBody(); }
   else if (move && ui.mode === 'spel' && game.byCamera) {
     m.hands.forEach((up, i) => { if (up) player.handAt[i] = game.time; });
     if (game.boss?.tired && runner.add(m, dt)) hitBoss();
     if (powerReady()) { const name = powers.update(m, dt, move.laneChanged || move.ducking); if (name && usePower(name)) endTry(name); else if (name) { powers.held = 0; powers.steps = []; } }
+    if (reader.close && performance.now() - toldAt > CONFIG.pose.CLOSE_EVERY * 1000) { toldAt = performance.now(); tooClose++; flashText('Backa lite!'); voice.say('Backa lite'); }
     if (move.jumped) jump();
     if (move.laneChanged) setLane(move.lane);
     player.duckCam = move.ducking;
@@ -231,23 +232,24 @@ function updateHandsUp(up, dt) {
 
 /* ---------- Runda ---------- */
 /* 3-2-1 innan spelet fortsätter efter paus, omkalibrering eller när spelaren kommer tillbaka i bild */
-let counting = 0, countShown = 0;
+let counting = 0, countShown = 0, settle = new Settle(), toldAt = 0, tooClose = 0;
 function syncBody() { if (game.byCamera) { player.lane = reader.lane; player.duckCam = reader.ducking; } }
-function countIn() { counting = CONFIG.countIn; countShown = 0; player.duckKey = false; syncBody(); }
+function countIn() { counting = CONFIG.countIn; countShown = 0; settle = new Settle(); player.duckKey = false; syncBody(); }
 function countDown(dt) {
   const n = Math.ceil(counting); if (n !== countShown) { countShown = n; bigText(String(n)); sound.tick(); }
   counting -= dt; if (counting > 0) return;
-  counting = 0; syncBody(); flashText('Kör!'); sound.go();
+  counting = 0; const b = game.byCamera && settle.base(); if (b) reader.setBase(b, reader.home); syncBody(); flashText('Kör!'); sound.go();
 }
 
 let lastKey = 'fjall', startedAt = 0, frames = 0, playTime = 0;
-function startRound() {
+function startRound(again = false) {
   lastKey = chosenMode(); startedAt = Date.now(); frames = playTime = 0; newest = null; counting = 0; powers.reset();
-  if (game.byCamera) { const b = reader.base; reader.setBase(b); }
+  if (game.byCamera) { const b = reader.base; reader.setBase(b, reader.home); tooClose = 0; }
   resetRound({ key: lastKey, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked });
   $('hjartan').replaceChildren(...Array.from({ length: game.mode.hearts }, () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.innerHTML = '<use href="#i-hjarta"/>'; return s; }));
   document.body.classList.remove('medBoss'); show('boss', false); show('hjartan', game.mode.climb); show('niva', game.mode.climb); show('tid', !game.mode.climb); $('nivaText').textContent = 'Nivå 1';
-  on.score(); setMode('spel'); flashText('Kör!'); sound.go();
+  on.score(); setMode('spel');
+  if (again && game.byCamera) countIn(); else { flashText('Kör!'); sound.go(); }   // en ny runda börjar med 3-2-1, då mäts normalläget om
 }
 function pause(text = 'Spelet väntar på dig.') { if (ui.mode !== 'spel') return; $('pausText').textContent = text; setMode('paus'); }
 function resume() { if (ui.mode === 'paus') { setMode('spel'); countIn(); } }
@@ -261,7 +263,7 @@ function report(finished) {
   return saveRound({ id, profileId: who.id, startedAt, mode: g.mode.key, input: g.byCamera ? 'kamera' : 'tangent', score: g.score, cleared: g.cleared, total: g.total, streak: g.best, level: g.level,
     seconds: round1(g.time), finished, obstacles: g.recorder.finish(),
     meta: { version: CONFIG.version, renderFps: playTime ? round1(frames / playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: env.name, ...g.tally,
-      ...(g.byCamera && { trackFps: round1(tracker.fps), trackMs: round1(tracker.cost), delegate: tracker.delegate, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased }) } });
+      ...(g.byCamera && { trackFps: round1(tracker.fps), trackMs: round1(tracker.cost), delegate: tracker.delegate, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased, tooClose }) } });
 }
 async function endRound() {
   const g = game, saved = report(true), climb = g.mode.climb;

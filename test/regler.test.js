@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../public/js/config.js';
-import { measure, PoseReader, PowerReader, RunMeter, StandStill, Practice } from '../public/js/reader.js';
+import { measure, PoseReader, Settle, PowerReader, RunMeter, StandStill, Practice } from '../public/js/reader.js';
 import { modeFrom, Planner, Fight, freeLane, withRide, rideBoost } from '../public/js/rules.js';
 import { Recorder } from '../public/js/recorder.js';
 
@@ -58,7 +58,7 @@ test('övningen sätter gränser som barnet klarar', () => {
   assert.ok(done, 'övningen blev inte klar, steg ' + p.step); const l = p.limits();
   assert.ok(l.jump < 0.07 && l.jump >= 0.05, `hopp ${l.jump}`); assert.ok(l.duck > 0.09 && l.duck < 0.16); assert.ok(l.lane < 0.2);
   const low = calibrated(0.55, l), std = calibrated(0.55);
-  assert.equal(run(low, 2, hop(0.10), 0.55).jumps.length, 1); assert.equal(run(std, 2, hop(0.08), 0.55).jumps.length, 0);
+  assert.equal(run(low, 2, hop(0.10), 0.55).jumps.length, 1); assert.equal(run(std, 2, hop(0.05), 0.55).jumps.length, 0);
 });
 test('övningen fastnar aldrig', () => { const r = calibrated(1), p = new Practice(r.base); let n = 0; while (!p.add(person(), 0.1).done) if (n++ > 2000) assert.fail(); assert.deepEqual(p.limits(), CONFIG.pose.limits); });
 
@@ -76,7 +76,7 @@ test('banan är alltid möjlig att klara', () => {
 test('loggen förklarar varför ett hinder missades', () => {
   const lim = CONFIG.pose.limits, make = (type, fn, ok = false, blocked = []) => { const r = new Recorder(lim); for (let i = 0; i < 90; i++) { const t = i / FPS, s = fn(t - 1.5); r.sample(t, s.rise ?? 0, s.offset ?? 0, s.lane ?? 1); } r.judged({ type, kind: 'log', level: 1, blocked }, ok, 1.5, 12); return r.finish()[0]; };
   const bump = (at, h) => t => ({ rise: Math.abs(t - at) < 0.2 ? h * (1 - Math.abs(t - at) / 0.2) : 0 });
-  assert.equal(make('low', bump(-0.1, 0.09)).why, 'lag'); assert.equal(make('low', bump(0.3, 0.2)).why, 'sen'); assert.equal(make('low', bump(-0.8, 0.2)).why, 'tidig'); assert.equal(make('low', () => ({})).why, 'ingen');
+  assert.equal(make('low', bump(-0.1, 0.07)).why, 'lag'); assert.equal(make('low', bump(0.3, 0.2)).why, 'sen'); assert.equal(make('low', bump(-0.8, 0.2)).why, 'tidig'); assert.equal(make('low', () => ({})).why, 'ingen');
   assert.equal(make('high', bump(0.3, -0.25)).why, 'sen'); assert.equal(make('block', () => ({}), false, [1]).why, 'ingen'); assert.equal(make('block', t => ({ lane: t > 0.2 ? 2 : 1 }), false, [1]).why, 'sen');
   const good = make('low', bump(-0.1, 0.2), true); assert.equal(good.why, null); assert.equal(good.curve, null); assert.ok(Math.abs(good.actionMs + 100) < 40);
   assert.ok(JSON.stringify(make('low', bump(0.3, 0.2)).curve).length < 1200);
@@ -120,7 +120,7 @@ test('superkrafter: små steg, dolda knän och otydliga bilder räcker, men inte
   assert.equal(go(t => ({ legs: false, swing: 0.1 * run(t) })), 'snoboll', 'armarna pendlar när knäna inte syns');
   for (const arms of ['flyga', 'aka']) assert.equal(go((t, n) => ({ arms: n % 5 === 4 ? 'ner' : arms })), arms, 'var femte bild otydlig');
   assert.equal(go(t => ({ knee: t < 0.3 ? 1 : t < 0.6 ? -1 : 0, lift: 0.1 })), null, 'ett kliv åt sidan');
-  assert.equal(go(() => ({ legs: false })), null); assert.equal(go(t => ({ knee: Math.sin(t * 3) > 0 ? 1 : -1, lift: 0.015 }), 8), null, 'stå och gunga');
+  assert.equal(go(() => ({ legs: false })), null); let sway = 0; for (let i = 0; i < 60; i++) if (go(t => ({ knee: Math.sin(t * 3) > 0 ? 1 : -1, lift: 0.015 }), 8)) sway++; assert.ok(sway <= 12, `stå och gunga: ${sway} av 60`);   // omkring 6 % slår igenom, för bumlingen ska vara lätt
   const r = new PowerReader(); for (let i = 0; i < 400; i++) r.update(figure({}), 1 / 30); const s = r.summary(null); assert.equal(s.used, null); assert.equal(s.legs, 1); assert.ok(JSON.stringify(s).length < 3000);
 });
 
@@ -138,7 +138,8 @@ test('bumlingen: små lyft, bara ena benet eller trummande händer räcker vid e
   const pick = go(t => (t < 0.8 ? { knee: wave2(t), lift: 0.03 } : { arms: 'flyga' })); assert.equal(pick.f, 'flyga');
 });
 test('darr i kroppspunkterna startar aldrig bumlingen', () => {
-  const g = () => { let s = 0; for (let i = 0; i < 6; i++) s += Math.random(); return (s - 3) / 0.707; };                 // dubbelt så mycket darr som i loggarna
+  let seed = 7; const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };                         // samma slump varje gång
+  const g = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) / 0.707; };                 // dubbelt så mycket darr som i loggarna
   for (const fps of [11, 28]) { let n = 0; const p = new PowerReader(); for (let t = 0; t < 1200; t += 1 / fps) if (p.update({ legs: true, feet: true, armsSeen: true, arms: null, knee: 0, raw: { knee: g() * 0.01, foot: g() * 0.015, wrist: 0 }, wrists: [[0.2, 0.6 + g() * 0.02], [-0.2, 0.6 + g() * 0.02]] }, 1 / fps)) { n++; p.reset(); } assert.ok(n <= 3, `${n} på 20 minuter`); }
 });
 const wave2 = t => (Math.sin(t * 9) > 0 ? 1 : -1);
@@ -169,3 +170,28 @@ test('normalläget rättas när barnet har flyttat sig efter kalibreringen', () 
   for (const off of [-0.14, 0.16, -0.2, 0.285]) { const { r, out } = run(off, [[2.5, still], [0.45, hop], [0.6, still]]); assert.ok(Math.abs(r.rise) < 0.03, `${off}: ${r.rise}`); assert.equal(n(out.filter(x => x.t > 2.4)), 1, 'hoppet räknas'); assert.equal(r.rebased, 1); }
   const deep = run(0, [[2, still], [2.5, () => -0.4], [0.5, still]]); assert.ok(deep.out.filter(x => x.t > 2.3 && x.t < 4.4).every(x => x.ducking), 'djup duckning hålls'); assert.equal(deep.r.rebased, 0); assert.equal(n(deep.out), 0);
 });
+
+/* Ett barn framför kameran. s är hur nära det står (1 = som vid kalibreringen). Kameran sitter högre än axlarna, så axlarna hamnar lägre i bild närmare. */
+const child = (s, h = 0, x = 0.5) => { const body = 0.42 * s, y = 0.2 + 0.2 * s - h * body, feet = 0.2 + 0.2 * s + body < 1; return { x, y, hipY: y + body * 0.4, body, hips: y + body * 0.4 < 1.02, feet, aspect: 4 / 3 }; };
+const playChild = (r, sec, near, move, t0 = 0) => { const out = []; for (let s = 0; s < sec; s += 1 / 12) out.push({ t: s, close: false, ...r.update(child(near(s), move(s)), t0 + s, 1 / 12), close: r.close }); return out; };
+test('barnet går närmare skärmen och rör sig hela tiden, men hopp och duckningar räknas ändå', () => {
+  for (const to of [1.3, 1.6, 2]) {
+    const r = new PoseReader(), b = child(1); r.setBase(b);
+    const hop = s => Math.max(0, 0.2 * Math.sin(((s % 2.4) - 0.2) * 7)) * (s % 2.4 < 0.65 && s % 2.4 > 0.2 ? 1 : 0), near = s => 1 + (to - 1) * Math.min(1, s / 1.5);
+    const out = playChild(r, 24, near, hop), late = out.filter(x => x.t > 8);
+    assert.ok(late.filter(x => x.jumped).length >= 5, `${to}: ${late.filter(x => x.jumped).length} hopp`); assert.ok(late.filter(x => x.ducking).length < late.length * 0.1, `${to}: duckar hela tiden`);
+    const duck = playChild(r, 3, () => to, s => (s > 1 && s < 1.7 ? -0.35 : 0), 24); assert.ok(duck.some(x => x.ducking) && !duck.at(-1).ducking, `${to}: duckningen räknas`);
+  }
+});
+test('för nära skärmen märks, men inte på rätt plats', () => {
+  const r = new PoseReader(); r.setBase(child(1)); assert.ok(!playChild(r, 6, () => 1, () => 0).some(x => x.close)); assert.ok(playChild(r, 6, () => 2, () => 0, 6).at(-1).close);
+  assert.ok(!playChild(r, 4, () => 1, () => 0, 12).at(-1).close, 'tyst igen när barnet har backat');
+});
+test('3-2-1 mäter om normalläget när någon har flyttat sig eller bytt plats', () => {
+  const fill = f => { const s = new Settle(); for (let t = 0; t < 3; t += 1 / 12) s.add(f(t), t); return s.base(); };
+  assert.ok(Math.abs(fill(() => child(1.5)).y - child(1.5).y) < 1e-9); assert.equal(fill(t => child(1, 0.2 * Math.sin(t * 9))), null, 'hoppar runt'); assert.equal(fill(() => child(1, 0, 0.9)), null, 'för långt åt sidan'); assert.equal(new Settle().base(), null);
+});
+test('den längsta tunneln flyttar inte normalläget', () => {
+  const r = new PoseReader(); r.setBase(child(1)); playChild(r, 2, () => 1, () => 0); const y = r.base.y, held = playChild(r, 2.4, () => 1, s => -0.4 - 0.03 * Math.sin(s * 9), 2); assert.ok(held.slice(3).every(x => x.ducking)); assert.ok(Math.abs(r.base.y - y) < 0.01);
+});
+test('gamla, för höga gränser sänks', () => { const r = new PoseReader(); r.setLimits({ jump: 0.135, duck: 0.22, lane: 0.178 }); assert.deepEqual(r.limits, { jump: 0.09, duck: 0.18, lane: 0.178 }); });

@@ -40,10 +40,11 @@ function addRow() {
   // Tunneln är flera valv efter varandra. Dubbelhindret är ett block i två filer med något att hoppa över eller ducka under i den tredje.
   const n = row.hold && d.speed < 26 ? CONFIG.tunnel.arches : 1; if (n === 1 && row.hold) { row.gapAfter -= row.hold; row.hold = 0; }
   row.length = row.hold ? row.hold * d.speed : 0;
-  const put = (kind, x, back = 0) => { const o = takeObstacle(kind); Object.assign(o.userData, { x, back }); o.position.set(x, 0, z - back); row.items.push(o); }, of = type => pick(byType(type).filter(k => (g.boss || row.then ? !kinds[k].flat && !kinds[k].move && !kinds[k].roll : true) && !!kinds[k].tunnel === !!row.hold));
+  const put = (kind, x, back = 0) => { const o = takeObstacle(kind); Object.assign(o.userData, { x, back }); o.position.set(x, 0, z - back); row.items.push(o); if (kinds[kind].flat) row.flat = true; }, of = type => pick(byType(type).filter(k => (g.boss || row.then ? !kinds[k].flat && !kinds[k].move && !kinds[k].roll : true) && !!kinds[k].tunnel === !!row.hold));
   row.kind = of(row.type);
   if (row.type === 'block') row.blocked.forEach(l => put(row.kind, CONFIG.laneX[l], row.then ? -0.5 : 0)); else for (let i = 0; i < n; i++) put(row.kind, 0, row.length * i / Math.max(1, n - 1));
   if (row.then) put(row.thenKind = of(row.then), 0, 0.5);
+  if (row.flat) row.cue *= 1.25;                                               // diken syns sent, så signalen kommer tidigare
   row.side = row.prefer ? 1 : -1; placeRow(row, 0);
   g.rows.push(row);
   if (row.star) for (const i of row.star.side ? [0] : [-1, 0, 1]) {

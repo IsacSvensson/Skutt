@@ -40,7 +40,7 @@ function draw() {
   $('rad').textContent = advice(n);
 
   $('prickar').replaceChildren(strip('Hoppa', 'low', limits.jump, peaks), strip('Ducka', 'high', limits.duck, peaks));
-  $('gJump').value = +(limits.jump * 100).toFixed(1); $('gDuck').value = +(limits.duck * 100).toFixed(1); $('gLane').value = +(limits.lane * 100).toFixed(1);
+  $('gJump').value = +(Math.min(limits.jump, CONFIG.practice.jump[1]) * 100).toFixed(1); $('gDuck').value = +(Math.min(limits.duck, CONFIG.practice.duck[1]) * 100).toFixed(1); $('gLane').value = +(limits.lane * 100).toFixed(1);
   table($('rundor'), ['Tid', 'Läge', 'Poäng', 'Klarade', 'Nivå', 'Styrning', 'Spårning, b/s', 'Grafik, b/s'], rounds.slice(0, 40).map(r => [new Date(r.startedAt).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }), modeFrom(r.mode).name + (r.finished ? '' : ' (avbruten)'),
     r.score, `${r.cleared} av ${r.total}`, r.level, r.input === 'kamera' ? 'Kamera' : 'Tangenter', r.meta.trackFps ?? '–', r.meta.renderFps ?? '–']));
   $('namn').value = profile.name;

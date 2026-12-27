@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '2.9.0',
+  version: '2.9.1',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -51,19 +51,22 @@ export const CONFIG = {
 
   // Rörelsetolkning. Alla mått är andelar av kroppslängden (axel till ankel).
   pose: {
-    limits: { jump: 0.12, duck: 0.15, lane: 0.25 }, // används tills barnet har gjort övningen
+    limits: { jump: 0.09, duck: 0.15, lane: 0.25 }, // används tills barnet har gjort övningen
     HIP_SHARE: 0.33,      // höfterna måste upp minst så stor del av hoppgränsen (lyfta armar är inget hopp)
     JUMP_END: 0.55, DUCK_END: 0.67, LANE_DEAD: 0.16, // var rörelsen räknas som avslutad, del av gränsen
     GRAVITY: 8.5,         // fallrörelse i kroppslängder/s², för att förutse hoppets höjd
     EARLY_SPEED: 0.8,     // minsta fart uppåt för att känna igen ett hopp i förväg
     REST_AFTER: 1.2, REST_RANGE: 0.035, REST_MAX: 0.25, REST_UP: 0.6, // står barnet stilla så länge på en ny höjd blir den det nya normalläget
+    LOST_BASE: 4, LOST_SHARE: 0.75, GROWN: 1.18, // så många sekunder, och så stor del av dem, på fel höjd betyder att barnet har flyttat sig. Så mycket större i bild betyder närmare.
+    DUCK_FAST: 1.4,       // en duckning så här mycket djupare än gränsen räknas direkt, utan att vänta på nästa bild
+    TOO_CLOSE: 1.35, CLOSE_FOR: 1.5, CLOSE_EVERY: 8, // så mycket större i bild än vid kalibreringen: säg till, men inte för ofta
     LANE_MAX: 0.20,       // filgränsen ligger aldrig längre från mitten än så (andel av bildbredden)
     TORSO_TO_BODY: 2.5,   // kroppslängd ≈ bål × 2,5 när fötterna inte syns
     MIN_VISIBILITY: 0.5, LOST_AFTER: 0.9,
   },
   calibration: { SECONDS: 3, SAMPLE_LAST: 1.0, MAX_WOBBLE: 0.035 },
   // Övningen: gränsen sätts till en andel av vad barnet visar, inom rimliga värden
-  practice: { SHARE: 0.55, TIMEOUT: 14, jump: [0.05, 0.14], duck: [0.09, 0.22], lane: [0.12, 0.30] },
+  practice: { SHARE: 0.55, TIMEOUT: 14, jump: [0.05, 0.09], duck: [0.09, 0.18], lane: [0.12, 0.30] },
 
   hit: { EARLY: 0.4, LATE: 0.18 },     // tidsmarginal runt hindret, väger upp kamerans fördröjning
   jump: { HEIGHT: 1.55, TIME: 0.78 },

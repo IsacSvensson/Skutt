@@ -108,6 +108,7 @@ Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, vi
 | Problem | Prova |
 |---|---|
 | Kameran släpps inte fram | Adressen ska börja med `https://` och sidan ska inte visa någon certifikatvarning. Se steg 4. |
+| Barnet går för nära skärmen | Spelet följer med och säger "Backa lite!". En tejpbit eller matta på golvet hjälper. |
 | Hopp missas | Föräldrasidan visar om de är för små eller för sena. Sänk gränsen eller gör om övningen. |
 | Spelet reagerar sent | Mer ljus i rummet, och stäng andra tunga program. Bilder per sekund syns under kamerabilden. |
 | "Kliv in i bild" | Backa, eller vinkla kameran så att hela överkroppen syns. |
@@ -131,6 +132,7 @@ node test/webb/fard.mjs
 node test/webb/djungel.mjs
 node test/webb/godis.mjs
 node test/webb/spel.mjs
+node test/webb/nara.mjs
 node test/webb/kamera.mjs
 node test/webb/boss.mjs               # MILJO=djungel, godis eller spel byter miljö
 node test/webb/hinder.mjs

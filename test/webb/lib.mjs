@@ -19,11 +19,11 @@ export async function start({ w = 480, h = 360, body = true, url, args = [] } = 
   return { page, db, url, log, outside, close: async () => { await browser.close(); app?.close(); app?.closeAllConnections(); } };
 }
 
-/* Körs i webbläsaren. P styr kroppen: P.act = 'jump' | 'duck', P.goal = sidläge, P.up = händerna uppe */
+/* Körs i webbläsaren. P styr kroppen: P.act = 'jump' | 'duck', P.goal = sidläge, P.up = händerna uppe, P.scale = hur nära, P.low = längre ned i bild */
 function fakePlayer() {
   const c = document.createElement('canvas'); c.width = 640; c.height = 480; const g = c.getContext('2d'); setInterval(() => { g.fillStyle = `hsl(${Date.now() / 50 % 360} 40% 60%)`; g.fillRect(0, 0, 640, 480); }, 33);
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => c.captureStream(30) } });
-  const P = window.P = { x: 0, goal: 0, act: null, t0: 0, up: false, scale: 0.6, jump: 0.2, duck: 0.3, on: true, play: false, pose: null, power: null, hand: 0 }, now = () => performance.now() / 1000;
+  const P = window.P = { x: 0, goal: 0, act: null, t0: 0, up: false, scale: 0.6, jump: 0.2, duck: 0.3, on: true, play: false, pose: null, power: null, hand: 0, low: 0 }, now = () => performance.now() / 1000;
   P.do = act => { P.act = act; P.t0 = now(); };
   const noise = () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.006 * P.scale;
   const landmarker = { close() {}, detectForVideo() {
@@ -32,12 +32,12 @@ function fakePlayer() {
     if (P.act === 'jump') { if (u < 0.15) { sh = 0.09 * Math.sin(u / 0.15 * Math.PI); hp = sh * 0.8; } else if (u < 0.6) { const k = (u - 0.15) / 0.45; sh = hp = -P.jump * 4 * k * (1 - k); } else if (u < 0.85) { sh = 0.16 * Math.sin((u - 0.6) / 0.25 * Math.PI); hp = sh * 0.8; } else P.act = null; }
     if (P.act === 'duck') { const end = 0.6 + (P.long || 0), k = u < 0.2 ? u / 0.2 : u < end ? 1 : u < end + 0.2 ? 1 - (u - end) / 0.2 : (P.act = null, 0); sh = P.duck * k; hp = P.duck * 0.73 * k; }
     P.x += (P.goal - P.x) * 0.2;
-    const a = 640 / 480, H = 0.55 * P.scale, cx = 0.5 - P.x * H / a, pt = (dx, y) => ({ x: cx + dx * H / a + noise(), y: 0.35 + y * H + noise(), z: 0, visibility: 0.95 }), lm = Array.from({ length: 33 }, () => pt(0, -0.2 + sh));
+    const a = 640 / 480, H = 0.55 * P.scale, cx = 0.5 - P.x * H / a, pt = (dx, y) => ({ x: cx + dx * H / a + noise(), y: 0.35 + P.low + y * H + noise(), z: 0, visibility: 0.95 }), lm = Array.from({ length: 33 }, () => pt(0, -0.2 + sh));
     const run = P.pose === 'snoboll' ? Math.sin(now() * 10) : 0, k = (s, y) => y - (run * s > 0.2 ? 0.2 : 0), W = { flyga: [0.45, 0.02, 0.3, 0.01], aka: [0.07, -0.27, 0.22, -0.1] }[P.pose];
     const ay = P.up ? -0.25 : 0.22, wy = P.up ? -0.5 : 0.4, air = P.act === 'jump' ? Math.min(hp, 0) : 0;
     for (const [i, dx, y] of [[7, 0.06, -0.22 + sh], [8, -0.06, -0.22 + sh], [11, 0.13, sh], [12, -0.13, sh], [13, 0.2, ay + sh], [14, -0.2, ay + sh], [15, 0.2, wy + sh], [16, -0.2, wy + sh], [23, 0.08, 0.38 + hp], [24, -0.08, 0.38 + hp], [25, 0.08, k(1, 0.69 + (hp + air) / 2)], [26, -0.08, k(-1, 0.69 + (hp + air) / 2)], [27, 0.08, 1 + air], [28, -0.08, 1 + air]]) lm[i] = pt(dx, y);
     if (W) { lm[15] = pt(W[0], W[1] + sh); lm[16] = pt(-W[0], W[1] + sh); lm[13] = pt(W[2], W[3] + sh); lm[14] = pt(-W[2], W[3] + sh); } else if (P.hand) { lm[P.hand < 0 ? 15 : 16] = pt(-0.2 * P.hand, -0.45 + sh); lm[P.hand < 0 ? 13 : 14] = pt(-0.2 * P.hand, -0.2 + sh); }
-    return { landmarks: [lm], worldLandmarks: [lm.map(q => ({ x: (q.x - cx) * 2, y: (q.y - 0.35) * 2, z: 0, visibility: q.visibility }))] };
+    return { landmarks: [lm], worldLandmarks: [lm.map(q => ({ x: (q.x - cx) * 2, y: (q.y - 0.35 - P.low) * 2, z: 0, visibility: q.visibility }))] };
   } };
   addEventListener('load', () => { const t = setInterval(() => { if (window.snospurten) { snospurten.tracker.landmarker = landmarker; clearInterval(t); } }, 20); });
   // Spelaren följer övningens och spelets signaler med mänsklig fördröjning
