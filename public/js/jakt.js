@@ -3,7 +3,8 @@
 import { clamp, damp, mix, pick, smooth, calmMotion } from './util.js';
 import { CONFIG } from './config.js';
 import { env, THREE, Mesh, Group, scene, build, matte, burst } from './world.js';
-import { lump, limb, rbox, turned, swirl, swirlBall, striped, fade, spin, curve } from './former.js';
+import { lump, limb, rbox, turned, swirl, swirlBall, striped, fade, spin, curve, onto } from './former.js';
+import { drum, amp, vinyl, bus, busWheel } from './musik.js';
 import { ring } from './effekter.js';
 import { sound } from './sound.js';
 
@@ -38,7 +39,6 @@ function roller(parts, little, bits) {
     small.forEach((m, i) => { const u = m.userData; m.position.set(u.x + Math.sin(t * 2 + i) * 0.3, u.r + Math.abs(Math.sin(t * (6 + i) + i)) * 0.7 * (1 - sink), u.z); m.rotation.x -= dt * v / u.r * 0.7 * (1 - sink); });
   }, end(z) { big.visible = false; for (let i = 0; i < 4; i++) burst((i - 1.5) * 1.6, 1.5 + i, z - 1, 34, bits, 12); sound.smash(); }, start() { big.visible = true; } };
 }
-const onto = (parts, p, r) => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = a => new THREE.Vector3(...a), at = (a, b, c) => m.compose(v(a), q.setFromEuler(new THREE.Euler(...b)), v(c)); return parts.map(([g, c, a = O, b = O, k = I, ...rest]) => [g.clone().applyMatrix4(at(a, b, k)).applyMatrix4(at(p, r, I)), c, O, O, I, ...rest]); };
 /* Saker från skidbacken som följer med i lavinen och snöbollen */
 const FIR = () => [[turned([[0.12, 0], [0.12, 0.5]], { sides: 7 }), '#7a5236'], ...[0, 1, 2].map(i => [turned([[0.85 - i * 0.2, 0], [0.4 - i * 0.1, 0.45], [0.001, 0.95]], { sides: 9 }), i % 2 ? '#2f7d5b' : '#246a4c', [0, 0.4 + i * 0.5, 0]])];
 const SKI = () => [[rbox(0.2, 2.2, 0.07, 0.03), '#d62839', [-0.2, 0, 0], [0, 0, 0.12]], [rbox(0.2, 2.2, 0.07, 0.03), '#ffb627', [0.2, 0, 0.1], [0, 0, -0.12]]], SLED = () => [[rbox(0.9, 0.14, 1.5, 0.06), '#d62839', [0, 0.25, 0]], ...[-0.38, 0.38].map(x => [limb([[x, 0, 0.8], [x, 0, -0.6], [x, 0.25, -0.95]], 0.05, 6), '#6b4a30'])];
@@ -86,6 +86,19 @@ const CHASERS = {
       const run = t * 7.5, k = 1 - sink; legs.forEach((l, i) => { l.rotation.x = Math.sin(run + i * P) * 0.85 * k; }); arms.forEach((a, i) => { a.rotation.x = Math.sin(run * 2 + i) * 0.35; });
       hips.position.y = Math.abs(Math.sin(run)) * 0.35 * k - 1.6 * smooth(0.2, 0.7, sink); hips.rotation.set(0.07 * Math.sin(run * 2) * k - 0.42 * smooth(0.1, 0.7, sink), 0, 0.07 * Math.sin(run) * k); head.rotation.set(0.14 * Math.sin(run * 2 + 1) * k, 0.2 * Math.sin(t * 1.4) + sink * 0.3 * Math.sin(t * 6), 0); jaw.rotation.x = -0.28 - 0.26 * Math.sin(t * 4.2) * k;
       root.position.x = Math.sin(t * 0.9) * 0.9 * k;
+    } };
+  },
+  /* En jättelik bastrumma som rullar, med virveltrummor och skivor som studsar bredvid */
+  trumma() {
+    return roller(onto(drum('#d4213d', '#f2b32c', 1.55), O, O, R / 0.97), [drum('#1fa5a0', '#f2b32c'), onto(vinyl('#ff6f9c'), O, [0, P / 2, 0])], ['#d4213d', '#f2b32c', '#f7ecd4', '#c6cedb']);
+  },
+  /* Turnébussen som blir ivrig: den studsar på hjulen och blinkar med lyktorna */
+  buss() {
+    const root = new Group(), body = new Group(); root.rotation.y = P; root.add(body); add(body, [...bus(true), ...onto(amp(1.5, 1.1), [-0.4, 4.3, 1.6], [0, 0.2, 0.05]), ...onto(drum('#1fa5a0', '#f2b32c', 1.2), [0.55, 4.8, 0.2], [0, 0.4, 0], 0.55)]);
+    const wheels = [-1, 1].flatMap(a => [2.35, -2.3].map(z => { const m = add(root, busWheel()); m.position.set(a * 1.12, 0.52, z); return m; }));
+    return { root, near: 8.6, far: 20, dust: 3.4, draw(t, dt, sink, v) {
+      const k = 1 - sink; wheels.forEach(w => { w.rotation.x += dt * v / 0.52 * k * 0.5; }); body.position.y = 0.1 + 0.2 * Math.abs(Math.sin(t * 8.3)) * k - 0.25 * smooth(0.2, 0.6, sink);
+      body.rotation.set(0.05 * Math.sin(t * 8.3) * k + 0.1 * smooth(0, 0.3, sink) * (1 - smooth(0.4, 0.8, sink)), 0, 0.05 * Math.sin(t * 4.15) * k + 0.09 * smooth(0.5, 1, sink)); root.position.x = Math.sin(t * 1.1) * 1.1 * k; root.rotation.y = P + 0.09 * Math.cos(t * 1.1) * k;
     } };
   },
   tornado() {

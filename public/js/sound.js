@@ -80,10 +80,11 @@ export const sound = {
 /* Läser upp nästa rörelse. Bara svenska röster som finns på datorn används. Webbläsarens
    nätröster skickar texten till en server, så de hoppas över. */
 export const voice = {
+  said() {},   // bandet sänker musiken när rösten talar
   on: store.get('rost') !== 'av',
   find() { return globalThis.speechSynthesis?.getVoices().find(v => v.localService && /^sv/i.test(v.lang)); },
   say(text) {
     const v = text && this.on && sound.on ? this.find() : null; if (!v) return;
-    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 1.25; speechSynthesis.speak(u);
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 1.25; speechSynthesis.speak(u); this.said();
   },
 };

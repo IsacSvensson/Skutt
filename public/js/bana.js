@@ -72,13 +72,30 @@ export function paintPixels(c, w, h, laneX) {
   dividers(c, h, X, '#241f4a', '#7af0ff', 12); edges(c, w, h, 'rgba(217,201,138,0.95)', unit * 0.25);
 }
 
+/* Musik: en våt gata med pianotangenter längs kanterna och noter målade på asfalten */
+export function paintStreet(c, w, h, laneX) {
+  const { X, unit } = scale(w); c.fillStyle = '#4e5470'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) patch(c, h, R() * w, R() * h, 40 + R() * 90, i % 2 ? 'rgba(104,114,150,0.42)' : 'rgba(48,52,78,0.42)', 1.3);
+  for (let i = 0; i < 2600; i++) { c.fillStyle = ['rgba(255,255,255,.2)', 'rgba(40,42,62,.2)', 'rgba(214,206,190,.24)'][i % 3]; c.fillRect(R() * w, R() * h, 2 + R() * 3, 2 + R() * 3); }
+  // Lagningar och sprickor i asfalten
+  for (const [l, y, W, H] of [[0, 0.12, 0.9, 0.2], [2, 0.52, 1.1, 0.16], [1, 0.8, 0.8, 0.13]]) { const x = X(laneX[l] - W / 2); c.fillStyle = 'rgba(44,47,70,.55)'; c.beginPath(); c.roundRect(x, y * h, W * unit, H * h, 10); c.fill(); c.strokeStyle = 'rgba(32,34,54,.6)'; c.lineWidth = 4; c.stroke(); }
+  // Blänkande pölar
+  for (const [l, y, r] of [[0, 0.58, 34], [1, 0.3, 26], [2, 0.18, 30]]) for (const [k, col] of [[1.12, 'rgba(66,70,96,.55)'], [1, 'rgba(128,160,206,.85)']]) { c.fillStyle = col; c.beginPath(); c.ellipse(X(laneX[l]) + 30, y * h, r * 1.5 * k, r * k, 0.2, 0, 7); c.fill(); }
+  for (const [l, y, r] of [[0, 0.575, 14], [1, 0.297, 11], [2, 0.177, 12]]) { c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(X(laneX[l]) + 14, y * h, r * 1.3, r * 0.45, 0.2, 0, 7); c.fill(); }
+  // Målade noter
+  for (const [l, y, col] of [[1, 0.56, '#ffd86a'], [0, 0.86, '#ff9ab8'], [2, 0.8, '#a8e4ee']]) { const x = X(laneX[l]) - 14, Y = y * h; c.globalAlpha = 0.85; c.fillStyle = c.strokeStyle = col; c.lineWidth = 9; c.lineCap = 'round'; for (const d of [0, 46]) { c.beginPath(); c.ellipse(x - 12 + d, Y + 34, 17, 12, -0.35, 0, 7); c.fill(); c.beginPath(); c.moveTo(x + 2 + d, Y + 30); c.lineTo(x + 2 + d, Y - 34); c.stroke(); } c.lineWidth = 15; c.beginPath(); c.moveTo(x + 2, Y - 34); c.lineTo(x + 48, Y - 34); c.stroke(); c.globalAlpha = 1; }
+  edges(c, w, h, 'rgba(120,116,128,0.95)', unit * 0.12);
+  for (const s of [0, 1]) { const W = unit * 0.36, x = s ? w - W - unit * 0.06 : unit * 0.06, n = 14; for (let i = 0; i < n; i++) { c.fillStyle = '#2b2d3d'; c.fillRect(x, i * h / n, W, h / n + 1); c.fillStyle = '#fbf7ea'; c.fillRect(x + 4, i * h / n + 3, W - 8, h / n - 5); } for (let i = 0; i < n; i++) if (i % 7 !== 2 && i % 7 !== 6) { c.fillStyle = '#22212e'; c.fillRect(s ? x + 4 : x + W * 0.42, (i + 0.72) * h / n, W * 0.55, h / n * 0.56); } }
+  dividers(c, h, X, '#2b2d3d', '#ffe08a', 12);
+}
+
 /* Markens yta bredvid banan. Ljus, eftersom färgerna ligger i marken och multipliceras. */
 export function paintGround(c, w, h, name) {
   c.fillStyle = '#f4f4f4'; c.fillRect(0, 0, w, h);
   const wrap = (x, y, r, fn) => { for (const a of [-w, 0, w]) for (const b of [-h, 0, h]) if (x + a + r > 0 && x + a - r < w && y + b + r > 0 && y + b - r < h) fn(x + a, y + b); };
   const soft = (x, y, r, col) => wrap(x, y, r, (X, Y) => { const g = c.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(X - r, Y - r, r * 2, r * 2); });
   for (let i = 0; i < 44; i++) soft(R() * w, R() * h, 26 + R() * 60, i % 2 ? 'rgba(255,255,255,0.8)' : name === 'vinter' ? 'rgba(196,216,238,0.45)' : name === 'godis' ? 'rgba(255,205,226,0.45)' : name === 'spel' ? 'rgba(206,226,190,0.4)' : 'rgba(196,220,170,0.6)');
-  if (name === 'djungel') for (let i = 0; i < 620; i++) { const x = R() * w, y = R() * h, a = (R() - 0.5) * 0.9, l = 5 + R() * 8; wrap(x, y, l, (X, Y) => { c.strokeStyle = i % 2 ? 'rgba(255,255,225,.6)' : 'rgba(130,170,100,.55)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y + l * 0.5); c.lineTo(X + a * l, Y - l * 0.5); c.stroke(); }); }
+  if (name === 'djungel' || name === 'musik') for (let i = 0; i < 620; i++) { const x = R() * w, y = R() * h, a = (R() - 0.5) * 0.9, l = 5 + R() * 8; wrap(x, y, l, (X, Y) => { c.strokeStyle = i % 2 ? 'rgba(255,255,225,.6)' : 'rgba(130,170,100,.55)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y + l * 0.5); c.lineTo(X + a * l, Y - l * 0.5); c.stroke(); }); }
   else if (name === 'godis') for (let i = 0; i < 70; i++) { const x = R() * w, y = R() * h, a = R() * 3; wrap(x, y, 9, (X, Y) => { c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = ['#ff7fae', '#7fdcf2', '#ffe06e', '#b19bff', '#92e8b4'][i % 5]; c.beginPath(); c.roundRect(-7, -2.4, 14, 5, 2.5); c.fill(); c.restore(); }); }
   else if (name === 'spel') { const s = 16; for (let i = 0; i < 520; i++) { c.fillStyle = ['rgba(255,255,230,.55)', 'rgba(150,196,120,.42)', 'rgba(255,255,255,.4)', 'rgba(120,170,100,.32)'][i % 4]; c.fillRect(Math.floor(R() * w / s) * s, Math.floor(R() * h / s) * s, s, s); } }
   else for (let i = 0; i < 300; i++) { c.fillStyle = i % 3 ? 'rgba(255,255,255,.95)' : 'rgba(175,203,232,.55)'; c.beginPath(); c.arc(R() * w, R() * h, 0.8 + R() * 1.4, 0, 7); c.fill(); }

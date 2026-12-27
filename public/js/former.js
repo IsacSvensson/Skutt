@@ -156,3 +156,6 @@ export const curve = (points, n) => new THREE.CatmullRomCurve3(points.map(p => n
 /* Ett dike tvärs över banan: bara färgade ytor på marken, den bortre väggen syns och kanterna läggs på efteråt. box = en enhetskub. */
 export const ditch = (box, wall, deep, shine, long = 2.3) => [[box, wall, [0, 0.016, -long * 0.38], [0, 0, 0], [7.5, 0.016, long * 0.24], 1, true], [box, deep, [0, 0.016, long * 0.12], [0, 0, 0], [7.5, 0.016, long * 0.76], 1, true],
   ...[[-2.7, 0.1, 1.5], [-0.9, 0.5, 1.1], [0.8, -0.1, 1.7], [2.6, 0.35, 1.3], [-1.9, 0.75, 0.9], [1.7, 0.8, 0.8]].map(([x, z, w]) => [box, shine, [x, 0.028, z * long / 2.3], [0, 0, 0], [w, 0.012, 0.07], 1, true])];
+/* Flyttar, vrider och skalar en färdig lista med delar */
+const placed = (p, r, s) => new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...s)), O = [0, 0, 0], I = [1, 1, 1];
+export const onto = (parts, p, r = O, s = 1) => parts.map(([g, c, a = O, b = O, k = I, glow, flat]) => [g.clone().applyMatrix4(placed(a, b, k)).applyMatrix4(placed(p, r, [s, s, s])), c, O, O, I, glow, flat]);

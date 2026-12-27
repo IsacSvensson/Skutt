@@ -2,6 +2,7 @@
 import { CONFIG } from './config.js';
 import { $, clamp, mix, damp, smooth, store, calmMotion } from './util.js';
 import { sound, voice } from './sound.js';
+import { band } from './band.js';
 import { api, saveRound, sendQueue } from './api.js';
 import { plus } from './figur.js';
 import { portrait, LOOK } from './karaktar.js';
@@ -342,8 +343,8 @@ function updateCue() {
   const c = game.waiting ? null : nextCue(), el = $('signal');
   if (el.hidden === !!c) el.hidden = !c;
   if (!c) return;
-  if (c.id !== cueFor && counting <= 0) { cueFor = c.id; sound.cue(c.cue); }   // en gång per hinder
-  if (c.cue !== cueShown) { cueShown = c.cue; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + ({ jakt: 'snoboll', upp: 'handH' }[c.cue] ?? c.cue)); el.querySelector('span').textContent = CUES[c.cue]; }
+  if (c.id !== cueFor && counting <= 0) { cueFor = c.id; sound.cue(c.cue); band.duck(); }   // en gång per hinder
+  if (c.cue !== cueShown) { cueShown = c.cue; el.dataset.cue = c.cue; el.querySelector('use').setAttribute('href', '#i-' + ({ jakt: 'snoboll', upp: 'handH' }[c.cue] ?? c.cue)); el.querySelector('span').textContent = env.name === 'musik' && c.cue.startsWith('hand') ? 'Ta noten!' : CUES[c.cue]; }
   el.style.setProperty('--kvar', c.left.toFixed(3)); el.classList.toggle('nu', c.now);
 }
 function floatText(text, cls = '') {
@@ -445,6 +446,7 @@ function frame(now) {
   if (ui.mode === 'spel' && !lost && counting > 0) countDown(dt);
   const running = () => (ui.mode === 'spel' && !game.waiting && counting <= 0) || (game.auto && ui.mode !== 'paus' && ui.mode !== 'ny');
   if (ui.mode === 'spel' && running()) { frames++; playTime += dt; }
+  band.tick(env.name === 'musik' && ui.mode === 'spel' && !game.waiting, game.bonus ? 'fest' : game.boss || game.chase ? 'fart' : 'lugnt');
   if (running()) for (let n = Math.ceil(dt / 0.02), i = 0; i < n && running(); i++) step(dt / n);
   // I omklädningsrummet står figuren framför kameran, vinkar och vänder sig långsamt, så att även ryggsäcken syns
   if (ui.mode === 'ny') { const t = (now - ui.since) / 1000; updateAvatar(dt, { x: 0, y: 0, vx: 0, air: 0, duck: 0, stumble: 0, cadence: 5, auto: true, idle: true, turn: 0.35 * Math.sin(t * 0.7) + Math.PI * 2 * smooth(0, 1, clamp((t % 12 - 7) / 4, 0, 1)) }); }
@@ -453,12 +455,13 @@ function frame(now) {
   updateCamera(dt); renderer.render(scene, camera); adaptQuality(dt);
 }
 /* Valet av bossar, jakter och bonusbanor sparas också på datorn */
+voice.said = () => band.duck(1.1); $('musik').checked = band.on; $('musik').onchange = () => { band.on = $('musik').checked; store.set('musik', band.on ? 'på' : 'av'); };
 $('bonus').checked = store.get('bonus') !== 'av'; $('bonus').onchange = () => store.set('bonus', $('bonus').checked ? 'på' : 'av');
 $('jakter').checked = store.get('jakter') !== 'av'; $('jakter').onchange = () => store.set('jakter', $('jakter').checked ? 'på' : 'av');
 $('bossar').checked = store.get('bossar') !== 'av'; $('bossar').onchange = () => store.set('bossar', $('bossar').checked ? 'på' : 'av');
 /* Miljön sparas på datorn och gäller alla spelare */
 function chooseMiljo(name) {
-  setMiljo(name); $('bollNamn').textContent = env.ball; dress(who); $('menyFigur').replaceChildren(portrait(who)); showTurns(); resetRound({ auto: true });
+  setMiljo(name); show('musikRad', env.name === 'musik'); $('energi').querySelector('use').setAttribute('href', env.name === 'musik' ? '#i-not' : '#i-stjarna'); $('bollNamn').textContent = env.ball; dress(who); $('menyFigur').replaceChildren(portrait(who)); showTurns(); resetRound({ auto: true });
   document.querySelector(`input[name=miljo][value=${env.name}]`).checked = true;
 }
 document.querySelectorAll('input[name=miljo]').forEach(r => { r.onchange = () => { store.set('miljo', r.value); chooseMiljo(r.value); }; });
@@ -467,4 +470,4 @@ showPlayers();
 requestAnimationFrame(frame);
 
 // Handtag för felsökning och tester, till exempel snospurten.reader.rise i konsolen
-window.snospurten = { env, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss, runStep, get counting() { return counting; }, get who() { return who; } };
+window.snospurten = { band, sound, env, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss, runStep, get counting() { return counting; }, get who() { return who; } };

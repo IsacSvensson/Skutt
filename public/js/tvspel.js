@@ -1,7 +1,7 @@
 /* TV-spelsvärlden: hindren och fem sträckor med klossby, byggklossborg, dinodal, katastrofzon och jätterum.
    Reglerna är desamma som i de andra miljöerna. Alla figurer är egna, i samma anda som spelen och leksakerna. */
 import * as THREE from '/vendor/three/three.module.js';
-import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, ditch } from './former.js';
+import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, ditch, onto } from './former.js';
 import { makeSite } from './mark.js';
 
 export const GAME_THEMES = {
@@ -25,9 +25,6 @@ const PICS = {
 const tile = new THREE.PlaneGeometry(1, 1);
 /* Bilden får bredden w och står i mitten av origo, vänd mot spelaren. Lika färger bredvid varandra slås ihop. */
 const pixels = (rows, w, glow = 1.35) => { const n = rows[0].length, s = w / n, out = []; rows.forEach((row, j) => { for (let i = 0; i < n;) { let k = i; while (k < n && row[k] === row[i]) k++; if (PAL[row[i]]) out.push([tile, PAL[row[i]], [(i + (k - i) / 2 - n / 2) * s, (rows.length / 2 - j - 0.5) * s, 0], O, [(k - i) * s, s, 1], glow, true]); i = k; } }); return out; };
-/* Flyttar, vrider och skalar en färdig lista med delar */
-const at = (p, r, s) => new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...s));
-const onto = (parts, p, r = O, s = 1) => parts.map(([g, c, a = O, b = O, k = I, glow, flat]) => [g.clone().applyMatrix4(at(a, b, k)).applyMatrix4(at(p, r, [s, s, s])), c, O, O, I, glow, flat]);
 
 /* En meteor med glödande sprickor, radie 1. Används också som superkraftens stora boll. */
 export const meteorParts = (detail = 5) => {

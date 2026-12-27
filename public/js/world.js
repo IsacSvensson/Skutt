@@ -8,7 +8,8 @@ import { makeWinter } from './vinter.js';
 import { JUNGLE_THEMES, paintSign, makeJungle } from './djungel.js';
 import { CANDY_THEMES, paintCandySign, makeCandy } from './godis.js';
 import { GAME_THEMES, paintGameSign, makeGame } from './tvspel.js';
-import { paintPiste, paintStones, paintBiscuit, paintPixels, paintGround } from './bana.js';
+import { MUSIC_THEMES, paintMusicSign, makeMusic } from './musik.js';
+import { paintPiste, paintStones, paintBiscuit, paintPixels, paintStreet, paintGround } from './bana.js';
 
 /* Världen buktar: marken rullar över ett krön och vägen svänger mjukt. Det görs på grafikkortet för allt som ritas,
    så reglerna räknar fortfarande med en rak bana. bend.x = sidled, bend.y = nedåt. */
@@ -30,7 +31,7 @@ const THEMES = {
   dag: { sky: ['#2b78bd', '#6fb0de', '#b5d9ee', '#dcedf7', '#e4f1fa'], ridge: ['#ffffff', '#b7cfe2'], stars: 0, hemi: ['#e4f2ff', '#dfe6ee', 2.0], sun: ['#fff1d6', 2.7] },
   skymning: { sky: ['#1d4f80', '#4b88b8', '#a9cbdc', '#f6cdb0', '#fbd3b6'], ridge: ['#e9f1f7', '#b9cfdf'], stars: 0.6, hemi: ['#cfe6ff', '#e9c6b4', 1.9], sun: ['#ffd7ab', 2.6] },
   natt: { sky: ['#0a1c38', '#14325c', '#27507f', '#46719c', '#5b86ad'], ridge: ['#8fb0d0', '#41658c'], stars: 1, hemi: ['#a9c9f5', '#8aa4c4', 1.55], sun: ['#cfe0ff', 1.5] },
-  ...JUNGLE_THEMES, ...CANDY_THEMES, ...GAME_THEMES,
+  ...JUNGLE_THEMES, ...CANDY_THEMES, ...GAME_THEMES, ...MUSIC_THEMES,
   norrsken: { sky: ['#06142a', '#0a2340', '#123650', '#2b5a74', '#4f8097'], ridge: ['#9cc3d6', '#3d6a84'], stars: 1, aurora: true, hemi: ['#a9cdf0', '#86aac0', 1.55], sun: ['#c4f5e6', 1.4] },
 };
 const scene = new THREE.Scene(), start = THEMES.skymning;
@@ -144,6 +145,8 @@ const makePoints = (n, size) => {
   const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: dot, transparent: true, depthWrite: false, vertexColors: true })); p.frustumCulled = false; scene.add(p); return p;
 };
 const flakes = makePoints(420, 0.13);
+const drops = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: 340 * 6 }, (_, i) => (i % 3 === 0 ? (Math.random() - 0.5) * 30 : i % 3 === 1 ? Math.random() * 13 : -31 + Math.random() * 40)), 3)), new THREE.LineBasicMaterial({ color: '#c4dcf0', transparent: true, opacity: 0.5, depthWrite: false }));
+drops.frustumCulled = drops.visible = false; scene.add(drops);
 { const a = flakes.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] = (Math.random() - 0.5) * 34; a[i + 1] = Math.random() * 13; a[i + 2] = -34 + Math.random() * 44; } }
 const BURST = 360, bursts = makePoints(BURST, 0.3), burstVel = Array.from({ length: BURST }, () => V3()); let burstAt = 0;
 /* angle: kasta åt ett bestämt håll längs marken i stället för åt alla håll */
@@ -166,6 +169,9 @@ function moveWorld(dist, dt) {
   for (const c of chunks) { const u = c.userData[env.name].userData; u.tick(air.time.value); u.far(-c.position.z - CHUNK); }
   const tex = road.material.map; tex.offset.y = (tex.offset.y + dist / 7.6) % 1;
   for (const g of chunks) { g.position.z += dist; if (g.position.z > 60) g.position.z -= CHUNK * chunks.length; }
+  // Regnet ritas som korta streck i ett enda ritanrop, i stället för flingorna
+  drops.visible = !!THEMES[theme].rain; flakes.visible = !drops.visible;
+  if (drops.visible) { const q = drops.geometry.attributes.position, d = q.array; for (let i = 0; i < d.length; i += 6) { let y = d[i + 4] - dt * (15 + i % 5), z = d[i + 5] + dist * 0.45; if (y < 0) { y += 13; d[i] = (Math.random() - 0.5) * 30; } if (z > 9) z -= 40; d[i + 3] = d[i] + 0.05; d[i + 4] = y; d[i + 5] = z; d[i + 1] = y + 0.5; d[i + 2] = z - 0.05; } q.needsUpdate = true; }
   const f = flakes.geometry.attributes.position, a = f.array;
   for (let i = 0; i < a.length; i += 3) {
     a[i + 1] -= dt * (air_.float ? 0.25 * Math.sin(a[i] + i) + 0.05 : 1 + (i % 7) * 0.12); a[i] += Math.sin(a[i + 1] * 1.4 + i) * dt * 0.35; a[i + 2] += dist * 0.45;
@@ -192,12 +198,13 @@ const ENV = {
   djungel: { make: makeJungle, path: paintStones, sign: paintSign, under: '#5d9a45', air: { color: '#fff09a', size: 0.1, n: 150, float: true } },
   godis: { make: makeCandy, path: paintBiscuit, sign: paintCandySign, under: '#f7b6d2', air: { color: '#ffffff', size: 0.12, n: 190, float: true } },
   spel: { make: makeGame, path: paintPixels, sign: paintGameSign, under: '#5cb548', air: { color: '#9ff0ff', size: 0.1, n: 130, float: true } },
+  musik: { make: makeMusic, path: paintStreet, sign: paintMusicSign, under: '#3d5a56', air: { color: '#ffdf9a', size: 0.1, n: 150, float: true } },
 };
 const glowDot = canvasTexture(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(255,255,255,${(1 - i / 8) ** 2.4})`); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
 /* Sektionerna längre bort ritas med grövre former: [avstånd i meter, ruta i meter]. Skillnaden syns inte där, men antalet trianglar blir en bråkdel. */
 const STEPS = [[8, 0.22], [36, 0.5]], rough = new Map();
 function roughOf(m) {
-  const g = m.geometry; if (!g.index || !g.attributes.color || g.index.count < 360) return null;
+  const g = m.geometry; if (g.userData.keep || !g.index || !g.attributes.color || g.index.count < 360) return null;
   let s = m.scale.x; if (m.isInstancedMesh) for (let i = 0, a = m.instanceMatrix.array; i < m.count; i++) s = Math.max(s, Math.hypot(a[i * 16], a[i * 16 + 1], a[i * 16 + 2]));
   g.computeBoundingSphere(); if (!rough.has(g)) rough.set(g, STEPS.map(([, cell], i) => coarse(g, Math.min(cell / s, g.boundingSphere.radius / (7 - i * 3))))); return rough.get(g);
 }

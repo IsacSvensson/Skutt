@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 import { clamp, damp, mix, smooth, calmMotion } from './util.js';
 import { env, Mesh, Group, scene, build, makeMatte, matte, burst, V3 } from './world.js';
 import { BOSSES, JOINTS } from './bossar.js';
-import { starShape, ballGeo } from './krafter.js';
+import { starShape, pickGeo, ballGeo } from './krafter.js';
 import { ring } from './effekter.js';
 import { sound } from './sound.js';
 
@@ -15,7 +15,7 @@ function make(name) {
   const [ax, ay, az] = JOINTS.arm, [lx, ly, lz] = JOINTS.leg, arm = mesh('arm', 'form'), leg = mesh('leg', 'form'), other = m => { const c = m.clone(); c.scale.x = -1; return c; };
   const eyes = mesh('eyes', 'ingen'), dizzy = mesh('dizzy', 'ingen'), head = mesh('head', 'form'); head.add(eyes, dizzy); hips.add(mesh('body', 'mark'));
   const b = { root, hips, skin, eyes, dizzy, head: joint('head', JOINTS.head, head), arms: [joint('arm', [-ax, ay, az], other(arm)), joint('arm', [ax, ay, az], arm)], legs: [joint('leg', [-lx, ly, lz], other(leg)), joint('leg', [lx, ly, lz], leg)] };
-  b.stars = Array.from({ length: 4 }, () => { const s = new Mesh(...starShape); s.scale.setScalar(0.34); root.add(s); return s; });
+  b.stars = Array.from({ length: 4 }, () => { const s = new Mesh(pickGeo(name), starShape[1]); s.scale.setScalar(0.34); root.add(s); return s; });
   root.add(hips); root.scale.setScalar(SIZE); root.visible = false; scene.add(root); return b;
 }
 const bossFor = name => (made[name] ??= make(name));

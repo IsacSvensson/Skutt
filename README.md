@@ -6,7 +6,7 @@ Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled 
 - **Bossar:** var femte nivå i Fjälltoppen kommer en boss, om det är valt i menyn.
 - **Jakter:** redan på nivå 2 kommer något bakifrån, till exempel en lavin eller en dinosaurie. Spring på stället för att komma undan.
 - **Bonusbanor:** inga hinder, bara stjärnor, skatter, godis eller mynt att samla med kliv, hopp och uppsträckta händer.
-- **Fyra miljöer:** vinter, djungel med tempelruiner och lianer, en godisvärld med pepparkakshus och chokladfall, eller en TV-spelsvärld med klossar, dinosaurier, vulkaner och jättelika tv-apparater. Väljs i menyn. Reglerna och topplistorna är gemensamma.
+- **Fem miljöer:** vinter, djungel med tempelruiner och lianer, en godisvärld med pepparkakshus och chokladfall, en TV-spelsvärld med klossar, dinosaurier, vulkaner och jättelika tv-apparater, eller en mörk musikvärld med brittisk indierock. Väljs i menyn. Reglerna och topplistorna är gemensamma.
 - **Stjärnor och superkrafter:** stjärnorna laddar superkraften, som startas med en rörelse.
 - **Tidsrunda:** jämnt tempo i 60, 90 eller 180 sekunder. Ingen kan förlora.
 - Varje barn har en egen spelare med färger, topplisteplaceringar och gränser som passar just dess hopp.
@@ -92,7 +92,7 @@ docker compose up -d
 | Superkraft | Rörelse | Vad händer |
 |---|---|---|
 | Flyg | Armarna rakt ut i en knapp halv sekund | Figuren flyger över hindren i minst 5 sekunder |
-| Jättesnöboll | Spring på stället, eller trumma med händerna i midjehöjd, i ett par sekunder | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling, i godisvärlden en karamell och i TV-spelsvärlden en meteor. Små lyft räcker, även om bara ena benet syns. |
+| Jättesnöboll | Spring på stället, eller trumma med händerna i midjehöjd, i ett par sekunder | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling, i godisvärlden en karamell, i TV-spelsvärlden en meteor och i musikvärlden en diskokula. Små lyft räcker, även om bara ena benet syns. |
 | Färdmedel | Händerna på huvudet i cirka en halv sekund, som en hjälm | Skateboard, hoverboard, kickbike, cykel eller inlines. Farten ökar hela tiden tills man kör in i ett hinder. Då försvinner färdmedlet i stället för ett hjärta, och farten går tillbaka till den vanliga. |
 
 När superkraften är redo är banan fri i några sekunder, så att barnet hinner göra rörelsen. Det upprepas var tolfte sekund tills kraften används.
@@ -103,9 +103,11 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 
 **Slumpad ordning.** Mellan bossarna kommer jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2, samma sak kommer aldrig tre gånger i rad och ibland är en nivå utan händelse. Nivåns klocka står still under tiden.
 
-**Bonusbanor.** Stjärnregnet, Skattkammaren, Godisregnet eller Myntregnet pågår i ungefär 15 sekunder. Signalen visar om man ska kliva, hoppa eller sträcka upp en hand. På slutet kommer en skatt som alla får, med ett hjärta om något saknas. Den som tar mer än hälften får en laddad superkraft. Kryssa ur *Bonus* i menyn för att spela utan.
+**Bonusbanor.** Stjärnregnet, Skattkammaren, Godisregnet, Myntregnet eller Notregnet pågår i ungefär 15 sekunder. Signalen visar om man ska kliva, hoppa eller sträcka upp en hand. På slutet kommer en skatt som alla får, med ett hjärta om något saknas. Den som tar mer än hälften får en laddad superkraft. Kryssa ur *Bonus* i menyn för att spela utan.
 
-**Jakter.** I en jakt vänder sig kameran och visar vad som kommer bakifrån. Banan är fri i 14 sekunder, och man springer på stället eller trummar med händerna för att öka försprånget. Första gången räcker ungefär en rörelse i sekunden. Den som kommer undan lätt får en snabbare jägare nästa gång, och den som inte hinner undan får en långsammare. Det sparas för varje spelare på datorn. Den som kommer undan får 50 poäng och ett hjärta om något saknas. Ingen kan förlora, och nivåns klocka står still. Jägarna turas om och kommer vid olika tidpunkter: lavinen och jättesnöbollen i vintern, jättestenen och dinosaurien i djungeln, karamellfloden och jättekaramellen i godisvärlden samt dinosaurien och tornadon i TV-spelsvärlden. Kryssa ur *Jakter* i menyn för att spela utan.
+**Jakter.** I en jakt vänder sig kameran och visar vad som kommer bakifrån. Banan är fri i 14 sekunder, och man springer på stället eller trummar med händerna för att öka försprånget. Första gången räcker ungefär en rörelse i sekunden. Den som kommer undan lätt får en snabbare jägare nästa gång, och den som inte hinner undan får en långsammare. Det sparas för varje spelare på datorn. Den som kommer undan får 50 poäng och ett hjärta om något saknas. Ingen kan förlora, och nivåns klocka står still. Jägarna turas om och kommer vid olika tidpunkter: lavinen och jättesnöbollen i vintern, jättestenen och dinosaurien i djungeln, karamellfloden och jättekaramellen i godisvärlden, dinosaurien och tornadon i TV-spelsvärlden samt turnébussen och jättetrumman i musikvärlden. Kryssa ur *Jakter* i menyn för att spela utan.
+
+**Musikvärlden.** Här samlar man noter i stället för stjärnor. Världen är en engelsk stad på kvällen, i regn, dis och scenljus, med radhus, skivaffär, lerig festival, replokal och arena. Bandet spelar en egen låt i h-moll som räknas fram i webbläsaren, utan ljudfiler. Den blir tuffare under bossar och jakter, och högtalare och publik rör sig i takt. Musiken sänks när signalerna och rösten hörs. Kryssa ur *Bandet spelar* i menyn för att spela utan. Skyltar, instrument och figurer är egna, och inga riktiga band finns med.
 
 **Turas om.** Välj flera spelare i menyn. Efter varje runda håller nästa barn upp händerna, och kameran ställs in på nytt av sig själv.
 
@@ -140,6 +142,7 @@ node test/webb/fard.mjs
 node test/webb/djungel.mjs
 node test/webb/godis.mjs
 node test/webb/spel.mjs
+node test/webb/musik.mjs
 node test/webb/nara.mjs
 node test/webb/kamera.mjs
 node test/webb/boss.mjs               # MILJO=djungel, godis eller spel byter miljö
@@ -155,9 +158,10 @@ node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med fler
 | `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, bosskampens gång, poäng och hjärtan |
 | `public/js/boss.js`, `bossar.js` | Hur bossarna rör sig och ser ut |
 | `public/js/bonus.js` | Hur bonusbanorna ser ut |
+| `public/js/band.js` | Musikvärldens låt: ackord, melodi och hur den räknas fram |
 | `public/js/jakt.js` | Jägarna: hur de byggs och rör sig |
 | `public/js/recorder.js` | Loggen per hinder |
-| `public/js/vinter.js`, `djungel.js`, `godis.js`, `tvspel.js` | De fyra miljöerna: hinder, landmärken, djur och växter |
+| `public/js/vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js` | De fem miljöerna: hinder, landmärken, djur och växter |
 | `public/js/former.js` | Mjuka grundformer som miljöerna och figurerna byggs av |
 | `public/js/mark.js`, `bana.js`, `himmel.js` | Terrängen, banans yta och himlarna |
 | `public/js/karaktar.js`, `avatar.js` | Figurerna: utseende, ansiktsuttryck och porträtt, samt hur de rör sig |

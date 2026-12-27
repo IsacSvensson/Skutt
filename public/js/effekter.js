@@ -20,7 +20,7 @@ const wing = new THREE.BufferGeometry();
 wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.35, -1, 0, 0.15, 0, 0, 0.25, 0, 0, -0.35, 0, 0, 0.25, 1, 0, 0.15, -0.1, 0, 0.2, 0.1, 0, 0.2, 0, 0, -0.65], 3));
 wing.setAttribute('normal', new THREE.Float32BufferAttribute(Array(9).fill([0, 1, 0]).flat(), 3)); wing.setAttribute('color', new THREE.Float32BufferAttribute(Array(27).fill(1), 3));
 const birds = new THREE.InstancedMesh(wing, makeMatte({ flap: true, side: THREE.DoubleSide }), 8), at = new THREE.Object3D(); birds.frustumCulled = false; scene.add(birds);
-const BIRDS = { vinter: ['#33475a'], djungel: ['#e2483d', '#2f9fd0', '#f2b632'], godis: ['#ff7fb0', '#6fcdf2', '#ffd84f', '#b497ff'], spel: ['#c9476a', '#6a5cd0', '#1f9f93', '#ff8a2e'] };
+const BIRDS = { vinter: ['#33475a'], djungel: ['#e2483d', '#2f9fd0', '#f2b632'], godis: ['#ff7fb0', '#6fcdf2', '#ffd84f', '#b497ff'], spel: ['#c9476a', '#6a5cd0', '#1f9f93', '#ff8a2e'], musik: ['#7f869c', '#a4abc0', '#5f667e'] };
 let birdsFor = '';
 function moveBirds(t) {
   if (birdsFor !== env.name) { birdsFor = env.name; for (let i = 0; i < 8; i++) birds.setColorAt(i, new Color(BIRDS[env.name][i % BIRDS[env.name].length])); birds.instanceColor.needsUpdate = true; }

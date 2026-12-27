@@ -13,7 +13,7 @@ try {
   await ev(() => { snospurten.game.events.at = l => [2, 4].includes(l) ? 'jakt' : null; });   // ordningen är annars slumpad
   // Första jakten: spelaren springer och kommer undan
   await near(); await state('in'); assert.equal(await ev(() => snospurten.game.level), 2); const clock = await ev(() => snospurten.game.clock);
-  assert.ok(await page.isVisible('#boss')); assert.ok(!await page.isVisible('#niva')); console.log('jägare', await page.textContent('#boss span'));
+  assert.ok(await page.isVisible('#boss')); assert.ok(!await page.isVisible('#niva')); const title = await page.textContent('#boss span'); console.log('jägare', title); assert.ok(title.trim(), 'jägaren har ett namn');
   await page.waitForTimeout(2300); await shot('kommer'); await state('spring'); await page.waitForTimeout(700); assert.ok(await page.isVisible('#signal')); assert.equal(await page.textContent('#signal span'), 'Spring på stället!');
   await page.waitForTimeout(2300); await shot('springer'); await page.waitForTimeout(5000); await shot('fore');
   await state('ut'); const f = await ev(() => { const { steps, lead, won } = snospurten.game.chase; return { steps, lead, won }; }); console.log('sprang', JSON.stringify(f)); assert.ok(f.won && f.steps >= 8);

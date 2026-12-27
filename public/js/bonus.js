@@ -2,8 +2,9 @@
    Allt som ska samlas faller ned från himlen, och portar växer upp längs banan. */
 import { mix, smooth, calmMotion } from './util.js';
 import { env, THREE, Mesh, Group, scene, build, matte } from './world.js';
-import { lump, limb, rbox, turned, swirlBall, striped, fade, spin, curve } from './former.js';
+import { lump, limb, rbox, turned, swirlBall, striped, fade, spin, curve, onto } from './former.js';
 import { starShape } from './krafter.js';
+import { amp, drum, guitar, note, plectrum, vinyl } from './musik.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], ball = new THREE.SphereGeometry(1, 16, 10), disc = new THREE.CylinderGeometry(1, 1, 1, 22), gem = new THREE.OctahedronGeometry(1, 0), box = new THREE.BoxGeometry(1, 1, 1), star = starShape[0];
 const GOLD = '#ffc52e', LIGHT = '#ffe88a', rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v); };
@@ -37,6 +38,10 @@ const LOOK = {
     big: () => [[0, 0.45, 0.2], [0, 0.27, 0.6], [0, 0.05, 0.98], [0, -0.17, 0.6], [0, -0.38, 0.22]].map(([x, y, w], i) => [box, '#ffffff', [x, y, 0], O, [w, 0.21, 0.24], 1.05 + 0.08 * (i === 1)]),
     gate: () => [...[-1, 1].flatMap(s => Array.from({ length: 6 }, (_, i) => [rbox(0.96, 0.96, 0.96, 0.06), ['#7b4fd6', '#5a35b0'][i % 2], [s * 4.7, 0.5 + i, 0]])), ...Array.from({ length: 9 }, (_, i) => [rbox(0.98, 0.98, 0.98, 0.06), i % 2 ? '#ff8a2e' : GOLD, [i - 4, 6.1, 0], O, I, 1.08]), ...[0, 2, 4, 6, 8].map(i => [star, '#ffffff', [i - 4, 6.1, 0.5], O, [0.27, 0.27, 0.2], 1.25]), ...[-1, 1].flatMap(s => [0, 1, 2].map(i => [box, '#5ff0ff', [s * 4.7, 1 + i * 2, 0.5], O, [0.5, 0.14, 0.06], 1.5]))],
     heap: () => [...[[0, 0, 5], [0.62, 0.25, 3], [-0.6, 0.15, 4], [0.1, 0.65, 2]].flatMap(([x, z, n]) => Array.from({ length: n }, (_, i) => [disc, i % 2 ? GOLD : LIGHT, [x + 0.04 * Math.sin(i * 3), 0.1 + i * 0.2, z], O, [0.3, 0.18, 0.3], 1.12])), [rbox(0.7, 0.7, 0.7, 0.05), '#7b4fd6', [-0.2, 0.36, -0.75], [0, 0.4, 0]], [star, '#ffffff', [-0.07, 0.38, -0.4], [0, 0.4, 0], [0.2, 0.2, 0.16], 1.25]] },
+  musik: { tint: ['#ffc52e', '#ffffff', '#ff8fb4', '#7fe6ff'], extra: ['#ff4b6a', '#3fd0c0', '#ffc52e', '#a98cff'],
+    item: () => onto(note('#ffffff', 1.7), O, O, 0.84), big: () => plectrum('#ffffff'),
+    gate: () => [...[-1, 1].flatMap(s => [...[0, 1, 2, 3].flatMap(i => onto(amp(1.7, 1.35, i % 2 ? '#d4213d' : '#33313f', i % 2 ? '#f7ecd4' : '#cdb489'), [s * 4.8, i * 1.35, 0])), ...onto(guitar(s > 0 ? '#1fa5a0' : '#ff7a2e'), [s * 3.75, 6.2, 0.45], [0, 0, s * 0.95], 1.05)]), [rbox(11.4, 0.5, 0.7, 0.12), '#33313f', [0, 5.65, 0]], ...Array.from({ length: 13 }, (_, i) => [ball, ['#ffc52e', '#ff6f9c', '#7fe6ff'][i % 3], [-5.1 + i * 0.85, 5.62, 0.42], O, [0.15, 0.15, 0.1], 1.8]), ...onto(vinyl('#d4213d'), [0, 6.7, 0.1], O, 0.95)],
+    heap: () => [...onto(amp(1.3, 1.05), [0, 0, -0.5]), ...onto(drum('#d4213d', '#f2b32c', 1), [0.1, 1.55, -0.5], [0, 0.3, P / 2], 0.46), ...[['#ff6f9c', -0.75, 0.35], ['#1fa5a0', 0.2, 0.55], ['#ffc52e', 0.95, 0.2]].flatMap(([k, x, z]) => onto(vinyl(k), [x, 0.44, z], [-0.35, -x * 0.4, 0], 0.5))] },
 };
 
 const MAX = 90, RAIN = 60, GATES = 5, APART = 17, made = {}, o = new THREE.Object3D(), paint = new THREE.Color();
