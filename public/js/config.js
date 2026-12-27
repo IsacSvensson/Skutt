@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '2.6.0',
+  version: '2.7.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -22,6 +22,7 @@ export const CONFIG = {
   miljo: {
     vinter: { themes: ['dag', 'skymning', 'natt', 'norrsken'], start: 'skymning', dust: ['#ffffff', '#d9ecf8', '#a9cbe4'], ball: 'Jättesnöboll' },
     djungel: { themes: ['djungel', 'solnedgang', 'djungelnatt', 'guldstaden'], start: 'djungel', dust: ['#c9b98d', '#8f8a70', '#6fa545'], ball: 'Jättebumling' },
+    godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell' },
   },
 
   // Stjärnor laddar superkraften. De ligger mellan hindren när det finns tid att ta dem.

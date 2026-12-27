@@ -1,59 +1,137 @@
-/* Vinterns omgivning: granar, björkar, stugor, frusna fall och berg. Hindren finns i world.js. */
-export function makeWinter({ THREE, build, matte, box, ball, blob, cyl, cone }) {
-  const R = Math.random, P = Math.PI, side = n => (n % 2 ? 1 : -1), SNOW = '#f4f9fd', SHADE = '#cfdcec';
-  const rough = new THREE.IcosahedronGeometry(1, 0), thin = new THREE.CylinderGeometry(0.75, 1, 1, 6), spike = new THREE.ConeGeometry(1, 1, 6), disc = new THREE.CircleGeometry(1, 14).rotateX(-P / 2);
-  const spot = r => [disc, SHADE, [0, 0.02, 0], [0, 0, 0], [r, 1, r], 1, true];           // skuggan på marken, utan extra ritanrop
-  // Granar: varje våning lutar lite åt sitt håll, så att siluetten blir ojämn
-  const pine = (tiers, wide, tall, greens, lean) => build([spot(wide * 1.25), [cyl, '#6b4a35', [0, 0.45, 0], [0, 0, 0], [0.17, 1, 0.17]],
-    ...Array.from({ length: tiers }, (_, i) => { const k = i / tiers, r = wide * (1 - k * 0.78), h = tall / tiers * 1.75, y = 0.75 + h / 2 + k * tall * 0.86, a = i * 2.1; return [
-      [cone, greens[i % greens.length], [Math.sin(a) * lean, y, Math.cos(a) * lean], [Math.sin(a) * 0.07, i, Math.cos(a) * 0.07], [r, h, r]],
-      [cone, i % 2 ? SNOW : '#e3eef7', [Math.sin(a) * lean + 0.05, y + h * 0.19, Math.cos(a) * lean], [Math.sin(a) * 0.1, i + 0.5, Math.cos(a) * 0.1], [r * 0.7, h * 0.68, r * 0.7]]]; }).flat()]);
-  const pines = [pine(4, 1.55, 4.1, ['#1c5447', '#246655', '#2a7260'], 0.05), pine(6, 1.15, 5.8, ['#1f5a4c', '#2b6f58'], 0.04), pine(3, 1.35, 2.3, ['#2f7a62', '#38876b'], 0.09)];
-  const birch = build([spot(0.8), [thin, '#eee9df', [0, 2.1, 0], [0, 0, 0.05], [0.14, 4.3, 0.14]], ...[0.7, 1.4, 2.3, 3.1].map((y, i) => [box, '#39424a', [0.05 - y * 0.05, y, i % 2 ? 0.1 : -0.1], [0, i, 0], [0.16, 0.07, 0.12]]),
-    ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, y = 2.2 + i * 0.26, l = 1.3 - i * 0.07; return [[thin, '#cfc6b8', [Math.cos(a) * l * 0.35 - 0.12, y + l * 0.3, Math.sin(a) * l * 0.35], [Math.sin(a) * 0.85, 0, -Math.cos(a) * 0.85], [0.035, l, 0.035]], [rough, SNOW, [Math.cos(a) * l * 0.7 - 0.12, y + l * 0.62, Math.sin(a) * l * 0.7], [i, i, 0], [0.34, 0.2, 0.34]]]; }).flat()]);
-  const bush = build([[rough, '#2f6b52', [0, 0.25, 0], [0.4, 0, 0], [0.55, 0.42, 0.5]], [rough, '#3a7a5c', [0.42, 0.2, 0.15], [0, 1, 0], [0.36, 0.3, 0.34]], [rough, SNOW, [0.05, 0.52, 0], [0, 0.5, 0], [0.5, 0.2, 0.44]], ...[0, 1, 2, 3, 4].map(i => [rough, '#d62839', [Math.cos(i * 1.4) * 0.48, 0.3 + (i % 2) * 0.12, Math.sin(i * 1.4) * 0.46], [0, 0, 0], [0.065, 0.065, 0.065]])]);
-  const rock = build([[rough, '#7f93a5', [0, 0.3, 0], [0.3, 0.6, 0.1], [0.85, 0.62, 0.7]], [rough, '#94a7b7', [0.62, 0.15, 0.3], [0, 1, 0.4], [0.42, 0.34, 0.4]], [rough, SNOW, [-0.02, 0.72, 0], [0.1, 0.4, 0], [0.7, 0.24, 0.58]]]);
-  const crystal = build([[1.7, 0, 0, 0.3], [1.1, 0.35, 0.35, 0.22], [0.9, -0.34, -0.4, 0.2], [0.7, 0.1, 0.6, 0.16]].map(([h, x, r, w], i) => [spike, ['#8fd8f5', '#b9ecff', '#74c4e8'][i % 3], [x, h / 2 - 0.05, r * 0.4], [r * 0.3, i, -r * 0.8], [w, h, w], 1.15]));
-  const drift = build([[blob, '#f5faff', [0, 0, 0], [0, 0, 0], [1, 0.55, 1.5]]]);
-  const stick = build([[cyl, '#e4572e', [0, 0.75, 0], [0, 0, 0], [0.055, 1.5, 0.055]], [cyl, '#ffffff', [0, 1.3, 0], [0, 0, 0], [0.06, 0.16, 0.06]]]);
-  const lantern = build([spot(0.5), [thin, '#3d4a57', [0, 1.2, 0], [0, 0, 0], [0.08, 2.4, 0.08]], [box, '#3d4a57', [0, 2.42, 0], [0, 0, 0], [0.4, 0.07, 0.4]], [box, '#ffcf6b', [0, 2.65, 0], [0, 0, 0], [0.28, 0.4, 0.28], 2.3], [new THREE.ConeGeometry(1, 1, 4), '#3d4a57', [0, 2.98, 0], [0, P / 4, 0], [0.36, 0.28, 0.36]], [rough, SNOW, [0, 3.08, 0], [0, 0, 0], [0.24, 0.1, 0.24]]]);
-  const hill = build([[new THREE.ConeGeometry(1, 1, 7, 3), '#8ba6bd', [0, 0.5, 0], [0, 0, 0], [1, 1, 1]], [new THREE.ConeGeometry(1, 1, 7), SNOW, [0.01, 0.7, 0], [0, 0.3, 0], [0.64, 0.64, 0.64]], [new THREE.ConeGeometry(1, 1, 6), '#dbe8f2', [0.62, 0.24, 0.3], [0, 1, 0], [0.62, 0.5, 0.62]]]);
-  const win = (x, y, z, ry = 0) => [[box, '#ffffff', [x, y, z], [0, ry, 0], [0.98, 0.98, 0.1]], [box, '#ffc861', [x, y, z], [0, ry, 0], [0.76, 0.76, 0.16], 2.1], [box, '#ffffff', [x, y, z], [0, ry, 0], [0.07, 0.76, 0.2]], [box, '#ffffff', [x, y, z], [0, ry, 0], [0.76, 0.07, 0.2]]];
-  const cottage = (wall, door) => build([
-    [disc, SHADE, [0, 0.07, 0.3], [0, 0, 0], [4.2, 1, 3.6], 1, true], [box, '#77828c', [0, 0.12, 0], [0, 0, 0], [4.8, 0.36, 4]], [box, wall, [0, 1.4, 0], [0, 0, 0], [4.6, 2.8, 3.8]],
-    ...[-1.8, -0.9, 0, 0.9, 1.8].map(x => [box, wall, [x, 1.45, 1.92], [0, 0, 0], [0.07, 2.7, 0.06], 0.8]),
-    [new THREE.CylinderGeometry(1, 1, 1, 3, 1, false, P / 2), wall, [0, 3.29, 0], [0, 0, P / 2], [0.98, 4.58, 2.19]],
-    ...[1, -1].flatMap(s => [[box, '#5b4336', [0, 3.42, s * 1.23], [s * 0.66, 0, 0], [5.2, 0.14, 3.2]], [box, '#f7fbff', [0, 3.6, s * 1.2], [s * 0.66, 0, 0], [5.35, 0.3, 3.2]]]), [ball, '#ffffff', [0, 4.55, 0], [0, 0, 0], [2.6, 0.2, 0.3]],
-    ...[-2.2, -1.5, -0.9, 0.3, 1, 1.9].map((x, i) => [spike, '#c8ecfb', [x, 2.38 - (i % 3) * 0.06, 2.45], [P, 0, 0], [0.05, 0.36 + (i % 3) * 0.12, 0.05]]),   // istappar
-    ...[-1, 1].flatMap(a => [-1, 1].map(b => [box, '#ffffff', [2.3 * a, 1.4, 1.9 * b], [0, 0, 0], [0.24, 2.8, 0.24]])),
-    [box, '#8a5a44', [1.2, 4.6, -0.5], [0, 0, 0], [0.6, 1.3, 0.6]], [box, '#f7fbff', [1.2, 5.3, -0.5], [0, 0, 0], [0.75, 0.2, 0.75]],
-    ...win(-1.3, 1.6, 1.92), ...win(1.3, 1.6, 1.92), [box, '#ffffff', [0, 1, 1.94], [0, 0, 0], [0.95, 2, 0.1]], [box, door, [0, 0.95, 1.97], [0, 0, 0], [0.75, 1.85, 0.12]], [new THREE.TorusGeometry(0.2, 0.06, 6, 12), '#2e8b57', [0, 1.35, 2.06]], [box, '#9aa7b2', [0, 0.15, 2.4], [0, 0, 0], [1.3, 0.22, 0.8]],
-    ...win(2.32, 1.6, 0, P / 2), ...win(-2.32, 1.6, 0, P / 2),
-    ...[0, 1, 2].flatMap(j => [0, 1, 2 - j].slice(0, 3 - j).map(i => [cyl, '#a9764b', [2.75, 0.25 + j * 0.32, -1.2 + i * 0.36 + j * 0.18], [0, 0, P / 2], [0.17, 0.7, 0.17]])),   // vedstapel
-  ]);
-  const homes = [cottage('#a5332b', '#2f6d8f'), cottage('#d9a13b', '#7a3b2e'), cottage('#4d7f94', '#a5332b')];
-  // En klippa med ett fruset vattenfall
-  const frozen = build([[disc, '#a9dcf0', [0, 0.06, 4.2], [0, 0, 0], [4.4, 1, 2.6], 1, true], ...[[-3.4, 3, 2.6], [3.2, 3.5, 2.5], [0, 4.4, 3]].map(([x, h, w], i) => [rough, ['#6f8496', '#7d92a4', '#64798b'][i], [x, h * 0.55, -0.6], [0.2, i, 0.1], [w, h, 2.4]]), ...[[-3.3, 4.3], [3.1, 5.1], [0, 6.5]].map(([x, y]) => [rough, SNOW, [x, y, -0.6], [0, x, 0], [2.2, 0.6, 1.9]]),
-    ...Array.from({ length: 13 }, (_, i) => { const x = -1.8 + i * 0.3, h = 4.7 + Math.sin(i * 2.3) * 1.3; return [spike, ['#9be0f7', '#c9f2ff', '#7accec'][i % 3], [x, 6.4 - h / 2, 1.9 + Math.sin(i * 1.7) * 0.25], [P, i, 0], [0.3, h, 0.3], 1.1]; }), ...[-1.2, -0.3, 0.6, 1.4].map((x, i) => [spike, '#b9ecff', [x, 0.7, 2.6], [0, i, 0], [0.3, 1.6 - (i % 2) * 0.5, 0.3], 1.1])]);
+/* Vintern: hindren och fem sträckor med by, fruset vattenfall, sjö, skidlift och väderkvarn. */
+import * as THREE from '/vendor/three/three.module.js';
+import { lump, limb, sag, rbox, tier, tierSnow, turned, pond, spin, dusted, fade } from './former.js';
+import { makeSite } from './mark.js';
 
-  function chunk(i, length, scatter) {
-    const g = new THREE.Group(), far = (lo, hi, pow = 1.4) => lo + R() ** pow * (hi - lo);
-    const put = (o, x, z, s, tall = 1) => { o.position.set(x, 0, z); o.rotation.set(0, R() * 6, 0); o.scale.set(s, s * tall, s); };
-    pines.forEach((geo, k) => { const n = [10, 9, 9][k]; g.add(scatter(geo, n, (o, j) => put(o, side(j + k) * far(k === 2 ? 7.4 : 9, k === 2 ? 20 : 38), (j + R()) / n * length, 0.85 + R() * 0.75, 0.88 + R() * 0.35), { sway: true, tint: 0.16 })); });
-    g.add(scatter(birch, 4, (o, j) => put(o, side(j) * far(7.5, 18), (j + R()) * 10, 0.9 + R() * 0.5), { sway: true }));
-    g.add(scatter(bush, 12, (o, j) => put(o, side(j) * far(6.3, 14), (j + R()) / 12 * length, 0.8 + R() * 0.8), { tint: 0.12 }));
-    g.add(scatter(rock, 9, (o, j) => put(o, side(j) * far(6.6, 22), (j + R()) / 9 * length, 0.7 + R() * 1.2), { tint: 0.1 }));
-    g.add(scatter(crystal, 5, (o, j) => put(o, side(j + i) * far(6.2, 12), (j + R()) * 8, 0.7 + R() * 0.7)));
-    g.add(scatter(drift, 30, (o, n) => { const s = 0.7 + R() * 0.9; o.position.set(side(n) * (4.9 + R() * 1.1), -0.08, (n / 30) * length); o.rotation.set(0, R() * 0.6, 0); o.scale.set(s, s * 0.8, s * 1.2); }));
-    g.add(scatter(stick, 6, (o, n) => { o.position.set(side(n) * 4.15, 0, Math.floor(n / 2) * 13.3 + 2); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); }));
-    g.add(scatter(lantern, 2, (o, n) => { o.position.set(side(n) * 4.75, 0, n * 20 + 9); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); }));
-    g.add(scatter(hill, 6, (o, j) => { const h = 13 + R() * 15; o.position.set(side(j) * (52 + R() * 26), -0.4, (j + R()) / 6 * length); o.rotation.set(0, R() * 6, 0); o.scale.set(h * 1.05, h, h * 1.05); }, { tint: 0.06 }));
-    const left = i % 2 ? 1 : -1, house = new THREE.Mesh(homes[i % 3], matte);
-    house.position.set(left * (12.5 + R() * 2.5), -0.05, 20); house.rotation.y = -left * (0.9 + R() * 0.3); g.add(house);
-    // Skorstenens läge, röken ritas i effekter.js
-    house.updateMatrix(); g.userData.smoke = new THREE.Vector3(1.2, 5.4, -0.5).applyMatrix4(house.matrix);
-    if (i % 2) { const f = new THREE.Mesh(frozen, matte); f.position.set(-left * 19, -0.1, 8); f.rotation.y = left * 0.75; g.add(f); }
+const P = Math.PI, R = Math.random, SNOW = '#f7fbff', BLUE = '#cfe2f3', WOOD = '#8a5a3c', PALE = '#e6c08f', INK = '#1b2f45', RED = '#c9322f';
+const O = [0, 0, 0], I = [1, 1, 1];
+
+export function makeWinter({ build, matte, scatter, ground, halo, box, ball, blob, cyl }) {
+  const dot = new THREE.IcosahedronGeometry(1, 1), nub = new THREE.IcosahedronGeometry(1, 0), snowOn = c => dusted(c, SNOW, 0.45, 0.7);
+  const puff = (x, y, z, sx, sy, sz, color = SNOW) => [ball, color, [x, y, z], O, [sx, sy, sz]];
+  // En snösträng som ligger ovanpå något avlångt
+  const ridge = (from, to, r, n = 7) => lump(Array.from({ length: n }, (_, i) => [from + (to - from) * i / (n - 1), 0.05 * Math.sin(i * 2.1), 0, r * (0.8 + 0.25 * Math.sin(i * 1.7 + from))]), { k: r * 1.5, detail: 5 });
+
+  /* ---------- Hinder ---------- */
+  const gift = (x, y, z, s, [paper, ribbon], ry = 0) => { const c = Math.cos(ry), q = Math.sin(ry), top = y + s * 0.5; return [
+    [rbox(s, s, s, s * 0.09), paper, [x, y, z], [0, ry, 0]], [rbox(s * 1.03, s * 1.03, s * 0.2, 0.02), ribbon, [x, y, z], [0, ry, 0]], [rbox(s * 0.2, s * 1.03, s * 1.03, 0.02), ribbon, [x, y, z], [0, ry, 0]],
+    ...[-1, 1].map(a => [new THREE.TorusGeometry(s * 0.14, s * 0.055, 6, 12), ribbon, [x + a * s * 0.17 * c, top + s * 0.12, z - a * s * 0.17 * q], [0, ry, a * -0.5], [1.25, 0.85, 1]]), [ball, ribbon, [x, top + s * 0.06, z], O, [s * 0.09, s * 0.08, s * 0.09]]]; };
+  const wraps = [['#d62839', '#ffffff'], ['#2f7fb5', '#ffd166'], ['#ffffff', '#d62839'], ['#f2a541', '#d62839'], ['#4fae9a', '#ffffff']];
+  // Portarnas stolpar: rundstockar med snö på toppen och en driva vid foten
+  const posts = [-1, 1].flatMap(a => [[limb([[a * 4.08, -0.1, 0], [a * 4.04, 1.7, 0], [a * 4.05, 3.5, 0]], [0.21, 0.17, 0.16], 9), fade('#6a432c', WOOD, 0, 2.4)], [lump([[0, 0, 0, 0.24], [0.06, 0.1, 0, 0.16]], { detail: 2 }), SNOW, [a * 4.05, 3.52, 0]],
+    [lump([[0, 0, 0, 0.5], [0.4, -0.08, 0.2, 0.35], [-0.35, -0.06, -0.1, 0.38]], { detail: 2 }), SNOW, [a * 4.05, 0, 0], O, [1, 0.7, 1]], [new THREE.TorusGeometry(0.18, 0.035, 5, 12), '#e9d3a6', [a * 4.05, 3.2, 0], [P / 2, 0, 0]]]);
+  const beam = (y, r) => [limb([[-4.35, y, 0], [-1.5, y - 0.03, 0], [1.5, y + 0.02, 0], [4.35, y, 0]], [r, r * 1.05, r, r * 0.95], 9), WOOD];
+  const pupil = (x, y, z, r) => [[ball, INK, [x, y, z], O, [r, r * 1.15, r * 0.6]], [dot, '#ffffff', [x + r * 0.3, y + r * 0.4, z + r * 0.45], O, [r * 0.3, r * 0.3, r * 0.2], 1.3]];
+  const snowman = build([
+    [lump([[0, 0.66, 0, 0.8], [0, 1.6, 0, 0.6], [0.5, 0.2, 0.3, 0.3], [-0.55, 0.2, 0.1, 0.32]], { k: 0.12, detail: 7 }), fade(BLUE, SNOW, 0, 0.9)], [ball, SNOW, [0, 2.32, 0], O, [0.5, 0.47, 0.48]],
+    [turned([[0.5, -0.12], [0.56, 0], [0.46, 0.12], [0.3, 0.14]], { sides: 18 }), RED, [0, 1.98, 0]], [rbox(0.24, 0.7, 0.12, 0.05), RED, [0.26, 1.62, 0.52], [0.12, 0, 0.14]], ...[0, 1, 2].map(i => [rbox(0.05, 0.12, 0.1, 0.02), '#ffffff', [0.2 + i * 0.065, 1.24, 0.6], [0.12, 0, 0.14]]),
+    [limb([[0, 2.3, 0.44], [0.02, 2.29, 0.7], [0, 2.32, 0.98]], [0.1, 0.07, 0.015], 8), '#f2832b'], ...pupil(-0.18, 2.45, 0.42, 0.075), ...pupil(0.18, 2.45, 0.42, 0.075), ...[-0.2, -0.1, 0, 0.1, 0.2].map(x => [dot, INK, [x, 2.13 + x * x * 1.6, 0.44], O, [0.035, 0.035, 0.03]]), ...[-1, 1].map(a => [dot, '#ffb3ac', [a * 0.3, 2.26, 0.36], [0, a * 0.7, 0], [0.09, 0.06, 0.03]]),
+    ...[1.36, 1.62].map(y => [dot, INK, [0, y, 0.6 - (y - 1.6) * 0.05], O, [0.065, 0.065, 0.05]]), [turned([[0.62, -0.03], [0.64, 0.02], [0.4, 0.06], [0.37, 0.12], [0.39, 0.55], [0.34, 0.6], [0.001, 0.61]], { sides: 18 }), '#24405e', [0, 2.66, 0], [0, 0, -0.08]], [turned([[0.4, 0], [0.4, 0.13]], { sides: 18 }), '#ffd166', [0.01, 2.76, 0], [0, 0, -0.08]], puff(0.02, 3.28, 0, 0.3, 0.07, 0.3),
+    ...[-1, 1].flatMap(a => [[limb([[a * 0.5, 1.7, 0], [a * 0.9, 1.95, 0.08], [a * 1.22, 2.3, 0.1]], [0.055, 0.045, 0.025], 6), '#6b472f'], [limb([[a * 1, 2.05, 0.08], [a * 1.25, 2.02, 0.12]], [0.03, 0.015], 5), '#6b472f']])]);
+  const kinds = {
+    log: { type: 'low', geo: build([
+      [limb([[-3.65, 0.36, 0], [-2.4, 0.39, 0.02], [-0.8, 0.36, -0.02], [1, 0.4, 0.02], [2.6, 0.37, 0], [3.65, 0.38, 0]], [0.37, 0.4, 0.37, 0.4, 0.38, 0.36], 14), fade('#5f3b27', '#9a6643', 0, 0.75)],
+      ...[-1, 1].flatMap(s => [[0.34, PALE, 0], [0.24, '#c99661', 0.012], [0.15, PALE, 0.024], [0.06, '#b07c4a', 0.036]].map(([r, c, o]) => [cyl, c, [s * (3.66 + o), 0.37, 0], [0, 0, P / 2], [r, 0.03, r]])),
+      [ridge(-3.1, -0.7, 0.3), SNOW, [0, 0.67, 0], O, [1, 0.62, 1]], [ridge(0.4, 3.2, 0.28), SNOW, [0, 0.68, 0], O, [1, 0.6, 1]], [limb([[-0.1, 0.55, 0.1], [0, 0.85, 0.3], [0.14, 1.02, 0.38]], [0.12, 0.08, 0.05], 7), '#7b4f34'], [nub, '#4d8a5c', [0.18, 1.05, 0.4], O, [0.13, 0.08, 0.1]],
+      ...[-2.9, -1.4, 0.9, 2.5].map((x, i) => [lump([[0, 0, 0, 0.3], [0.3, -0.05, 0, 0.22]], { detail: 1 }), SNOW, [x, 0.02, i % 2 ? 0.34 : -0.34], O, [1.4, 0.7, 0.9]])]) },
+    snowballs: { type: 'low', roll: true, geo: build([[lump([[0, 0, 0, 0.95], [0.38, 0.4, 0.25, 0.46], [-0.42, 0.08, 0.45, 0.46], [0.08, -0.48, 0.4, 0.45], [-0.4, -0.4, -0.3, 0.46], [0.25, 0.15, -0.58, 0.44], [-0.15, 0.58, -0.25, 0.42]], { detail: 6, k: 0.4 }), SNOW, O, O, I, 1.12], ...[[0.62, -0.25, 0.68], [-0.8, 0.42, 0.25], [0.15, 0.92, 0.3], [-0.2, -0.3, -0.9], [0.8, 0.3, -0.42]].map(p => [dot, '#a9cdea', p.map(v => v * 0.93), O, [0.16, 0.16, 0.16]])], 'form') },
+    sign: { type: 'high', sign: 'vinter', geo: build([...posts, beam(3.25, 0.17), [ridge(-3.7, 3.7, 0.24, 11), SNOW, [0, 3.43, 0], O, [1, 0.6, 1]], [rbox(7.1, 1.14, 0.17, 0.07), '#7f1520', [0, 1.98, 0]], ...[-2.9, 2.9].map(x => [limb([[x, 2.5, 0], [x, 3.25, 0]], 0.04, 6), '#f1e3c8']), [ridge(-3.3, 3.3, 0.17, 11), SNOW, [0, 2.58, 0], O, [1, 0.6, 1]], ...[-3, -1.7, 0.2, 1.4, 2.6].map((x, i) => [turned([[0.05, 0], [0.03, -0.16], [0.001, -0.3 - (i % 3) * 0.06]].reverse(), { sides: 6 }), '#cdeefd', [x, 3.12, 0.14], O, I, 1.1])]) },
+    gifts: { type: 'high', geo: build([...posts, [limb(sag([-4.05, 3.3, 0], [4.05, 3.3, 0], 0.1), 0.05, 6), '#e9d3a6'], ...[-3, -1.8, -0.6, 0.6, 1.8, 3].flatMap((x, i) => { const y = 1.93 + (i % 2) * 0.12; return [[limb([[x, y + 0.4, 0], [x, 3.24, 0]], 0.028, 5), '#e9d3a6'], ...gift(x, y, 0, 0.94, wraps[i % 5], i * 0.35)]; })]) },
+    snowman: { type: 'block', geo: snowman },
+    giftTower: { type: 'block', geo: build([...gift(0, 0.78, 0, 1.56, wraps[1], 0.12), ...gift(0.06, 2.12, 0, 1.12, wraps[0], -0.25), ...gift(-0.04, 3.04, 0, 0.72, wraps[2], 0.3), ...gift(-0.72, 0.3, 0.62, 0.55, wraps[4], 0.5), [lump([[0.5, 0, 0.6, 0.35], [0, -0.05, 0.75, 0.3], [0.8, -0.05, 0, 0.3]], { detail: 2 }), SNOW, O, O, [1, 0.6, 1]]]) },
+    iceWall: { type: 'block', geo: build([...[[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]].map(([i, j]) => [rbox(0.98, 0.82, 0.96, 0.13), fade(['#5fb2de', '#79c3e8', '#6bbae2'][(i + j) % 3], ['#c4ebfb', '#d8f4ff', '#b5e3f7'][(i + j * 2) % 3], j * 0.84, j * 0.84 + 0.84), [-0.5 + i + (j % 2 ? 0.08 : -0.05), 0.42 + j * 0.84, 0], [0, (i - 0.5) * 0.1, 0], I, 1.04]),
+      ...[[-0.72, 0.6], [0.35, 1.45], [-0.3, 2.2], [0.7, 0.62]].map(([x, y]) => [rbox(0.3, 0.05, 0.03, 0.015), '#ffffff', [x, y, 0.49], [0, 0, 0.7], I, 1.15]), [ridge(-0.8, 0.8, 0.4, 5), SNOW, [0, 2.55, 0], O, [1, 0.5, 1.05]], [lump([[-0.8, 0, 0.45, 0.3], [0.7, 0, 0.5, 0.34], [0, -0.05, 0.55, 0.25]], { detail: 2 }), SNOW, O, O, [1, 0.6, 1]]]) },
+  };
+
+  /* ---------- Växter och småsaker ---------- */
+  // Granar nära banan har hängande grenar med snö på. Längre bort räcker en enklare form.
+  const pine = (tiers, wide, tall, low, high) => build([[limb([[0, -0.2, 0], [0, 0.9, 0], [0, tall * 0.6, 0]], [0.26, 0.17, 0.08], 7), '#6b4a35'], ...Array.from({ length: tiers }, (_, i) => { const k = i / tiers, r = wide * (1 - k) ** 0.85, h = tall / tiers * 1.55, y = 0.75 + k * tall * 0.9, a = i * 2.1, at = [Math.sin(a) * 0.06, y, Math.cos(a) * 0.06], turn = [Math.sin(a) * 0.05, i * 1.3, Math.cos(a) * 0.05]; return [[tier(r, h), fade(low, high, y - h * 0.2, y + h * 0.7), at, turn], [tierSnow(r, h), fade('#dcebf7', SNOW, y, y + h * 0.6), at, turn]]; }).flat()]);
+  const near = [pine(4, 1.75, 4.4, '#1a5a4c', '#3c8f72'), pine(5, 1.5, 6, '#1b5548', '#33826a'), pine(3, 1.35, 2.6, '#2a7560', '#55a886')];
+  const slim = new THREE.ConeGeometry(1, 1, 7, 1, true);
+  const away = build([[cyl, '#6b4a35', [0, 0.4, 0], O, [0.16, 1.2, 0.16]], ...[0, 1, 2].flatMap(i => { const r = 1.55 * (1 - i * 0.27), y = 1.9 + i * 1.45; return [[slim, fade('#1d5a4c', '#3a8268', y - 1.2, y + 1), [0, y, 0], [0.04 * i, i, 0], [r, 2.3, r]], [slim, SNOW, [0, y + 0.42, 0], [0.04 * i, i + 0.4, 0], [r * 0.72, 1.65, r * 0.72]]]; })]);
+  const birch = build([[limb([[0, -0.2, 0], [0.08, 1.4, 0], [-0.04, 3, 0.06], [0.1, 4.8, 0]], [0.19, 0.14, 0.1, 0.03], 8), '#f1ece2'], ...[0.5, 1.05, 1.6, 2.3, 2.9, 3.4].map((y, i) => [dot, '#3d444b', [0.05 + Math.cos(i * 2.2) * 0.1, y, Math.sin(i * 2.2) * 0.1], [0, -i * 2.2, 0], [0.05, 0.035, 0.09]]),
+    ...Array.from({ length: 7 }, (_, i) => { const a = i * 2.4, y = 2.1 + i * 0.36, l = 1.35 - i * 0.1, c = Math.cos(a), s = Math.sin(a); return [[limb([[0, y, 0], [c * l * 0.5, y + l * 0.3, s * l * 0.5], [c * l, y + l * 0.75, s * l]], [0.05, 0.035, 0.015], 5), '#d8cfc0'], [lump([[0, 0, 0, 0.3], [-0.24, -0.1, 0.03, 0.22]], { detail: 1 }), SNOW, [c * l * 0.85, y + l * 0.7, s * l * 0.85], [0, -a, 0], [0.72, 0.62, 0.62]]]; }).flat()]);
+  const bush = build([[lump([[0, 0.28, 0, 0.45], [0.42, 0.2, 0.15, 0.33], [-0.38, 0.22, -0.1, 0.35], [0.05, 0.5, 0.1, 0.3]], { detail: 3, k: 0.12 }), dusted('#2f7059', SNOW, 0.3, 0.6)], ...spin(7, (a, i) => [[nub, '#e03343', [Math.cos(a) * (0.5 + (i % 2) * 0.16), 0.24 + (i % 3) * 0.12, Math.sin(a) * 0.44], O, [0.07, 0.07, 0.07]]])]);
+  const rock = build([[lump([[0, 0.3, 0, 0.62], [0.55, 0.16, 0.25, 0.4], [-0.45, 0.14, 0.2, 0.36]], { rough: 0.16, detail: 4 }), dusted('#7c91a6', SNOW, 0.5, 0.72)]]);
+  const shard = (h, r) => { const g = new THREE.CylinderGeometry(0.001, r, h * 0.28, 6, 1, true).translate(0, h * 0.86, 0), b = new THREE.CylinderGeometry(r, r * 0.8, h * 0.72, 6, 1, true).translate(0, h * 0.36, 0); return [g, b].map(q => { const f = q.toNonIndexed(); f.computeVertexNormals(); return f; }); };
+  const crystal = build([[1.7, 0, 0, 0.2], [1.1, 0.35, 0.35, 0.15], [0.9, -0.34, -0.4, 0.14], [0.7, 0.1, 0.6, 0.11], [0.55, -0.4, 0.4, 0.1]].flatMap(([h, x, r, w], i) => shard(h, w).map(g => [g, fade('#4aa9dd', '#dcf7ff', 0, h), [x, -0.05, r * 0.5], [r * 0.4, i, -x * 0.9], I, 1.12])));
+  const mound = build([[lump([[0, 0, 0, 0.5], [0.5, -0.05, 0.2, 0.36], [-0.45, -0.06, -0.15, 0.4]], { detail: 2 }), SNOW, O, O, [1.2, 0.7, 1]]]);
+  const stick = build([[limb([[0, -0.2, 0], [0, 1.55, 0]], 0.055, 7), '#f05a28'], [cyl, '#ffffff', [0, 1.25, 0], O, [0.062, 0.2, 0.062]], puff(0, 1.56, 0, 0.09, 0.06, 0.09)]);
+  const lantern = build([[limb([[0, -0.2, 0], [0, 1.6, 0], [0.02, 2.5, 0], [0.22, 2.8, 0], [0.45, 2.7, 0]], [0.1, 0.07, 0.055, 0.045, 0.03], 7), '#33475a'], [turned([[0.15, 0], [0.13, 0.12], [0.08, 0.16]], { sides: 8 }), '#33475a', [0, 0, 0]], [turned([[0.12, -0.24], [0.17, -0.02], [0.16, 0.02]], { sides: 6 }), '#ffd679', [0.45, 2.52, 0], O, I, 2.2], [turned([[0.25, 0], [0.2, 0.08], [0.03, 0.18]], { sides: 6 }), '#33475a', [0.45, 2.52, 0]], puff(0.45, 2.68, 0, 0.17, 0.07, 0.17)]);
+  const fence = build([...[-1.2, 0, 1.2].flatMap(x => [[rbox(0.16, 1.25, 0.16, 0.05), '#94694a', [x, 0.45, 0]], puff(x, 1.09, 0, 0.13, 0.08, 0.13)]), ...[0.42, 0.82].flatMap(y => [[rbox(2.75, 0.13, 0.07, 0.03), '#a97b57', [0, y, 0.1]], [rbox(2.6, 0.06, 0.1, 0.03), SNOW, [0, y + 0.08, 0.1]]])]);
+  const hill = build([[lump([[0, 0.05, 0, 0.55], [0, 0.42, 0, 0.36], [0.03, 0.72, 0, 0.2], [0.5, 0.05, 0.3, 0.38], [-0.5, 0.08, 0.1, 0.4], [0.35, 0.28, 0.12, 0.24]], { rough: 0.16, freq: 9, k: 0.12, detail: 7 }), dusted('#93aeca', SNOW, 0.02, 0.38)]]);
+  const reindeer = build([[lump([[-0.4, 1.05, 0, 0.36], [0, 1.02, 0, 0.36], [0.4, 1.08, 0, 0.38], [0.68, 1.4, 0, 0.2], [0.85, 1.68, 0, 0.22], [1.1, 1.62, 0, 0.15]], { k: 0.3, detail: 5 }), fade('#f1e4d2', '#9a6a48', 0.72, 1.15)], [ball, '#3a2a22', [1.25, 1.63, 0], O, [0.07, 0.06, 0.08]],
+    ...[[-0.5, 0.2], [-0.45, -0.2], [0.42, 0.2], [0.5, -0.2]].map(([x, z]) => [limb([[x, 0.95, z], [x + 0.03, 0.5, z], [x, -0.05, z]], [0.13, 0.075, 0.07], 6), fade('#e9dac6', '#86583b', 0.1, 0.7)]), ...[-1, 1].flatMap(a => [[limb([[0.8, 1.84, a * 0.08], [0.62, 2.15, a * 0.3], [0.72, 2.5, a * 0.42]], [0.045, 0.035, 0.012], 5), '#e8d5b5'], [limb([[0.65, 2.1, a * 0.27], [0.86, 2.3, a * 0.36]], [0.03, 0.01], 5), '#e8d5b5'], [ball, '#86583b', [0.72, 1.76, a * 0.24], [a * 0.5, 0, 0], [0.06, 0.05, 0.14]], [dot, INK, [0.96, 1.72, a * 0.18], O, [0.04, 0.05, 0.03]]]), [ball, '#ffffff', [-0.76, 1.15, 0], O, [0.1, 0.12, 0.08]], [turned([[0.24, -0.06], [0.27, 0], [0.24, 0.06]], { sides: 10 }), RED, [0.66, 1.36, 0], [0, 0, -0.5]]]);
+  const fox = build([[lump([[-0.25, 0.42, 0, 0.2], [0.1, 0.44, 0, 0.21], [0.38, 0.62, 0, 0.21], [0.56, 0.56, 0, 0.1]], { k: 0.15, detail: 4 }), fade('#fff4e6', '#e2702c', 0.3, 0.46)], [lump([[-0.5, 0.42, 0, 0.13], [-0.75, 0.55, 0, 0.17], [-0.95, 0.75, 0, 0.1]], { k: 0.15, detail: 3 }), fade('#e2702c', '#ffffff', 0.6, 0.78)], ...[[-0.3, 0.1], [-0.28, -0.1], [0.18, 0.1], [0.2, -0.1]].map(([x, z]) => [limb([[x, 0.35, z], [x, -0.05, z]], [0.07, 0.05], 5), '#4a3128']), ...[-1, 1].flatMap(a => [[turned([[0.075, 0], [0.001, 0.19]], { sides: 5 }), '#e2702c', [0.34, 0.78, a * 0.11]], [dot, INK, [0.52, 0.66, a * 0.11], O, [0.03, 0.035, 0.02]]]), [dot, INK, [0.67, 0.57, 0], O, [0.035, 0.03, 0.035]]]);
+
+  /* ---------- Landmärken ---------- */
+  const pane = (x, y, z, ry = 0) => [[rbox(1.02, 1.06, 0.12, 0.04), '#ffffff', [x, y, z], [0, ry, 0]], [rbox(0.78, 0.82, 0.16, 0.02), '#ffc861', [x, y, z], [0, ry, 0], I, 2.1], [box, '#ffffff', [x, y, z], [0, ry, 0], [0.06, 0.8, 0.2]], [box, '#ffffff', [x, y, z], [0, ry, 0], [0.78, 0.06, 0.2]], [ridge(-0.42, 0.42, 0.11, 4), SNOW, [x, y - 0.52, z], [0, ry, 0], [1, 0.6, 1]]];
+  const bulbs = ['#ff5a5f', '#ffd166', '#5fd0a5', '#6fc3ff', '#ff9ecb'];
+  const lights = (a, b, down, n) => sag(a, b, down, n).map((p, i) => [dot, bulbs[i % 5], [p[0], p[1] - 0.1, p[2]], O, [0.085, 0.11, 0.085], 1.9]);
+  const cottage = (wall, door) => build([
+    [rbox(5, 0.6, 4.2, 0.15), '#7c8894', [0, 0, 0]], [rbox(4.6, 2.9, 3.8, 0.08), fade(wall, wall, 0, 1), [0, 1.5, 0]], ...Array.from({ length: 11 }, (_, i) => [rbox(0.07, 2.8, 0.08, 0.02), wall, [-2.1 + i * 0.42, 1.5, 1.91], O, I, 0.86]),
+    [new THREE.CylinderGeometry(1, 1, 1, 3, 1, false, P / 2), wall, [0, 3.35, 0], [0, 0, P / 2], [0.98, 4.58, 2.19]], ...[1, -1].map(s => [rbox(5.3, 0.14, 3.2, 0.05), '#5b4336', [0, 3.46, s * 1.23], [s * 0.66, 0, 0]]),
+    // Tjock, mjuk snö på taket som hänger ut över kanten
+    [lump([[-2.3, 0, 0, 0.42], [-1.1, 0.06, 0, 0.44], [0.2, 0, 0, 0.42], [1.3, 0.05, 0, 0.45], [2.35, 0, 0, 0.42]], { k: 0.5, detail: 4 }), SNOW, [0, 4.56, 0], O, [1, 0.62, 1.2]], ...[1, -1].flatMap(s => [[rbox(5.5, 0.4, 3.15, 0.19), SNOW, [0, 3.68, s * 1.2], [s * 0.66, 0, 0]], ...[-2.2, -1.2, -0.1, 1, 2.1].map((x, i) => [ball, SNOW, [x, 2.68 + (i % 2) * 0.05, s * 2.42], [s * 0.5, 0, 0], [0.52, 0.17, 0.2 + (i % 2) * 0.06]])]),
+    ...[-2.3, -1.7, -0.9, 0.3, 1, 1.7, 2.3].map((x, i) => [turned([[0.001, -0.32 - (i % 3) * 0.13], [0.03, -0.12], [0.055, 0]], { sides: 6 }), '#d5f1ff', [x, 2.56, 2.5], O, I, 1.1]), ...[-1, 1].flatMap(a => [-1, 1].map(b => [rbox(0.26, 2.85, 0.26, 0.05), '#ffffff', [2.3 * a, 1.5, 1.9 * b]])),
+    [rbox(0.68, 1.5, 0.68, 0.08), dusted('#94614a', SNOW, 0.8, 0.95), [1.2, 4.7, -0.5]], puff(1.2, 5.44, -0.5, 0.42, 0.16, 0.42), ...pane(-1.35, 1.75, 1.92), ...pane(1.35, 1.75, 1.92), ...pane(2.32, 1.75, 0, P / 2), ...pane(-2.32, 1.75, 0, P / 2),
+    [rbox(1.02, 2.1, 0.14, 0.04), '#ffffff', [0, 1.25, 1.94]], [rbox(0.8, 1.92, 0.18, 0.04), door, [0, 1.2, 1.96]], [dot, '#ffd166', [0.28, 1.15, 2.07], O, [0.05, 0.05, 0.05], 1.3], [new THREE.TorusGeometry(0.2, 0.07, 6, 12), '#2e8b57', [0, 1.62, 2.08]], [dot, RED, [0, 1.42, 2.12], O, [0.08, 0.06, 0.05]],
+    ...[1, 2].map(i => [rbox(1.7, 0.2, 0.5, 0.06), dusted('#9aa7b2', SNOW, 0.8, 0.95), [0, 0.42 - i * 0.17, 1.95 + i * 0.36]]), ...lights([-2.4, 2.72, 2.52], [2.4, 2.72, 2.52], 0.12, 13), ...[0, 1, 2].flatMap(j => Array.from({ length: 3 - j }, (_, i) => [cyl, i % 2 ? '#b98556' : '#a9764b', [2.85, 0.36 + j * 0.32, -1.3 + i * 0.36 + j * 0.18], [0, 0, P / 2], [0.17, 0.7, 0.17]])), puff(2.85, 1.2, -0.95, 0.36, 0.12, 0.45)]);
+  const L = {};   // stora saker byggs första gången de behövs
+  const big = {
+    red: () => cottage('#b3372d', '#2f6d8f'), yellow: () => cottage('#dca544', '#7a3b2e'),
+    xmas: () => build([[limb([[0, -0.2, 0], [0, 6, 0]], [0.42, 0.1], 9), '#6b4a35'], ...Array.from({ length: 6 }, (_, i) => { const k = i / 6, r = 3 * (1 - k) ** 0.85, h = 2.4, y = 0.9 + k * 7.6; return [[tier(r, h), fade('#175243', '#37896b', y - 0.4, y + 1.6), [0, y, 0], [0, i, 0]], [tierSnow(r, h), SNOW, [0, y, 0], [0, i, 0]], ...spin(8 - i, (a, j) => [[dot, bulbs[(i + j) % 5], [Math.cos(a + i) * r * 0.97, y + 0.02, Math.sin(a + i) * r * 0.97], O, [0.17, 0.17, 0.17], 1.7]])]; }).flat(),
+      ...spin(5, a => [[turned([[0.001, 0], [0.2, 0.28], [0.001, 0.85]], { sides: 4 }), '#ffd54a', [0, 9.9, 0], [0, 0, a], [1, 1, 0.6], 1.8]]), ...gift(-1.6, 0.4, 2, 0.8, wraps[0], 0.3), ...gift(-0.6, 0.35, 2.5, 0.65, wraps[1], -0.2), ...gift(1.2, 0.45, 2.2, 0.9, wraps[4], 0.7)]),
+    // Lyktsnören tvärs över banan, högt över både figur och kamera
+    string: () => build([...[-1, 1].flatMap(a => [[limb([[a * 5.3, -0.3, 0], [a * 5.3, 5, 0], [a * 5.2, 9.8, 0]], [0.2, 0.15, 0.1], 8), '#7a5238'], puff(a * 5.2, 9.85, 0, 0.2, 0.13, 0.2)]), [limb(sag([-5.2, 9.6, 0], [5.2, 9.6, 0], 0.9, 14), 0.03, 4), '#33475a'], ...sag([-5.2, 9.6, 0], [5.2, 9.6, 0], 0.9, 14).slice(1, -1).flatMap((p, i) => [[turned([[0.12, -0.42], [0.17, -0.2], [0.05, 0]], { sides: 7 }), bulbs[i % 5], [p[0], p[1], 0], O, I, 1.7]])]),
+    frozen: () => build([[lump([[-4.2, 1.6, 0, 2.2], [-3.4, 3.8, -0.8, 1.9], [4, 1.8, 0, 2.3], [3.3, 4.6, -0.9, 2], [0, 3, -1.6, 2.6], [0, 6, -1.9, 1.9], [-6, 0.6, 0.6, 1.4], [6, 0.7, 0.8, 1.5]], { k: 0.8, rough: 0.28, freq: 1.5, detail: 12 }), dusted('#7f9ab6', SNOW, 0.25, 0.5)],
+      ...Array.from({ length: 15 }, (_, i) => { const x = -2 + i * 0.29, h = 5.4 + Math.sin(i * 2.3) * 0.9, z = 0.9 + Math.sin(i * 1.7) * 0.3 + (1 - (x / 2) ** 2) * 0.5; return [limb([[x, 7.2, z - 1.2], [x, 6.8, z - 0.2], [x * 1.03, 4.4, z], [x * 1.06, 7.2 - h, z + 0.12]], [0.24, 0.3, 0.24, 0.03], 7), fade(['#58b4e2', '#7fcaf0', '#68bfe8'][i % 3], '#eefbff', 1.4, 7), O, O, I, 1.08]; }), ...[-1.6, -0.7, 0.3, 1.3, 2].map((x, i) => [turned([[0.34, -0.1], [0.2, 0.7 + (i % 2) * 0.4], [0.001, 1.4 + (i % 3) * 0.4]], { sides: 7 }), fade('#7fcaf0', '#ecfaff', 0, 1.4), [x, 0, 2.1 + (i % 2) * 0.6], O, I, 1.08]), [lump([[-3, 0, 3, 0.8], [3.4, 0, 2.8, 0.9], [-4.4, 0, 2, 0.9]], { k: 0.3, detail: 5, rough: 0.2 }), dusted('#7f98af', SNOW, 0.4, 0.7)]]),
+    ice: () => build([[pond(6.4, 2, 0.9), '#a5d9f1', O, O, I, 1.02], ...[[-2, 1.2, 0.5], [1.5, -1.6, 1.2], [2.6, 1.8, 2.2], [-3, -2, 0.1]].map(([x, z, a]) => [rbox(2.2, 0.02, 0.05, 0.01), '#ffffff', [x, 0.02, z], [0, a, 0]])]),
+    hut: () => build([[rbox(2, 1.9, 1.8, 0.08), '#3f8f97', [0, 1.05, 0]], ...[-1, 1].map(s => [rbox(2.5, 0.26, 1.4, 0.12), SNOW, [0, 2.25, s * 0.52], [s * 0.6, 0, 0]]), [rbox(0.75, 1.35, 0.1, 0.04), '#ffffff', [0, 0.8, 0.92]], [rbox(0.58, 1.2, 0.14, 0.03), RED, [0, 0.76, 0.92]], [limb([[0.7, 2, -0.3], [0.7, 3.1, -0.3]], 0.1, 7), '#4b5a68'], [turned([[0.42, -0.02], [0.4, 0.05], [0.001, 0.06]], { sides: 14 }), '#2b6f99', [-0.4, 0.05, 2.1]], [limb([[0.5, 0, 1.9], [0.1, 0.7, 2], [-0.35, 1, 2.1]], [0.03, 0.025, 0.015], 5), WOOD], [limb([[-0.35, 1, 2.1], [-0.4, 0.05, 2.1]], 0.01, 4), INK], [cyl, '#d98f3e', [1, 0.25, 1.9], O, [0.24, 0.4, 0.24]]]),
+    pylon: () => build([[limb([[0, -0.5, 0], [0, 6, 0], [0, 13.4, 0]], [0.55, 0.36, 0.25], 10), '#d5493c'], [rbox(0.6, 0.35, 3.4, 0.1), '#e9eef3', [0, 13.3, 0]], ...[-1.4, 1.4].map(z => [cyl, '#33475a', [0, 13.6, z], [P / 2, 0, 0], [0.4, 0.2, 0.4]]), ...[3, 6, 9].map(y => [turned([[0.5, 0], [0.5, 0.5]], { sides: 10 }), '#ffffff', [0, y, 0], O, [1 - y * 0.035, 1, 1 - y * 0.035]]), puff(0, 13.55, 0, 0.4, 0.16, 1), [lump([[0, 0, 0, 0.9], [0.7, -0.1, 0.4, 0.6]], { detail: 3 }), SNOW, O, O, [1, 0.6, 1]]]),
+    cable: () => build([-1.4, 1.4].map(z => [limb(sag([-34, 17.5, z], [-13, 13.95, z], 0.7, 6).concat(sag([-13, 13.95, z], [13, 13.95, z], 0.6, 8).slice(1), sag([13, 13.95, z], [34, 17.5, z], 0.7, 6).slice(1)), 0.05, 4), '#33475a'])),
+    gondola: () => build([[limb([[0, 0, 0], [0, -1, 0]], 0.05, 5), '#33475a'], [rbox(1.9, 1.7, 1.5, 0.4), RED, [0, -1.85, 0]], [rbox(1.95, 0.7, 1.55, 0.18), '#bfe6f7', [0, -1.6, 0], O, I, 1.1], ...[-0.5, 0.5].map(x => [rbox(0.1, 0.8, 1.58, 0.03), RED, [x, -1.6, 0]]), puff(0, -1, 0, 0.85, 0.16, 0.65)]),
+    mill: () => build([[turned([[2.1, -0.3], [2, 0.4], [1.5, 3.6], [1.25, 5.6], [1.35, 5.8]], { sides: 16 }), fade('#cbd9e6', '#ffffff', 0, 3.4)], ...spin(9, (a, i) => [[rbox(0.5, 0.26, 0.12, 0.05), '#a9b9c8', [Math.sin(a) * (1.98 - (i % 3) * 0.17), 0.8 + (i % 3) * 1.15, Math.cos(a) * (1.98 - (i % 3) * 0.17)], [0, a, 0]]]), [turned([[1.55, 0], [1.35, 0.6], [0.8, 1.4], [0.001, 1.9]], { sides: 16 }), dusted('#a8483a', SNOW, 0.2, 0.55), [0, 5.7, 0]], [limb([[0, 6.3, 1], [0, 6.3, 1.9]], 0.16, 8), WOOD], ...pane(0, 3.3, 1.55), [rbox(1.05, 1.9, 0.2, 0.08), '#ffffff', [0, 0.95, 1.9], [-0.12, 0, 0]], [rbox(0.82, 1.7, 0.26, 0.06), '#2f6d8f', [0, 0.9, 1.92], [-0.12, 0, 0]], [lump([[1.6, 0, 1.2, 0.7], [-1.7, 0, 1, 0.75], [0, 0, -2, 0.8]], { detail: 4, k: 0.3 }), SNOW, O, O, [1, 0.7, 1]]]),
+    sails: () => build([[cyl, WOOD, O, [P / 2, 0, 0], [0.26, 0.3, 0.26]], ...[0, 1, 2, 3].flatMap(i => { const a = i * P / 2, c = Math.cos(a), s = Math.sin(a); return [[limb([[0, 0, 0], [c * 3.7, s * 3.7, 0]], [0.1, 0.06], 6), WOOD], [rbox(2.6, 0.85, 0.06, 0.03), '#fff3dc', [c * 2.3 - s * 0.42, s * 2.3 + c * 0.42, 0.02], [0, 0, a]], ...[1.2, 1.9, 2.6, 3.3].map(r => [rbox(0.06, 0.9, 0.1, 0.02), WOOD, [c * r - s * 0.42, s * r + c * 0.42, 0.02], [0, 0, a]])]; })]),
+    sled: () => build([...[-0.32, 0.32].map(z => [limb([[-0.7, 0.06, z], [0.6, 0.06, z], [0.95, 0.3, z], [0.85, 0.5, z]], 0.045, 6), RED]), ...[-0.2, 0, 0.2].map(z => [rbox(1.5, 0.07, 0.17, 0.03), PALE, [0, 0.4, z]]), ...[-0.45, 0.45].map(x => [rbox(0.09, 0.32, 0.66, 0.03), WOOD, [x, 0.23, 0]]), ...gift(-0.2, 0.72, 0, 0.55, wraps[3], 0.3)]),
+    man: () => snowman, reindeer: () => reindeer, fox: () => fox,
+  };
+  const get = name => (L[name] ??= big[name]());
+
+  /* ---------- De fem sträckorna ---------- */
+  const spec = { bank: 0.78, rise: 7, wave: 1.7, low: '#cddff0', high: '#ffffff', edge: '#e4f0fa', shade: '#8fb0d2' };
+  const flatsFor = [
+    s => [{ x: s * 13, z: 25, r: 4.2, y: 0.35 }, { x: s * 14.5, z: 11, r: 4, y: 0.6 }, { x: -s * 10.5, z: 17, r: 3, y: 0.3 }],
+    s => [{ x: s * 16, z: 20, r: 7, y: -0.1 }],
+    s => [{ x: s * 14.5, z: 20, r: 7, y: -0.12 }, { x: -s * 9.5, z: 28, r: 2.4, y: 0.35 }],
+    s => [{ x: -13, z: 20, r: 1.6, y: 0.7 }, { x: 13, z: 20, r: 1.6, y: 0.7 }],
+    s => [{ x: s * 14, z: 21, r: 3.6, y: 0.8 }, { x: -s * 10, z: 20, r: 3.2, y: 0.4 }],
+  ];
+  function chunk(i) {
+    const g = new THREE.Group(), s = i % 2 ? 1 : -1, flats = flatsFor[i](s), site = makeSite({ spec, i, flats, scatter, group: g, material: ground }), glow = [], moving = [];
+    const place = (name, x, z, turn = 0, y = null, size = 1) => { const m = new THREE.Mesh(get(name), matte); m.position.set(x, y ?? site.y(x, z) - 0.05, z); m.rotation.y = turn; m.scale.setScalar(size); g.add(m); m.updateMatrix(); return m; };
+    const smokeFrom = (m, p) => { g.userData.smoke = new THREE.Vector3(...p).applyMatrix4(m.matrix); };
+    if (i === 0) {
+      const a = place('red', s * 13, 25, -s * 1.05), b = place('yellow', s * 14.5, 11, -s * 0.75); smokeFrom(a, [1.2, 5.5, -0.5]); place('xmas', -s * 10.5, 17, 0.4); place('string', 0, 32, 0, 0); place('sled', s * 8.4, 21, 1.2);
+      site.shade(s * 13, 25, 4.8); site.shade(s * 14.5, 11, 4.8); site.shade(-s * 10.5, 17, 3.8); for (const m of [a, b]) glow.push(new THREE.Vector3(0, 1.6, 3).applyMatrix4(m.matrix)); glow.push(new THREE.Vector3(-s * 10.5, 5, 17));
+    }
+    if (i === 1) { place('frozen', s * 20, 20, -s * 1.15, -0.3); const p = place('ice', s * 14.6, 20, 0, 0.08, 0.95); p.rotation.y = 0.4; site.put(crystal, [[s * 9.4, 14, 0, 1.3], [s * 9, 26, 1, 1.1], [s * 12, 28, 2, 1.5], [-s * 8, 20, 2, 1.2]]); site.put(get('fox'), [[-s * 7.2, 24, s > 0 ? 0.6 : 2.6, 1.3]], { shade: 0.8 }); }
+    if (i === 2) { place('ice', s * 14.5, 20, 0.7, 0.06); const m = place('hut', s * 16, 21, -s * 1.2, 0.05); smokeFrom(m, [0.7, 3.1, -0.3]); glow.push(new THREE.Vector3(s * 14.6, 1.4, 21)); site.put(get('man'), [[-s * 9.2, 28, s * 1, 1.1], [-s * 10.6, 29.6, s * 0.8, 0.75], [-s * 9.6, 26, s * 1.3, 0.6]], { shade: 1.3 }); place('sled', s * 10.6, 17, 0.7, 0.05); }
+    if (i === 3) { for (const x of [-13, 13]) place('pylon', x, 20, 0, 0.5); place('cable', 0, 20, 0, 0); for (const k of [0, 1]) { const m = place('gondola', 0, 20 + (k ? 1.4 : -1.4), 0, 14); moving.push(t => { const x = ((t * 1.6 + k * 30) % 60 - 30) * (k ? 1 : -1), a = Math.abs(x); m.position.set(x, a > 13 ? 13.95 + (a - 13) * 0.169 - 0.5 * (1 - ((a - 23.5) / 10.5) ** 2) : 13.95 - 0.6 * (1 - (x / 13) ** 2), m.position.z); m.rotation.z = 0.05 * Math.sin(t * 1.3 + k); }); } site.put(get('fox'), [[s * 7.4, 9, 2.4, 1.3]], { shade: 0.8 }); }
+    if (i === 4) { const m = place('mill', s * 14, 21, -s * 1.05), v = place('sails', 0, 0); v.position.set(0, 6.3, 1.95).applyMatrix4(m.matrix); v.rotation.set(0, m.rotation.y, 0, 'YXZ'); moving.push(t => { v.rotation.z = t * 0.5; }); site.shade(s * 14, 21, 3.8); glow.push(new THREE.Vector3(0, 3.2, 2.4).applyMatrix4(m.matrix)); site.put(get('reindeer'), [[-s * 9.4, 18.5, 0.5, 1.15], [-s * 11, 21.6, 2.6, 1.05], [-s * 8.3, 22, -0.8, 0.8]], { shade: 1.2 }); }
+    near.forEach((geo, k) => site.spread(geo, [5, 5, 5][k], { x: k === 2 ? [7.2, 13] : [8.8, 19], s: [0.85, 1.35], tall: [0.9, 1.15], shade: 2.1, first: k, room: k === 2 ? 0.6 : 1.4, sway: true, tint: 0.14 }));
+    site.spread(away, 34, { x: [17, 41], pow: 0.9, s: [0.9, 1.7], tall: [0.9, 1.2], shade: 2.2, room: 2, sway: true, tint: 0.2 });
+    site.spread(birch, 4, { x: [7.4, 17], s: [0.9, 1.35], shade: 1.1, sway: true });
+    site.spread(bush, 9, { x: [6.4, 13], s: [0.8, 1.5], shade: 0.9, room: 0.2, tint: 0.1 });
+    site.spread(rock, 8, { x: [6.4, 22], s: [0.7, 1.7], shade: 1, room: 0.3, sink: 0.12, tint: 0.1 });
+    site.spread(crystal, 3, { x: [6.2, 11], s: [0.7, 1.2], first: i, room: 0.2 });
+    site.spread(mound, 12, { x: [6, 16], s: [0.8, 1.8], sink: 0.1, room: 0 });
+    site.put(stick, Array.from({ length: 6 }, (_, n) => [(n % 2 ? 1 : -1) * 4.2, Math.floor(n / 2) * 13.3 + 2]));
+    const lamps = [[-4.85, 9, 0], [4.85, 29, P]]; site.put(lantern, lamps); for (const [x, z, t] of lamps) glow.push(new THREE.Vector3(x + (t ? -0.45 : 0.45), site.y(x, z) + 2.45, z));
+    if (i !== 1 && i !== 3) site.put(fence, Array.from({ length: 5 }, (_, n) => [s * 6.9, 12.5 + n * 2.7, P / 2]), { sink: 0.02 });
+    site.spread(hill, 5, { x: [60, 80], pow: 1, s: [15, 27], tall: [0.8, 1.15], sink: 0.06, room: 0, tint: 0.05 });
+    g.add(halo(glow, '#ffc46b', 4.2)); site.ground(); g.userData.tick = t => { for (const f of moving) f(t); };
     return g;
   }
-  return { chunk };
+  return { kinds, chunk };
 }

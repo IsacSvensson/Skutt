@@ -20,7 +20,7 @@ const wing = new THREE.BufferGeometry();
 wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.35, -1, 0, 0.15, 0, 0, 0.25, 0, 0, -0.35, 0, 0, 0.25, 1, 0, 0.15, -0.1, 0, 0.2, 0.1, 0, 0.2, 0, 0, -0.65], 3));
 wing.setAttribute('normal', new THREE.Float32BufferAttribute(Array(9).fill([0, 1, 0]).flat(), 3)); wing.setAttribute('color', new THREE.Float32BufferAttribute(Array(27).fill(1), 3));
 const birds = new THREE.InstancedMesh(wing, makeMatte({ flap: true, side: THREE.DoubleSide }), 8), at = new THREE.Object3D(); birds.frustumCulled = false; scene.add(birds);
-const BIRDS = { vinter: ['#33475a'], djungel: ['#e2483d', '#2f9fd0', '#f2b632'] };
+const BIRDS = { vinter: ['#33475a'], djungel: ['#e2483d', '#2f9fd0', '#f2b632'], godis: ['#ff7fb0', '#6fcdf2', '#ffd84f', '#b497ff'] };
 let birdsFor = '';
 function moveBirds(t) {
   if (birdsFor !== env.name) { birdsFor = env.name; for (let i = 0; i < 8; i++) birds.setColorAt(i, new Color(BIRDS[env.name][i % BIRDS[env.name].length])); birds.instanceColor.needsUpdate = true; }
@@ -77,7 +77,7 @@ export function ring(x, colors, n = 18, power = 4) { for (let i = 0; i < n; i++)
 
 /* Gröna pilar på marken i den fria filen, så att signalen också finns i själva banan */
 const arrows = canvasTexture(128, 128, (c, w, h) => { c.lineJoin = c.lineCap = 'round'; for (const [col, lw] of [['#ffffff', 42], ['#12984f', 28]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(24, 92); c.lineTo(64, 40); c.lineTo(104, 92); c.stroke(); } }); arrows.wrapT = THREE.RepeatWrapping;
-const guide = new Mesh(new THREE.PlaneGeometry(1.7, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: arrows, transparent: true, opacity: 0, depthWrite: false })); guide.position.y = 0.03; scene.add(guide);
+const guide = new Mesh(new THREE.PlaneGeometry(1.7, 1, 1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: arrows, transparent: true, opacity: 0, depthWrite: false })); guide.position.y = 0.03; scene.add(guide);
 function drawGuide(dt, cue, speed) {
   const on = cue?.lane != null, m = guide.material; m.opacity += ((on ? 0.95 : 0) - m.opacity) * damp(on ? 9 : 16, dt); guide.visible = m.opacity > 0.03;
   if (!on) return;

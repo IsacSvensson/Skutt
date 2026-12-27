@@ -1,0 +1,68 @@
+/* Banan och markens ytstruktur, målade på bilder som upprepas. Filernas gränser är alltid tydliga streck. */
+const R = Math.random, P = Math.PI;
+const scale = w => { const unit = w / 7.6; return { unit, X: x => (x + 3.8) * unit }; };
+/* Ritar även över kanten uppåt och nedåt, så att skarven inte syns */
+const wrapY = (h, y, r, fn) => { for (const d of [-h, 0, h]) if (y + d + r > 0 && y + d - r < h) fn(y + d); };
+const patch = (c, h, x, y, r, color, squash = 1) => wrapY(h, y, r, Y => { c.save(); c.translate(x, Y); c.scale(1, squash); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, color); g.addColorStop(1, color.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); });
+/* Rundade streck mellan filerna: en mörk kant och en ljus mitt */
+function dividers(c, h, X, back, front, wide = 13) { for (const x of [-1.2, 1.2]) for (const y of [h * 0.1, h * 0.6]) for (const [k, col] of [[wide, back], [wide - 7, front]]) { c.fillStyle = col; c.beginPath(); c.roundRect(X(x) - k, y - (k - wide), k * 2, h * 0.3 + (k - wide) * 2, k); c.fill(); } }
+/* Kanterna mjuknar ut mot marken bredvid */
+const edges = (c, w, h, color, wide) => { for (const s of [0, 1]) { const g = c.createLinearGradient(s ? w : 0, 0, s ? w - wide : wide, 0); g.addColorStop(0, color); g.addColorStop(1, color.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(s ? w - wide : 0, 0, wide, h); } };
+
+/* Vinter: en pistad bana med manchesterspår och skidspår i varje fil */
+export function paintPiste(c, w, h, laneX) {
+  const { X, unit } = scale(w); c.fillStyle = '#d3e5f4'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 34; i++) patch(c, h, R() * w, R() * h, 60 + R() * 130, i % 2 ? 'rgba(255,255,255,0.5)' : 'rgba(150,190,222,0.28)', 1.5);
+  for (let x = 0; x < w; x += 11) { c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(x, 0, 5, h); c.fillStyle = 'rgba(120,165,205,.16)'; c.fillRect(x + 6, 0, 3, h); }
+  for (const l of laneX) for (const d of [-0.3, 0.3]) { const x = X(l + d), g = c.createLinearGradient(x - 11, 0, x + 11, 0); g.addColorStop(0, 'rgba(96,148,194,.75)'); g.addColorStop(0.55, 'rgba(138,184,220,.6)'); g.addColorStop(1, 'rgba(255,255,255,.95)'); c.fillStyle = g; c.beginPath(); c.fillRect(x - 11, 0, 22, h); }
+  for (let i = 0; i < 60; i++) patch(c, h, R() * w, R() * h, 5 + R() * 15, 'rgba(255,255,255,0.85)', 0.8);
+  for (let i = 0; i < 240; i++) { c.fillStyle = R() < 0.6 ? 'rgba(255,255,255,.95)' : 'rgba(110,160,205,.35)'; c.beginPath(); c.arc(R() * w, R() * h, 0.8 + R() * 1.6, 0, 7); c.fill(); }
+  dividers(c, h, X, 'rgba(255,255,255,.9)', '#2f76b0'); edges(c, w, h, 'rgba(244,250,255,0.95)', unit * 0.35);
+}
+
+/* Djungel: ojämna stenplattor med mossa i fogarna */
+export function paintStones(c, w, h, laneX) {
+  const { X, unit } = scale(w); c.fillStyle = '#6d7f45'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) patch(c, h, R() * w, R() * h, 40 + R() * 70, i % 2 ? 'rgba(98,130,58,0.6)' : 'rgba(70,86,48,0.5)');
+  laneX.forEach((l, lane) => {
+    const left = X(l - 1.08), wide = 2.16 * unit, rows = 5, H = h / rows;
+    for (let j = 0; j < rows; j++) { const split = (j + lane) % 2 ? 0.36 + R() * 0.08 : 0.58 + R() * 0.08; for (const [a, b] of [[0, split], [split, 1]]) {
+      const x = left + a * wide + 5, W = (b - a) * wide - 10, y = j * H + ((lane * 0.35) % 1) * H + 5, T = H - 10, col = [[205, 189, 146], [194, 176, 132], [214, 200, 160], [186, 170, 130]][Math.floor(R() * 4)], wob = Array.from({ length: 8 }, () => (R() - 0.5) * 9), cracks = R() < 0.3, sx = x + W * (0.25 + R() * 0.5);
+      wrapY(h, y + T / 2, T, Y => { const t = Y - T / 2, shape = (o, dy) => { const r = 20, q = wob; c.beginPath(); c.moveTo(x + r + o, t + o + dy + q[0]); c.lineTo(x + W - r - o, t + o + dy + q[1]); c.quadraticCurveTo(x + W - o, t + o + dy, x + W - o + q[2], t + r + o + dy); c.lineTo(x + W - o + q[3], t + T - r - o + dy); c.quadraticCurveTo(x + W - o, t + T - o + dy, x + W - r - o, t + T - o + dy + q[4]); c.lineTo(x + r + o, t + T - o + dy + q[5]); c.quadraticCurveTo(x + o, t + T - o + dy, x + o + q[6], t + T - r - o + dy); c.lineTo(x + o + q[7], t + r + o + dy); c.quadraticCurveTo(x + o, t + o + dy, x + r + o, t + o + dy + q[0]); c.closePath(); };
+        c.fillStyle = 'rgba(52,58,32,.75)'; shape(-2, 4); c.fill(); c.fillStyle = `rgb(${col.map(v => v * 0.8).join()})`; shape(0, 0); c.fill(); c.fillStyle = `rgb(${col.map(v => Math.min(255, v * 1.12)).join()})`; shape(3, -2); c.fill();
+        const g = c.createLinearGradient(0, t, 0, t + T); g.addColorStop(0, `rgb(${col.map(v => Math.min(255, v * 1.03)).join()})`); g.addColorStop(1, `rgb(${col.map(v => v * 0.93).join()})`); c.fillStyle = g; shape(8, 1); c.fill();
+        if (cracks) { c.strokeStyle = 'rgba(95,82,52,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(sx, t + 8); c.lineTo(sx + 14, t + T * 0.3); c.lineTo(sx - 4, t + T * 0.55); c.stroke(); } });
+    } }
+  });
+  for (let i = 0; i < 90; i++) patch(c, h, R() * w, R() * h, 8 + R() * 22, i % 3 ? 'rgba(255,246,212,0.35)' : 'rgba(110,146,60,0.55)');
+  for (let i = 0; i < 26; i++) { const x = R() * w, y = R() * h; wrapY(h, y, 12, Y => { for (let j = 0; j < 5; j++) { c.fillStyle = ['#7fb04a', '#96c65a'][j % 2]; c.beginPath(); c.ellipse(x + (j - 2) * 4, Y, 2.6, 9, (j - 2) * 0.35, 0, 7); c.fill(); } }); }
+  for (const x of [-1.2, 1.2]) { c.fillStyle = '#5b7f36'; c.fillRect(X(x) - 15, 0, 30, h); for (let i = 0; i < 40; i++) patch(c, h, X(x) + (R() - 0.5) * 30, R() * h, 6 + R() * 8, i % 2 ? 'rgba(140,184,80,0.9)' : 'rgba(64,98,42,0.8)'); }
+  dividers(c, h, X, '#6b5a24', '#ffdf78', 12); edges(c, w, h, 'rgba(150,140,82,0.95)', unit * 0.3);
+}
+
+/* Godis: rutiga kex med glasyr mellan filerna och strössel */
+export function paintBiscuit(c, w, h, laneX) {
+  const { X, unit } = scale(w); c.fillStyle = '#fff3f7'; c.fillRect(0, 0, w, h);
+  laneX.forEach((l, lane) => {
+    const left = X(l - 1.07), wide = 2.14 * unit, rows = 3, H = h / rows, base = ['#f0bd77', '#eab36b', '#f3c583'];
+    for (let j = 0; j < rows; j++) wrapY(h, j * H + (lane % 2) * H / 2 + H / 2, H, Y => {
+      const t = Y - H / 2 + 6, T = H - 12; c.fillStyle = '#c98d4b'; c.beginPath(); c.roundRect(left, t + 5, wide, T, 26); c.fill(); c.fillStyle = '#ffdca4'; c.beginPath(); c.roundRect(left, t - 1, wide, T, 26); c.fill(); c.fillStyle = base[(j + lane) % 3]; c.beginPath(); c.roundRect(left + 5, t + 4, wide - 10, T - 8, 22); c.fill();
+      // Våfflans rutor: en mörk kant uppe till vänster och en ljus nere till höger
+      const n = 4, m = 5, sx = (wide - 44) / n, sy = (T - 44) / m; for (let a = 0; a < n; a++) for (let b = 0; b < m; b++) { const x = left + 22 + a * sx + 5, y = t + 22 + b * sy + 5; c.fillStyle = 'rgba(166,104,42,.42)'; c.beginPath(); c.roundRect(x, y, sx - 10, sy - 10, 8); c.fill(); c.fillStyle = '#e2a95e'; c.beginPath(); c.roundRect(x + 4, y + 5, sx - 15, sy - 16, 6); c.fill(); }
+    });
+  });
+  for (const x of [-1.2, 1.2]) { c.fillStyle = '#fff6fa'; c.beginPath(); c.moveTo(X(x) - 16, 0); for (let y = 0; y <= h; y += 8) c.lineTo(X(x) - 19 - 7 * Math.sin(y / h * P * 16), y); for (let y = h; y >= 0; y -= 8) c.lineTo(X(x) + 19 + 7 * Math.sin(y / h * P * 14 + 1), y); c.fill(); }
+  const jimmies = ['#ff5d8f', '#4cc9e8', '#ffd23f', '#8b6cf0', '#5fd38d']; for (let i = 0; i < 46; i++) { const x = R() * w, y = R() * h, a = R() * 3; wrapY(h, y, 14, Y => { c.save(); c.translate(x, Y); c.rotate(a); c.fillStyle = 'rgba(120,60,30,.3)'; c.beginPath(); c.roundRect(-9, -2, 20, 8, 4); c.fill(); c.fillStyle = jimmies[i % 5]; c.beginPath(); c.roundRect(-10, -4, 20, 8, 4); c.fill(); c.restore(); }); }
+  dividers(c, h, X, '#ffffff', '#e5327c'); edges(c, w, h, 'rgba(255,240,247,0.98)', unit * 0.3);
+}
+
+/* Markens yta bredvid banan. Ljus, eftersom färgerna ligger i marken och multipliceras. */
+export function paintGround(c, w, h, name) {
+  c.fillStyle = '#f4f4f4'; c.fillRect(0, 0, w, h);
+  const wrap = (x, y, r, fn) => { for (const a of [-w, 0, w]) for (const b of [-h, 0, h]) if (x + a + r > 0 && x + a - r < w && y + b + r > 0 && y + b - r < h) fn(x + a, y + b); };
+  const soft = (x, y, r, col) => wrap(x, y, r, (X, Y) => { const g = c.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(X - r, Y - r, r * 2, r * 2); });
+  for (let i = 0; i < 44; i++) soft(R() * w, R() * h, 26 + R() * 60, i % 2 ? 'rgba(255,255,255,0.8)' : name === 'vinter' ? 'rgba(196,216,238,0.45)' : name === 'godis' ? 'rgba(255,205,226,0.45)' : 'rgba(196,220,170,0.6)');
+  if (name === 'djungel') for (let i = 0; i < 620; i++) { const x = R() * w, y = R() * h, a = (R() - 0.5) * 0.9, l = 5 + R() * 8; wrap(x, y, l, (X, Y) => { c.strokeStyle = i % 2 ? 'rgba(255,255,225,.6)' : 'rgba(130,170,100,.55)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y + l * 0.5); c.lineTo(X + a * l, Y - l * 0.5); c.stroke(); }); }
+  else if (name === 'godis') for (let i = 0; i < 70; i++) { const x = R() * w, y = R() * h, a = R() * 3; wrap(x, y, 9, (X, Y) => { c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = ['#ff7fae', '#7fdcf2', '#ffe06e', '#b19bff', '#92e8b4'][i % 5]; c.beginPath(); c.roundRect(-7, -2.4, 14, 5, 2.5); c.fill(); c.restore(); }); }
+  else for (let i = 0; i < 300; i++) { c.fillStyle = i % 3 ? 'rgba(255,255,255,.95)' : 'rgba(175,203,232,.55)'; c.beginPath(); c.arc(R() * w, R() * h, 0.8 + R() * 1.4, 0, 7); c.fill(); }
+}

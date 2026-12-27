@@ -3,7 +3,7 @@
 Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled framför webbkameran, och figuren på banan gör likadant.
 
 - **Fjälltoppen:** tre hjärtan och en ny, svårare nivå var 30:e sekund. Tio klarade hinder i rad ger ett hjärta tillbaka.
-- **Två miljöer:** vinter eller djungel med tempelruiner, lianer och stenbumlingar. Väljs i menyn. Reglerna och topplistorna är gemensamma.
+- **Tre miljöer:** vinter, djungel med tempelruiner och lianer, eller en godisvärld med pepparkakshus och chokladfall. Väljs i menyn. Reglerna och topplistorna är gemensamma.
 - **Stjärnor och superkrafter:** stjärnorna laddar superkraften, som startas med en rörelse.
 - **Tidsrunda:** jämnt tempo i 60, 90 eller 180 sekunder. Ingen kan förlora.
 - Varje barn har en egen spelare med färger, topplisteplaceringar och gränser som passar just dess hopp.
@@ -89,7 +89,7 @@ docker compose up -d
 | Superkraft | Rörelse | Vad händer |
 |---|---|---|
 | Flyg | Armarna rakt ut i en knapp halv sekund | Figuren flyger över hindren i minst 5 sekunder |
-| Jättesnöboll | Spring på stället, fyra steg | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling. Syns inte knäna räknas armarnas pendling i stället. |
+| Jättesnöboll | Spring på stället, fyra steg | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling och i godisvärlden en karamell. Syns inte knäna räknas armarnas pendling i stället. |
 | Färdmedel | Händerna på huvudet i cirka en halv sekund, som en hjälm | Skateboard, hoverboard, kickbike, cykel eller inlines. Farten ökar hela tiden tills man kör in i ett hinder. Då försvinner färdmedlet i stället för ett hjärta, och farten går tillbaka till den vanliga. |
 
 När superkraften är redo är banan fri i några sekunder, så att barnet hinner göra rörelsen. Det upprepas var tolfte sekund tills kraften används.
@@ -124,6 +124,7 @@ node test/webb/ovrigt.mjs
 node test/webb/kraft.mjs
 node test/webb/fard.mjs
 node test/webb/djungel.mjs
+node test/webb/godis.mjs
 node test/webb/kamera.mjs
 ```
 
@@ -133,9 +134,10 @@ node test/webb/kamera.mjs
 | `public/js/reader.js` | Rörelsetolkning, kalibrering och övning |
 | `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, poäng och hjärtan |
 | `public/js/recorder.js` | Loggen per hinder |
-| `public/js/djungel.js` | Djungelmiljön: hinder, tempel, växter och himlar |
+| `public/js/vinter.js`, `djungel.js`, `godis.js` | De tre miljöerna: hinder, landmärken, djur och växter |
+| `public/js/former.js` | Mjuka grundformer som miljöerna och figurerna byggs av |
+| `public/js/mark.js`, `bana.js`, `himmel.js` | Terrängen, banans yta och himlarna |
 | `public/js/karaktar.js`, `avatar.js` | Figurerna: utseende, ansiktsuttryck och porträtt, samt hur de rör sig |
-| `public/js/vinter.js` | Vintermiljön: granar, stugor, berg och frusna vattenfall |
 | `public/js/effekter.js` | Norrsken, fåglar, rök, moln, skärvor och pilarna på marken |
 | `public/js/world.js`, `krafter.js` | 3D-världen, stjärnor, superkrafter och färdmedel |
 | `server/` | Webbserver, API och SQLite |

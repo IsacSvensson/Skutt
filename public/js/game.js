@@ -161,7 +161,7 @@ export function step(dt) {
 
   for (const r of g.rows) {
     r.z += dist;
-    for (const o of r.items) { o.position.z = r.z; if (r.type === 'high' && r.z > 0.2 && o.visible) setFade(o, 1 - smooth(0.2, 2.6, r.z)); if (kinds[o.userData.kind].roll) o.children.forEach(m => { m.rotation.x += dt * (g.speed * 0.25 + 4); }); }
+    for (const o of r.items) { o.position.z = r.z; o.userData.far(-r.z - 24); if (r.type === 'high' && r.z > 0.2 && o.visible) setFade(o, 1 - smooth(0.2, 2.6, r.z)); if (kinds[o.userData.kind].roll) o.children.forEach(m => { m.rotation.x += dt * (g.speed * 0.25 + 4); }); }
   }
   g.nextZ += dist;
   // Fri bana medan barnet gör superkraftens rörelse

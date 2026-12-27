@@ -1,9 +1,21 @@
 /* 3D-världen: ljus, himmel, bana, omgivning, snö och hinder. */
 import * as THREE from '/vendor/three/three.module.js';
 import { CONFIG } from './config.js';
-import { $, mix, damp, smooth, pick } from './util.js';
+import { $, mix, damp, smooth, pick, calmMotion } from './util.js';
+import { coarse } from './former.js';
+import { paintSky } from './himmel.js';
 import { makeWinter } from './vinter.js';
-import { JUNGLE_THEMES, paintJungle, paintPath, paintSign, makeJungle } from './djungel.js';
+import { JUNGLE_THEMES, paintSign, makeJungle } from './djungel.js';
+import { CANDY_THEMES, paintCandySign, makeCandy } from './godis.js';
+import { paintPiste, paintStones, paintBiscuit, paintGround } from './bana.js';
+
+/* Världen buktar: marken rullar över ett krön och vägen svänger mjukt. Det görs på grafikkortet för allt som ritas,
+   så reglerna räknar fortfarande med en rak bana. bend.x = sidled, bend.y = nedåt. */
+const bend = { value: new THREE.Vector2(0, 0.0005) };
+THREE.ShaderChunk.common += '\nuniform vec2 uBend;';
+THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('gl_Position = projectionMatrix * mvPosition;', `if (projectionMatrix[2][3] == -1. && mvPosition.z < 0.) mvPosition.xy += vec2(uBend.x, -uBend.y) * mvPosition.z * mvPosition.z;
+gl_Position = projectionMatrix * mvPosition;`);
+THREE.Material.prototype.onBeforeCompile = function (s) { s.uniforms.uBend = bend; };
 
 await document.fonts.load('104px "Lilita One"').catch(() => {});   // skylten DUCKA! ritas med typsnittet
 const { Vector3, Quaternion, Matrix4, Color, Mesh, Group } = THREE;
@@ -17,7 +29,7 @@ const THEMES = {
   dag: { sky: ['#2b78bd', '#6fb0de', '#b5d9ee', '#dcedf7', '#e4f1fa'], ridge: ['#ffffff', '#b7cfe2'], stars: 0, hemi: ['#e4f2ff', '#dfe6ee', 2.0], sun: ['#fff1d6', 2.7] },
   skymning: { sky: ['#1d4f80', '#4b88b8', '#a9cbdc', '#f6cdb0', '#fbd3b6'], ridge: ['#e9f1f7', '#b9cfdf'], stars: 0.6, hemi: ['#cfe6ff', '#e9c6b4', 1.9], sun: ['#ffd7ab', 2.6] },
   natt: { sky: ['#0a1c38', '#14325c', '#27507f', '#46719c', '#5b86ad'], ridge: ['#8fb0d0', '#41658c'], stars: 1, hemi: ['#a9c9f5', '#8aa4c4', 1.55], sun: ['#cfe0ff', 1.5] },
-  ...JUNGLE_THEMES,
+  ...JUNGLE_THEMES, ...CANDY_THEMES,
   norrsken: { sky: ['#06142a', '#0a2340', '#123650', '#2b5a74', '#4f8097'], ridge: ['#9cc3d6', '#3d6a84'], stars: 1, aurora: true, hemi: ['#a9cdf0', '#86aac0', 1.55], sun: ['#c4f5e6', 1.4] },
 };
 const scene = new THREE.Scene(), start = THEMES.skymning;
@@ -34,19 +46,23 @@ scene.add(sun, sun.target);
 
 /* Slår ihop flera enkla former till EN geometri med färg per hörn.
    Då ritas till exempel en hel gran med ett enda anrop.
-   Varje del: [geometri, färg, position, rotation, skala, glöd] */
+   Varje del: [geometri, färg, position, rotation, skala, glöd]. Färgen kan också vara dusted() eller fade() från former.js. */
 /* shade: 'mark' = mörkare nära marken och på undersidor, 'form' = bara undersidor, 'ingen' = för sådant som rullar.
    Skuggningen bakas in i färgerna och kostar därför ingenting när bilden ritas. */
 function build(parts, shade = 'mark') {
-  const pos = [], nor = [], col = [], m = new Matrix4(), q = new Quaternion(), e = new THREE.Euler(), k = new Color();
-  for (const [geo, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], glow = 1, flat = false] of parts) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    g.applyMatrix4(m.compose(V3(...p), q.setFromEuler(e.set(...r)), V3(...s)));
-    const P = g.attributes.position, N = g.attributes.normal; pos.push(...P.array); nor.push(...N.array);
-    k.set(color).multiplyScalar(glow);
-    for (let i = 0; i < P.count; i++) { const ny = N.getY(i), f = shade === 'ingen' || glow > 1.05 || flat ? 1 : 1 + 0.07 * Math.max(0, ny) - 0.26 * Math.max(0, -ny) - (shade === 'mark' ? 0.24 * (1 - smooth(0, 0.9, P.getY(i))) : 0); col.push(k.r * f, k.g * f, k.b * f); }
+  const pos = [], nor = [], col = [], idx = [], m = new Matrix4(), q = new Quaternion(), e = new THREE.Euler(), k = new Color(), k2 = new Color();
+  for (const [shape, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], glow = 1, flat = false] of parts) {
+    const geo = shape === ball && Math.max(...s) < 0.28 ? bead : shape, g = geo.clone().applyMatrix4(m.compose(V3(...p), q.setFromEuler(e.set(...r)), V3(...s))), first = pos.length / 3, two = typeof color === 'object' && !color.isColor;
+    const P = g.attributes.position, N = g.attributes.normal, ao = geo.attributes.ao, rand = geo.attributes.rand; for (const v of P.array) pos.push(v); for (const v of N.array) nor.push(v);
+    if (g.index) for (const v of g.index.array) idx.push(first + v); else for (let i = 0; i < P.count; i++) idx.push(first + i);
+    k.set(two ? color.a : color); if (two) k2.set(color.b);
+    for (let i = 0; i < P.count; i++) {
+      const ny = N.getY(i), y = P.getY(i), t = two ? (color.rand ? rand.getX(i) : color.up ? smooth(...color.up, ny) : smooth(...color.y, y)) : 0;
+      const f = glow * (ao ? ao.getX(i) : 1) * (shade === 'ingen' || glow > 1.05 || flat ? 1 : 1 + 0.07 * Math.max(0, ny) - 0.26 * Math.max(0, -ny) - (shade === 'mark' ? 0.24 * (1 - smooth(0, 0.9, y)) : 0));
+      col.push(mix(k.r, k2.r, t) * f, mix(k.g, k2.g, t) * f, mix(k.b, k2.b, t) * f);
+    }
   }
-  const out = new THREE.BufferGeometry();
+  const out = new THREE.BufferGeometry(); out.setIndex(idx);
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -57,7 +73,7 @@ const air = { time: { value: 0 }, wind: { value: 1 }, rim: { value: new Color(st
 function makeMatte({ sway = false, flap = false, ...rest } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime: air.time, uWind: air.wind, uRim: air.rim });
+    Object.assign(s.uniforms, { uBend: bend, uTime: air.time, uWind: air.wind, uRim: air.rim });
     if (sway || flap) s.vertexShader = 'uniform float uTime, uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float phase = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .4;
       ${sway ? 'float bend = position.y * position.y * .0045 * uWind; transformed.x += sin(uTime * (1. + uWind * .5) + phase) * bend; transformed.z += cos(uTime * 1.1 + phase) * bend * .6;' : 'transformed.y += abs(position.x) * sin(uTime * 9. + phase) * .55;'}`);
@@ -68,36 +84,19 @@ function makeMatte({ sway = false, flap = false, ...rest } = {}) {
   return m;
 }
 const matte = makeMatte(), leafy = makeMatte({ sway: true });
-const box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(1, 20, 14), blob = new THREE.IcosahedronGeometry(1, 1);
-const cyl = new THREE.CylinderGeometry(1, 1, 1, 14), cone = new THREE.ConeGeometry(1, 1, 9);
+const box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(1, 20, 14), bead = new THREE.SphereGeometry(1, 10, 7), blob = new THREE.IcosahedronGeometry(1, 1);
+const cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
 const canvasTexture = (w, h, draw) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 };
 
-/* Himmel, stjärnor, norrsken och fjäll målas på en bild per tema, på insidan av en stor cylinder */
+/* Himlen målas på en bild per tema, på insidan av en stor cylinder. Bilden täcker ett halvt varv. */
 const skies = {};
-const skyFor = name => (skies[name] ??= canvasTexture(2048, 512, (c, w, h) => {
-  const t = THEMES[name], g = c.createLinearGradient(0, 0, 0, h);
-  [0, 0.38, 0.68, 0.86, 1].forEach((at, i) => g.addColorStop(at, t.sky[i]));
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 320 * t.stars; i++) { c.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.7})`; c.beginPath(); c.arc(Math.random() * w, Math.random() ** 1.4 * h * 0.5, 0.5 + Math.random() * 1.2, 0, 7); c.fill(); }
-  // Ett mjukt sken vid horisonten rakt fram och lätta moln. Bilden är 2,3 gånger bredare per meter än hög.
-  const glow = (x, y, r, color, squash = 0.43) => { c.save(); c.translate(x, y); c.scale(squash, 1); const g2 = c.createRadialGradient(0, 0, 0, 0, 0, r); g2.addColorStop(0, `rgba(${color},${squash === 0.43 ? 0.75 : 0.2})`); g2.addColorStop(1, `rgba(${color},0)`); c.fillStyle = g2; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); };
-  if (t.stars < 1) { glow(w * 0.53, h * 0.55, 230, '255,240,200'); c.fillStyle = '#fffbe6'; c.beginPath(); c.ellipse(w * 0.53, h * 0.5, 11, 26, 0, 0, 7); c.fill(); }
-  for (let i = 0; i < 40; i++) glow(Math.random() * w, h * (0.16 + Math.random() * 0.4), 12 + Math.random() * 20, t.stars < 1 ? '255,255,255' : '150,190,220', 3.2);
-  if (t.jungle) return paintJungle(c, w, h, t);
-  // Fjällkedjor: summor av sinusvågor med hela perioder, så att skarven inte syns
-  const ridge = (base, amp, seed) => {
-    const y = x => { const a = x / w * Math.PI * 2; return h * base - amp * h * (0.5 + 0.28 * Math.sin(5 * a + seed) + 0.2 * Math.abs(Math.sin(11 * a + seed * 2)) + 0.13 * Math.abs(Math.sin(23 * a + seed * 3)) + 0.05 * Math.sin(61 * a)); };
-    const f = c.createLinearGradient(0, h * (base - amp), 0, h); f.addColorStop(0, t.ridge[0]); f.addColorStop(0.55, t.ridge[1]); f.addColorStop(1, t.sky[4]);
-    c.fillStyle = f; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 4) c.lineTo(x, y(x)); c.lineTo(w, h); c.fill();
-  };
-  ridge(0.98, 0.42, 1.3); ridge(1.0, 0.24, 4.1);
-}));
+const skyFor = name => (skies[name] ??= (() => { const t = canvasTexture(2048, 512, (c, w, h) => paintSky(c, w, h, THEMES[name])); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.offset.x = 0.5; return t; })());
 const makeDome = (r, order) => { const m = new Mesh(new THREE.CylinderGeometry(r, r, 96, 48, 1, true), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, transparent: order > 0, depthWrite: false })); m.position.y = 47; m.renderOrder = order - 10; scene.add(m); return m; };
 const dome = makeDome(140, 0), nextDome = makeDome(139, 1); dome.renderOrder = 5;   // ritas sist av det ogenomskinliga, så att bara synlig himmel kostar
-dome.material.map = skyFor('skymning'); nextDome.visible = false;
+nextDome.visible = false;
 
 /* Miljön just nu. Övriga egenskaper hämtas ur CONFIG.miljo. */
 const env = { name: 'vinter', get sky() { return theme; }, get themes() { return CONFIG.miljo[this.name].themes; }, get start() { return CONFIG.miljo[this.name].start; }, get dust() { return CONFIG.miljo[this.name].dust; }, get ball() { return CONFIG.miljo[this.name].ball; } };
@@ -112,39 +111,17 @@ function updateTheme(dt) {
   if (fading >= 1) return;
   fading = Math.min(1, fading + dt / 4);
   const t = THEMES[theme], k = damp(1.2, dt), done = fading >= 1, to = (color, hex) => (done ? color.set(hex) : color.lerp(new Color(hex), k));
-  to(scene.background, t.sky[0]); to(scene.fog.color, t.sky[4]); to(hemi.color, t.hemi[0]); to(hemi.groundColor, t.hemi[1]); to(sun.color, t.sun[0]); to(air.rim.value, t.sky[2]); jungle.rays.opacity = done ? 0.24 * (1 - Math.min(1, t.stars)) : mix(jungle.rays.opacity, 0.24 * (1 - Math.min(1, t.stars)), k);
+  to(scene.background, t.sky[0]); to(scene.fog.color, t.sky[4]); to(hemi.color, t.hemi[0]); to(hemi.groundColor, t.hemi[1]); to(sun.color, t.sun[0]); to(air.rim.value, t.sky[2]); if (worlds.djungel) worlds.djungel.rays.opacity = done ? 0.24 * (1 - Math.min(1, t.stars)) : mix(worlds.djungel.rays.opacity, 0.24 * (1 - Math.min(1, t.stars)), k);
   hemi.intensity = done ? t.hemi[2] : mix(hemi.intensity, t.hemi[2], k); sun.intensity = done ? t.sun[1] : mix(sun.intensity, t.sun[1], k);
   nextDome.material.opacity = smooth(0, 1, fading);
-  if (done) { dome.material.map = nextDome.material.map; nextDome.visible = false; }
+  if (done && nextDome.visible) { dome.material.map = nextDome.material.map; nextDome.visible = false; }
 }
 
-/* Fälten vid sidan av banan rör sig med farten, så att man känner hur fort det går */
-const fieldFor = (base, spots, tufts) => { const t = canvasTexture(512, 512, (c, w, h) => {
-  c.fillStyle = base; c.fillRect(0, 0, w, h); const R = Math.random;
-  for (let i = 0; i < 46; i++) { const x = R() * w, y = R() * h, r = 24 + R() * 60; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const g = c.createRadialGradient(x + dx, y + dy, 2, x + dx, y + dy, r); g.addColorStop(0, spots[i % spots.length]); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x + dx - r, y + dy - r, r * 2, r * 2); } }
-  for (let i = 0; i < 260; i++) { c.fillStyle = tufts[i % tufts.length]; c.fillRect(R() * w, R() * h, 2 + R() * 2, 4 + R() * 8); }
-}); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(300 / 18, 300 / 18); return t; };
-const fieldTextures = { vinter: fieldFor('#e6f0f9', ['rgba(188,212,232,.55)', 'rgba(255,255,255,.8)'], ['rgba(255,255,255,.9)', 'rgba(170,200,225,.5)']), djungel: fieldFor('#5d8a41', ['rgba(66,110,46,.6)', 'rgba(124,160,74,.5)'], ['#7fae4e', '#47752f', '#94bb58']) };
-
-/* Marken: ett stort snöfält och en plogad bana med tre filer */
-const snowField = new Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshLambertMaterial({ map: fieldTextures.vinter }));
-snowField.rotation.x = -Math.PI / 2; snowField.position.y = -0.03; scene.add(snowField);
-
-const trackTexture = canvasTexture(512, 512, (c, w, h) => {
-  c.fillStyle = '#cfe3f2'; c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 900; i++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(140,180,210,.28)'; c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 3 + Math.random() * 12); }
-  // Skidspår mitt i varje fil och tydliga streck mellan filerna
-  const unit = w / 7.6, X = x => (x + 3.8) * unit;
-  c.fillStyle = 'rgba(126,170,204,.55)';
-  for (const l of CONFIG.laneX) for (const d of [-0.3, 0.3]) c.fillRect(X(l + d) - 4, 0, 8, h);
-  c.fillStyle = '#3f7fae';
-  for (const x of [-1.2, 1.2]) for (const y of [0, h / 2]) c.fillRect(X(x) - 5, y, 10, h * 0.3);
-});
-trackTexture.wrapS = trackTexture.wrapT = THREE.RepeatWrapping;
-trackTexture.repeat.set(1, 200 / 7.6);
-const jungleTexture = canvasTexture(512, 512, (c, w, h) => paintPath(c, w, h, CONFIG.laneX));
-jungleTexture.wrapS = jungleTexture.wrapT = THREE.RepeatWrapping; jungleTexture.repeat.copy(trackTexture.repeat);
-const road = new Mesh(new THREE.PlaneGeometry(7.6, 200), new THREE.MeshLambertMaterial({ map: trackTexture }));
+/* Banan med tre filer, och en slät yta långt under marken som bara täcker glipor */
+const tiled = (size, draw, sharp = 4) => { const t = canvasTexture(size, size, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = sharp; return t; };
+const under = new Mesh(new THREE.PlaneGeometry(300, 300, 1, 20), new THREE.MeshLambertMaterial());
+under.rotation.x = -Math.PI / 2; under.position.y = -0.9; scene.add(under);
+const road = new Mesh(new THREE.PlaneGeometry(7.6, 200, 1, 60), new THREE.MeshLambertMaterial());
 road.rotation.x = -Math.PI / 2; road.position.z = -40; road.receiveShadow = true; scene.add(road);
 
 /* Omgivningen byggs i fem lika långa sektioner som flyttas fram när de har passerat */
@@ -155,8 +132,7 @@ const scatter = (geo, n, fn, { sway = false, tint = 0 } = {}) => {
   for (let i = 0; i < n; i++) { fn(place, i); place.updateMatrix(); im.setMatrixAt(i, place.matrix); if (tint) { const all = r(); im.setColorAt(i, c.setRGB(all * r(), all, all * r())); } }
   return im;
 };
-const winter = makeWinter({ THREE, build, matte, box, ball, blob, cyl, cone });
-for (let i = 0; i < 5; i++) { const hold = new Group(); hold.add(hold.userData.vinter = winter.chunk(i, CHUNK, scatter)); hold.position.z = 20 - i * CHUNK; scene.add(hold); chunks.push(hold); }
+for (let i = 0; i < 5; i++) { const hold = new Group(); hold.position.z = 20 - i * CHUNK; scene.add(hold); chunks.push(hold); }
 
 /* Mjuk rund prick som används för snöflingor och snörök */
 const dot = canvasTexture(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, '#fff'); g.addColorStop(0.5, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
@@ -179,15 +155,20 @@ function burst(x, y, z, n, colors, power, angle = null) {
   c.needsUpdate = true;
 }
 
+let way = 0;
 /* Flyttar allt utom figuren mot kameran */
 function moveWorld(dist, dt) {
-  air.time.value += dt; fieldTextures[env.name].offset.y = (fieldTextures[env.name].offset.y + dist / 18) % 1; jungle.water.offset.y = (air.time.value * 0.45) % 1;
+  air.time.value += dt; way = (way + dist) % 6000; const now = worlds[env.name], air_ = ENV[env.name].air;
+  // Långa mjuka svängar. De är så svaga nära figuren att filerna alltid går att läsa av.
+  bend.value.x = calmMotion.matches ? 0 : 0.00034 * Math.sin(way * Math.PI / 150) + 0.0002 * Math.sin(way * Math.PI / 60 + 1);
+  if (now.water) now.water.offset.y = (air.time.value * 0.45) % 1;
+  for (const c of chunks) { const u = c.userData[env.name].userData; u.tick(air.time.value); u.far(-c.position.z - CHUNK); }
   const tex = road.material.map; tex.offset.y = (tex.offset.y + dist / 7.6) % 1;
   for (const g of chunks) { g.position.z += dist; if (g.position.z > 60) g.position.z -= CHUNK * chunks.length; }
   const f = flakes.geometry.attributes.position, a = f.array;
   for (let i = 0; i < a.length; i += 3) {
-    a[i + 1] -= dt * (env.name === 'djungel' ? 0.25 * Math.sin(a[i] + i) + 0.05 : 1 + (i % 7) * 0.12); a[i] += Math.sin(a[i + 1] * 1.4 + i) * dt * 0.35; a[i + 2] += dist * 0.45;
-    if (a[i + 1] < 0) a[i + 1] = env.name === 'djungel' ? 5 : 13; if (a[i + 2] > 10) a[i + 2] -= 44;
+    a[i + 1] -= dt * (air_.float ? 0.25 * Math.sin(a[i] + i) + 0.05 : 1 + (i % 7) * 0.12); a[i] += Math.sin(a[i + 1] * 1.4 + i) * dt * 0.35; a[i + 2] += dist * 0.45;
+    if (a[i + 1] < 0) a[i + 1] = air_.float ? 5 : 13; if (a[i + 2] > 10) a[i + 2] -= 44;
   }
   f.needsUpdate = true;
   const p = bursts.geometry.attributes.position;
@@ -198,46 +179,54 @@ function moveWorld(dist, dt) {
 /* ---------- 7. Hinder ------------------------------------------------------------------------ */
 /* type:  low = hoppa, high = ducka, block = kliv åt sidan
    Låga och höga hinder täcker alla tre filerna, så att de inte går att smita förbi. */
-const giftColors = [['#d62839', '#ffffff'], ['#2f7fb5', '#ffd166'], ['#ffffff', '#d62839'], ['#f2a541', '#d62839'], ['#5fb0c9', '#ffffff']];
-const giftParts = (x, y, z, s, [paper, ribbon], ry = 0) => [
-  [box, paper, [x, y, z], [0, ry, 0], [s, s, s]], [box, ribbon, [x, y, z], [0, ry, 0], [s * 1.02, s * 1.02, s * 0.2]], [box, ribbon, [x, y, z], [0, ry, 0], [s * 0.2, s * 1.02, s * 1.02]],
-  [ball, ribbon, [x - s * 0.17, y + s * 0.56, z], [0, 0, 0.5], [s * 0.2, s * 0.11, s * 0.1]], [ball, ribbon, [x + s * 0.17, y + s * 0.56, z], [0, 0, -0.5], [s * 0.2, s * 0.11, s * 0.1]]];
-const posts = [-1, 1].flatMap(a => [[cyl, '#7a5238', [a * 4.05, 1.7, 0], [0, 0, 0], [0.16, 3.5, 0.16]], [ball, '#ffffff', [a * 4.05, 3.48, 0], [0, 0, 0], [0.26, 0.17, 0.26]], [blob, '#f5faff', [a * 4.05, 0, 0], [0, 0, 0], [0.6, 0.35, 0.6]]]);
-const signTexture = canvasTexture(1024, 160, (c, w, h) => {
+const paintSnowSign = (c, w, h) => {
   c.fillStyle = '#d62839'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 10; c.strokeRect(14, 14, w - 28, h - 28);
   c.fillStyle = '#fff'; c.font = '400 104px "Lilita One", "Arial Black", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DUCKA!', w / 2, h / 2 + 6);
   for (const s of [-1, 1]) for (const d of [250, 340, 430]) { c.beginPath(); c.moveTo(w / 2 + s * d - 26, 58); c.lineTo(w / 2 + s * d, 100); c.lineTo(w / 2 + s * d + 26, 58); c.lineWidth = 14; c.stroke(); }
-});
-const kinds = {
-  log: { type: 'low', geo: build([
-    [cyl, '#8a5a3c', [0, 0.38, 0], [0, 0, Math.PI / 2], [0.38, 7.3, 0.38]], ...[-1, 1].flatMap(s => [[cyl, '#e3bd8f', [s * 3.66, 0.38, 0], [0, 0, Math.PI / 2], [0.33, 0.04, 0.33]], [cyl, '#b98a5e', [s * 3.69, 0.38, 0], [0, 0, Math.PI / 2], [0.17, 0.04, 0.17]]]),
-    [ball, '#ffffff', [-1.9, 0.7, 0], [0, 0, 0], [1.6, 0.16, 0.3]], [ball, '#ffffff', [1.3, 0.71, 0], [0, 0, 0], [2, 0.18, 0.31]], [cyl, '#7b4f34', [0.1, 0.7, 0.28], [0.8, 0, 0.3], [0.1, 0.55, 0.1]]]) },
-  snowballs: { type: 'low', roll: true, geo: build([[ball, '#ffffff', [0, 0, 0], [0, 0, 0], [1, 1, 1], 1.25], ...[[0.6, 0.7, 0.3], [-0.5, 0.2, 0.8], [0.1, -0.8, 0.5], [-0.7, -0.4, -0.5], [0.5, 0.1, -0.85], [-0.1, 0.8, -0.55], [0.85, -0.45, 0.1]].map(p => [ball, '#a9cbe4', p.map(v => v * 0.9), [0, 0, 0], [0.24, 0.24, 0.24]])]) },
-  sign: { type: 'high', sign: 'vinter', geo: build([...posts, [cyl, '#7a5238', [0, 3.25, 0], [0, 0, Math.PI / 2], [0.12, 8.3, 0.12]], [ball, '#ffffff', [0, 3.4, 0], [0, 0, 0], [3.6, 0.13, 0.2]], [box, '#7f1520', [0, 1.98, 0], [0, 0, 0], [7, 1.1, 0.16]],
-    ...[-2.9, 2.9].map(x => [cyl, '#f1e3c8', [x, 2.9, 0], [0, 0, 0], [0.035, 0.8, 0.035]]), [ball, '#ffffff', [0, 2.55, 0], [0, 0, 0], [3.5, 0.1, 0.16]]]) },
-  gifts: { type: 'high', geo: build([...posts, [cyl, '#f1e3c8', [0, 3.2, 0], [0, 0, Math.PI / 2], [0.045, 8.1, 0.045]],
-    ...[-3, -1.8, -0.6, 0.6, 1.8, 3].flatMap((x, i) => { const y = 1.93 + (i % 2) * 0.12; return [[cyl, '#f1e3c8', [x, (y + 3.2) / 2, 0], [0, 0, 0], [0.03, 3.2 - y, 0.03]], ...giftParts(x, y, 0, 0.94, giftColors[i % 5], i * 0.35)]; })]) },
-  snowman: { type: 'block', geo: build([[ball, '#ffffff', [0, 0.62, 0], [0, 0, 0], [0.86, 0.74, 0.86]], [ball, '#ffffff', [0, 1.55, 0], [0, 0, 0], [0.62, 0.56, 0.62]], [ball, '#ffffff', [0, 2.28, 0], [0, 0, 0], [0.45, 0.43, 0.45]],
-    [cyl, '#d62839', [0, 1.98, 0], [0, 0, 0], [0.42, 0.17, 0.42]], [box, '#d62839', [0.22, 1.66, 0.5], [0.1, 0, 0.1], [0.18, 0.62, 0.1]], [cone, '#f2832b', [0, 2.27, 0.62], [Math.PI / 2, 0, 0], [0.09, 0.5, 0.09]],
-    ...[-0.16, 0.16].map(x => [ball, '#12304f', [x, 2.4, 0.38], [0, 0, 0], [0.06, 0.06, 0.06]]), ...[1.4, 1.65].map(y => [ball, '#12304f', [0, y, 0.6], [0, 0, 0], [0.06, 0.06, 0.06]]),
-    [cyl, '#12304f', [0, 2.65, 0], [0, 0, 0], [0.56, 0.06, 0.56]], [cyl, '#12304f', [0, 2.92, 0], [0, 0, 0], [0.36, 0.52, 0.36]], ...[-1, 1].map(s => [cyl, '#7a5238', [s * 0.86, 1.75, 0], [0, 0, s * -0.95], [0.04, 0.85, 0.04]])]) },
-  giftTower: { type: 'block', geo: build([...giftParts(0, 0.78, 0, 1.56, giftColors[1], 0.12), ...giftParts(0.06, 2.12, 0, 1.12, giftColors[0], -0.25), ...giftParts(-0.04, 3.04, 0, 0.72, giftColors[2], 0.3)]) },
-  iceWall: { type: 'block', geo: build([[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]].map(([i, j]) => [box, ['#8cc7e6', '#a7d6ee', '#76b7da'][(i + j * 2) % 3], [-0.5 + i + (j % 2 ? 0.08 : -0.05), 0.42 + j * 0.84, 0], [0, (i - 0.5) * 0.06, 0], [0.96, 0.8, 0.95]])
-    .concat([[ball, '#ffffff', [0, 2.56, 0], [0, 0, 0], [1.05, 0.2, 0.55]]])) },
 };
-for (const k of Object.values(kinds)) k.miljo = 'vinter';
-const jungle = makeJungle({ THREE, build, matte, box, ball, blob, cyl, cone, canvasTexture });
-for (const [name, k] of Object.entries(jungle.kinds)) kinds[name] = { ...k, miljo: 'djungel' };
-const signs = { vinter: () => signTexture, djungel: () => (signs.map ??= canvasTexture(1024, 160, paintSign)) };
+const kinds = {}, worlds = {};
+/* Allt som skiljer miljöerna åt utseendemässigt. Teman och regler finns i CONFIG.miljo. air = det som svävar i luften. */
+const ENV = {
+  vinter: { make: makeWinter, path: paintPiste, sign: paintSnowSign, under: '#dbe8f4', air: { color: '#ffffff', size: 0.13, n: 420 } },
+  djungel: { make: makeJungle, path: paintStones, sign: paintSign, under: '#5d9a45', air: { color: '#fff09a', size: 0.1, n: 150, float: true } },
+  godis: { make: makeCandy, path: paintBiscuit, sign: paintCandySign, under: '#f7b6d2', air: { color: '#ffffff', size: 0.12, n: 190, float: true } },
+};
+const glowDot = canvasTexture(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(255,255,255,${(1 - i / 8) ** 2.4})`); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+/* Sektionerna längre bort ritas med grövre former: [avstånd i meter, ruta i meter]. Skillnaden syns inte där, men antalet trianglar blir en bråkdel. */
+const STEPS = [[8, 0.22], [36, 0.5]], rough = new Map();
+function roughOf(m) {
+  const g = m.geometry; if (!g.index || !g.attributes.color || g.index.count < 360) return null;
+  let s = m.scale.x; if (m.isInstancedMesh) for (let i = 0, a = m.instanceMatrix.array; i < m.count; i++) s = Math.max(s, Math.hypot(a[i * 16], a[i * 16 + 1], a[i * 16 + 2]));
+  g.computeBoundingSphere(); if (!rough.has(g)) rough.set(g, STEPS.map(([, cell], i) => coarse(g, Math.min(cell / s, g.boundingSphere.radius / (7 - i * 3))))); return rough.get(g);
+}
+/* Väljer former efter hur långt bort sektionens närmaste kant är */
+function detailOf(section) {
+  const list = []; section.traverse(m => { if (m.isMesh && m.material.vertexColors && !m.receiveShadow) { const r = roughOf(m); if (r) list.push([m, m.geometry, ...r]); } });
+  const ground = section.children.find(m => m.receiveShadow); let was = -1;
+  return away => { const step = away > STEPS[1][0] ? 2 : away > STEPS[0][0] ? 1 : 0; if (step === was) return; was = step; if (ground) ground.receiveShadow = step < 2; for (const l of list) l[0].geometry = l[1 + step]; };
+}
+/* En miljö byggs första gången den väljs */
+function makeWorld(name) {
+  const E = ENV[name], ground = new THREE.MeshLambertMaterial({ vertexColors: true, map: tiled(512, (c, w, h) => paintGround(c, w, h, name), 1) });
+  // Ljussken kring lyktor och fönster, alla i en sektion ritas på en gång
+  const halo = (list, color, size) => { const g = new THREE.BufferGeometry().setFromPoints(list), p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: glowDot, color, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); p.renderOrder = 3; return p; };
+  const w = worlds[name] = E.make({ build, matte, scatter, ground, halo, canvasTexture, box, ball, blob, cyl });
+  w.path = tiled(1024, (c, W, H) => E.path(c, W, H, CONFIG.laneX)); w.path.repeat.set(1, 200 / 7.6);
+  for (const [id, k] of Object.entries(w.kinds)) kinds[id] = { ...k, miljo: name };
+  chunks.forEach((c, i) => { const g = w.chunk(i); c.add(c.userData[name] = g); g.userData.far = detailOf(g); g.userData.far(-c.position.z - CHUNK); });
+}
+const signs = {}, signFor = name => (signs[name] ??= canvasTexture(1024, 160, ENV[name].sign));
 const byType = t => Object.keys(kinds).filter(k => kinds[k].type === t && kinds[k].miljo === env.name);
 
-/* Byter miljö: mark, bana, omgivning, partiklar och himmel. Djungeln byggs första gången den väljs. */
+/* Byter miljö: mark, bana, omgivning, partiklar och himmel */
 function setMiljo(name) {
-  if (!CONFIG.miljo[name] || name === env.name) return;
-  env.name = name; const j = name === 'djungel';
-  chunks.forEach((c, i) => { if (!c.userData[name]) c.add(c.userData[name] = jungle.chunk(i, CHUNK, scatter)); for (const n in c.userData) c.userData[n].visible = n === name; });
-  snowField.material.map = fieldTextures[name]; road.material.map = j ? jungleTexture : trackTexture;
-  flakes.material.color.set(j ? '#fff09a' : '#ffffff'); flakes.material.size = j ? 0.1 : 0.13; flakes.geometry.setDrawRange(0, j ? 150 : 420);
+  if (!CONFIG.miljo[name] || (name === env.name && worlds[name])) return;
+  if (!worlds[name]) makeWorld(name);
+  env.name = name; const { air: a } = ENV[name];
+  for (const c of chunks) for (const n in c.userData) c.userData[n].visible = n === name;
+  road.material.map = worlds[name].path; road.material.needsUpdate = true; under.material.color.set(ENV[name].under);
+  flakes.material.color.set(a.color); flakes.material.size = a.size; flakes.geometry.setDrawRange(0, a.n);
+  if (!dome.material.map) { dome.material.map = skyFor(env.start); dome.material.needsUpdate = true; }
   setTheme(env.start); fading = 0.9999; updateTheme(1);   // direkt, utan att tona
 }
 
@@ -250,8 +239,8 @@ function takeObstacle(kind) {
   g.userData.fade = gate ? [own] : [];
   const add = (x, s = 1, y = 0) => { const m = new Mesh(k.geo, own); m.position.set(x, y, 0); m.scale.setScalar(s); m.castShadow = true; g.add(m); };
   if (k.roll) CONFIG.laneX.forEach(x => add(x, 0.6, 0.58)); else add(0);
-  if (k.sign) { const f = new Mesh(new THREE.PlaneGeometry(6.9, 1.02), new THREE.MeshLambertMaterial({ map: signs[k.sign](), transparent: true })); g.userData.fade.push(f.material); const depth = k.sign === 'djungel' ? 0.26 : 0.09; f.position.set(0, 1.98, depth); const b = f.clone(); b.rotation.y = Math.PI; b.position.z = -depth; g.add(f, b); }
-  g.userData.kind = kind; scene.add(g); return g;
+  if (k.sign) { const f = new Mesh(new THREE.PlaneGeometry(6.9, 1.02), new THREE.MeshLambertMaterial({ map: signFor(k.sign), transparent: true })); g.userData.fade.push(f.material); const depth = k.signDepth ?? (k.sign === 'djungel' ? 0.26 : 0.1); f.position.set(0, 1.98, depth); const b = f.clone(); b.rotation.y = Math.PI; b.position.z = -depth; g.add(f, b); }
+  g.userData.far = detailOf(g); g.userData.kind = kind; scene.add(g); return g;
 }
 const setFade = (o, v) => { for (const m of o.userData.fade) m.opacity = v; o.visible = v > 0.02; };
 const giveBack = o => { setFade(o, 1); o.visible = false; pool[o.userData.kind].push(o); };

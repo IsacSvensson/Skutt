@@ -1,0 +1,99 @@
+/* Himlarna: färg, sol eller måne, moln och det som syns vid horisonten. Målas en gång per tema.
+   Bilden täcker ett halvt varv och upprepas, så vänster och höger kant måste passa ihop. */
+import { mix } from './util.js';
+
+const R = Math.random, P = Math.PI;
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const blend = (a, b, t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(mix(v, y[i], t))).join()})`; };
+
+export function paintSky(c, w, h, t) {
+  const g = c.createLinearGradient(0, 0, 0, h); [0, 0.38, 0.68, 0.86, 1].forEach((at, i) => g.addColorStop(at, t.sky[i])); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const wrap = (x, r, fn) => { for (const d of [-w, 0, w]) if (x + d + r > 0 && x + d - r < w) fn(x + d); };
+  const soft = (x, y, r, color, a, core = 0) => wrap(x, r, X => { const q = c.createRadialGradient(X, y, 0, X, y, r); q.addColorStop(0, `rgba(${color},${a})`); q.addColorStop(core, `rgba(${color},${a})`); q.addColorStop(1, `rgba(${color},0)`); c.fillStyle = q; c.fillRect(X - r, y - r, r * 2, r * 2); });
+  const haze = (from, to, a = 1) => { const q = c.createLinearGradient(0, from, 0, to), k = rgb(t.sky[4]).join(); q.addColorStop(0, `rgba(${k},0)`); q.addColorStop(1, `rgba(${k},${a})`); c.fillStyle = q; c.fillRect(0, from, w, h - from); };
+  for (let i = 0; i < 170 * t.stars; i++) { c.fillStyle = `rgba(255,255,255,${0.25 + R() * 0.7})`; c.beginPath(); c.arc(R() * w, R() ** 1.3 * h * 0.62, 0.5 + R() * 1.3, 0, 7); c.fill(); }
+  const day = t.stars < 1, sx = w * 0.43, sy = h * 0.5;
+  if (day) { soft(sx, sy, 330, '255,238,190', 0.6); soft(sx, sy, 90, '255,250,222', 0.85, 0.3); c.fillStyle = '#fffdf0'; c.beginPath(); c.arc(sx, sy, 21, 0, 7); c.fill(); }
+  else { soft(sx, h * 0.36, 130, '215,232,255', 0.35); c.fillStyle = '#f3f7e6'; c.beginPath(); c.arc(sx, h * 0.36, 24, 0, 7); c.fill(); for (const [x, y, r] of [[-8, -6, 5], [7, 5, 7], [-4, 10, 3]]) { c.fillStyle = 'rgba(170,185,190,.45)'; c.beginPath(); c.arc(sx + x, h * 0.36 + y, r, 0, 7); c.fill(); } }
+  // Bulliga moln: mörkare undersida, ljus ovansida
+  const light = t.cotton ?? (day ? blend(t.sky[3], '#ffffff', 0.65) : blend(t.sky[2], '#ffffff', 0.12)), under = blend(t.sky[2], t.sky[3], 0.45), num = s => (s[0] === '#' ? rgb(s) : s.match(/\d+/g)).join();
+  for (let i = 0; i < 9; i++) {
+    const x = (i + R() * 0.7) / 9 * w, y = h * (0.2 + R() * 0.3), s = 14 + R() * 22, puffs = Array.from({ length: 9 }, (_, j) => [x + (j - 4) * s * 0.62, y - Math.sin((j + 0.5) / 9 * P) * s * (0.5 + R() * 0.5), s * (0.55 + Math.sin((j + 0.5) / 9 * P) * 0.5)]);
+    for (const [px, py, r] of puffs) soft(px, py + r * 0.3, r * 1.12, num(under), 0.75, 0.6);
+    for (const [px, py, r] of puffs) soft(px, py, r, num(light), 0.85, 0.55);
+  }
+  (t.jungle ? paintJungle : t.candy ? paintCandy : paintMountains)({ c, w, h, t, wrap, haze, soft });
+}
+
+/* Fjäll med en solsida och en skuggsida, och skog nedanför */
+function paintMountains({ c, w, h, t, wrap, haze }) {
+  const peak = (x, base, H, W, lit, dark, rock) => {
+    const n = 7, edge = s => Array.from({ length: n }, (_, i) => { const k = i / n; return [s * W * (1 - k) * (1 + (R() - 0.5) * 0.12), -H * (k ** 1.15 + (R() - 0.5) * 0.05)]; });
+    const left = edge(-1), right = edge(1).reverse(), mid = Array.from({ length: 8 }, (_, i) => [(i % 2 ? 0.16 : -0.05) * W * (i / 8 + 0.2) + W * 0.12 * i / 8, -H * (1 - (i + 1) / 8)]);
+    const rocks = Array.from({ length: 6 }, () => { const k = 0.35 + R() * 0.5; return [-W * k * (0.3 + R() * 0.5), -H * (1 - k), W * (0.02 + R() * 0.03), H * (0.06 + R() * 0.09)]; });
+    wrap(x, W * 1.2, X => {
+      const path = list => { c.beginPath(); list.forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](X + a, base + b)); c.closePath(); c.fill(); };
+      c.fillStyle = lit; path([...left, [0, -H], ...right, [W, 0]]); c.fillStyle = dark; path([[0, -H], ...right, [W, 0], ...mid.reverse()]); mid.reverse();
+      c.fillStyle = rock; for (const [a, b, s, l] of rocks) path([[a + s, b - l], [a + s * 1.2, b - l * 0.3], [a - s * 0.4, b + l * 0.5], [a - s, b + l * 0.4], [a, b - l * 0.2]]);
+    });
+  };
+  const range = (n, base, H, W, far) => { const list = Array.from({ length: n }, (_, i) => [(i + 0.2 + R() * 0.6) / n * w, H * (0.6 + R() * 0.4)]); for (const [x, y] of list.sort(() => R() - 0.5)) peak(x, base, y, W * (0.7 + R() * 0.5), blend(t.ridge[0], t.sky[3], far), blend(t.ridge[1], t.sky[3], far * 0.8), blend(t.ridge[1], '#40566e', 0.16 * (1 - far))); haze(base - H * 0.75, base); };
+  range(9, h * 0.98, h * 0.42, w * 0.095, 0.5); range(8, h, h * 0.27, w * 0.085, 0.12);
+  // Skogsbryn i två lager, som bleknar i diset
+  for (const [base, tall, far] of [[0.93, 17, 0.62], [0.975, 25, 0.42]]) {
+    c.fillStyle = blend('#2a5a5c', t.sky[4], far + (t.stars > 0.9 ? 0.12 : 0));
+    const line = x => h * base - 9 * Math.sin(x / w * P * 6) - 5 * Math.sin(x / w * P * 14 + 1);
+    c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) c.lineTo(x, line(x)); c.lineTo(w, h); c.fill();
+    for (let x = 0; x < w; x += tall * 0.42) { const H = tall * (0.6 + R() * 0.7), y = line(x) + 3; for (const k of [0, 0.3, 0.58]) { c.beginPath(); c.moveTo(x, y - H * (k + 0.5)); c.lineTo(x + H * 0.28 * (1 - k * 0.8), y - H * k); c.lineTo(x - H * 0.28 * (1 - k * 0.8), y - H * k); c.fill(); } }
+  }
+  haze(h * 0.9, h);
+}
+
+/* Höga klippor med grönska på toppen, en tempelpyramid och trädkronor i lager */
+function paintJungle({ c, w, h, t, wrap, haze }) {
+  const tower = (x, base, H, W, far) => {
+    const lit = blend(t.ridge[0], t.sky[3], far), dark = blend(t.ridge[1], t.sky[3], far), top = blend('#3f8a45', t.ridge[0], 0.45 + far * 0.5), bumps = Array.from({ length: 11 }, (_, i) => [(i / 10 - 0.5) * 1.7 * W * (0.7 + R() * 0.3), (R() * 0.5 + 0.3) * W * 0.5]), falls = R() < 0.35;
+    wrap(x, W * 1.6, X => {
+      const body = s => { c.beginPath(); c.moveTo(X + s * W * 0.12, base - H); c.bezierCurveTo(X + W * 0.95, base - H * 1.04, X + W * 0.72, base - H * 0.5, X + W * 1.25, base); c.lineTo(X + (s ? W * 0.2 : -W * 1.25), base); if (s) c.bezierCurveTo(X + W * 0.35, base - H * 0.4, X - W * 0.05, base - H * 0.6, X + W * 0.12, base - H); else c.bezierCurveTo(X - W * 0.72, base - H * 0.5, X - W * 0.95, base - H * 1.04, X, base - H); c.fill(); };
+      c.fillStyle = lit; body(0); c.fillStyle = dark; body(1);
+      if (falls) { c.fillStyle = 'rgba(235,250,250,.75)'; c.fillRect(X - W * 0.4, base - H * 0.9, W * 0.13, H * 0.8); }
+      c.fillStyle = top; for (const [dx, r] of bumps) { c.beginPath(); c.ellipse(X + dx * 0.62, base - H + Math.abs(dx) * 0.3 + r * 0.25, r * 0.95, r * 1.05, 0, 0, 7); c.fill(); }
+    });
+  };
+  for (let i = 0; i < 9; i++) tower((i + R() * 0.7) / 9 * w, h, h * (0.3 + R() * 0.24), w * (0.018 + R() * 0.016), 0.6); haze(h * 0.55, h * 0.98, 0.9);
+  for (let i = 0; i < 6; i++) tower((i + 0.15 + R() * 0.5) / 6 * w, h, h * (0.24 + R() * 0.16), w * (0.022 + R() * 0.014), 0.22); haze(h * 0.7, h, 0.85);
+  // Pyramiden, med trappa och ljus i dörren
+  const X = w * 0.585, base = h * 0.97, H = h * 0.33, W = w * 0.075, stone = t.gold ? '#e2a642' : blend(t.ridge[0], t.sky[3], 0.12), side = t.gold ? '#b57a2c' : blend(t.ridge[1], t.sky[3], 0.18);
+  for (let i = 0; i < 7; i++) { const s = W * (1 - i * 0.115), y = base - H * 0.8 * i / 7, k = H * 0.8 / 7 + 1; c.fillStyle = stone; c.fillRect(X - s, y - k, s * 2, k); c.fillStyle = side; c.fillRect(X + s * 0.45, y - k, s * 0.55, k); c.fillStyle = 'rgba(255,255,230,.22)'; c.fillRect(X - s, y - k, s * 2, 2); }
+  c.fillStyle = blend('#efe3b8', t.sky[3], 0.3); c.beginPath(); c.moveTo(X - W * 0.16, base); c.lineTo(X - W * 0.1, base - H * 0.8); c.lineTo(X + W * 0.1, base - H * 0.8); c.lineTo(X + W * 0.16, base); c.fill();
+  c.fillStyle = stone; c.fillRect(X - W * 0.22, base - H, W * 0.44, H * 0.21); c.fillStyle = side; c.fillRect(X - W * 0.27, base - H * 1.04, W * 0.54, H * 0.06); c.fillStyle = t.gold || t.stars > 0.9 ? '#ffe39a' : 'rgba(40,50,40,.65)'; c.fillRect(X - W * 0.06, base - H * 0.94, W * 0.12, H * 0.14);
+  haze(h * 0.78, h, 0.7);
+  for (const [at, r, far] of [[0.9, 17, 0.55], [0.95, 23, 0.34], [1, 27, 0.12]]) {
+    const list = Array.from({ length: Math.round(w / r * 1.1) }, (_, i) => [i * r / 1.1, h * at + 8 * Math.sin(i * r / w * P * 6) + (R() - 0.5) * r * 0.6, r * (0.7 + R() * 0.6)]);
+    for (const [dy, k] of [[0, 0], [-0.32, 0.18]]) { c.fillStyle = blend(blend(t.ridge[1], t.ridge[0], k * 3), t.sky[4], far); for (const [x, y, q] of list) wrap(x, q, xx => { c.beginPath(); c.arc(xx + dy * q * 0.6, y + dy * q, q * (1 + dy * 0.8), 0, 7); c.fill(); }); }
+    haze(h * (at - 0.03), h, 0.8);
+  }
+}
+
+/* Glassberg med rinnande sås, ett tårtslott, en regnbåge och kullar med klubbor */
+function paintCandy({ c, w, h, t, wrap, haze }) {
+  const night = t.stars > 0.9, tone = (col, far) => blend(night ? blend(col, '#3a2a6a', 0.45).replace(/rgb\((\d+),(\d+),(\d+)\)/, (_, a, b, d) => '#' + [a, b, d].map(v => (+v).toString(16).padStart(2, '0')).join('')) : col, t.sky[3], far);
+  if (t.rainbow) { c.lineWidth = 9; ['#ff6b8b', '#ffab5e', '#ffe066', '#7fe0a0', '#6cc7f5', '#b18cff'].forEach((col, i) => { c.globalAlpha = 0.72; c.strokeStyle = col; c.beginPath(); c.arc(w * 0.52, h * 1.02, h * 0.74 - i * 9, P, P * 2); c.stroke(); }); c.globalAlpha = 1; }
+  const scoop = (x, base, r, tall, col, sauce, far) => wrap(x, r * 1.5, X => {
+    c.fillStyle = tone(col, far); c.beginPath(); c.moveTo(X - r * 1.25, base); c.bezierCurveTo(X - r * 1.05, base - tall * 0.5, X - r * 0.95, base - tall, X, base - tall); c.bezierCurveTo(X + r * 0.95, base - tall, X + r * 1.05, base - tall * 0.5, X + r * 1.25, base); c.fill();
+    c.fillStyle = tone('#ffffff', far); c.globalAlpha = 0.28; c.beginPath(); c.ellipse(X - r * 0.4, base - tall * 0.55, r * 0.3, tall * 0.3, 0.25, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = tone(sauce, far); c.beginPath(); c.moveTo(X - r * 0.8, base - tall * 0.66); c.bezierCurveTo(X - r * 0.7, base - tall * 1.03, X + r * 0.7, base - tall * 1.03, X + r * 0.8, base - tall * 0.66); const n = 5; for (let i = 0; i < n; i++) { const a = X + r * 0.8 - (i + 1) * r * 1.6 / n, m = a + r * 0.8 / n; c.quadraticCurveTo(m, base - tall * (0.66 - (i % 2 ? 0.3 : 0.17)), a, base - tall * 0.66); } c.fill();
+    c.fillStyle = tone('#ff4766', far); c.beginPath(); c.arc(X, base - tall * 1.02, r * 0.16, 0, 7); c.fill();
+  });
+  const cols = [['#ffc2dc', '#ff7fb0'], ['#fff0cf', '#8a5234'], ['#bdf0dd', '#5fd0b0'], ['#d9c8ff', '#9b7bf0'], ['#c4ebff', '#5fb8ec']];
+  for (let i = 0; i < 9; i++) scoop((i + R() * 0.6) / 9 * w, h, w * (0.045 + R() * 0.02), h * (0.34 + R() * 0.16), ...cols[i % 5], 0.5); haze(h * 0.6, h, 0.75);
+  // Slottet: torn med strutar som tak
+  const X = w * 0.6, B = h * 0.97, tower = (dx, W, H, roof, wall) => { const x = X + dx; c.fillStyle = tone(wall, 0.12); c.fillRect(x - W, B - H, W * 2, H); c.fillStyle = tone('#d98fb0', 0.2); c.globalAlpha = 0.4; c.fillRect(x + W * 0.3, B - H, W * 0.7, H); c.globalAlpha = 1; c.fillStyle = tone(roof, 0.08); c.beginPath(); c.moveTo(x - W * 1.35, B - H + 3); c.lineTo(x, B - H - W * 3.1); c.lineTo(x + W * 1.35, B - H + 3); c.fill(); c.fillStyle = '#fff6fb'; for (let i = -2; i < 3; i++) { c.beginPath(); c.arc(x + i * W * 0.52, B - H + 4, W * 0.32, 0, 7); c.fill(); } c.fillStyle = night ? '#ffe39a' : tone('#8a5234', 0.2); c.beginPath(); c.roundRect(x - W * 0.25, B - H * 0.82, W * 0.5, W * 0.9, W * 0.25); c.fill(); };
+  tower(-62, 13, 78, '#8fdcc6', '#ffe3ee'); tower(62, 13, 86, '#ffd25f', '#ffe3ee'); tower(-34, 17, 104, '#b79bff', '#fff3dd'); tower(34, 17, 98, '#7fd0f2', '#fff3dd'); tower(0, 22, 138, '#ff7fb0', '#ffeef5'); haze(h * 0.8, h, 0.6);
+  for (const [at, amp, far, col] of [[0.93, 16, 0.4, '#ffb4d4'], [0.985, 12, 0.14, '#ff9dc6']]) {
+    const y = x => h * at - amp * Math.sin(x / w * P * 8 + at * 40) - amp * 0.4 * Math.sin(x / w * P * 18);
+    for (let i = 0; i < 26; i++) { const x = (i + R() * 0.7) / 26 * w, H = 16 + R() * 22, r = 6 + R() * 6; wrap(x, r, X2 => { c.strokeStyle = tone('#ffffff', far); c.lineWidth = 2.5; c.beginPath(); c.moveTo(X2, y(x) + 4); c.lineTo(X2, y(x) - H); c.stroke(); c.fillStyle = tone(['#5fd0e8', '#ff6f9f', '#ffd25f', '#9b7bf0', '#6fdc9f'][i % 5], far); c.beginPath(); c.arc(X2, y(x) - H, r, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 1.6; c.beginPath(); c.arc(X2, y(x) - H, r * 0.5, 0, 4.6); c.stroke(); }); }
+    c.fillStyle = tone(col, far); c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 6) c.lineTo(x, y(x)); c.lineTo(w, h); c.fill();
+  }
+  haze(h * 0.9, h);
+}
