@@ -3,7 +3,12 @@
 import { CONFIG } from './config.js';
 import { fall } from './rules.js';
 import { clamp, damp, pick, calmMotion } from './util.js';
-import { THREE, Mesh, Color, scene, env, air, dot, canvasTexture, makeMatte, makePoints, burst, chunks, kinds } from './world.js';
+import { THREE, Mesh, Color, scene, env, air, dot, canvasTexture, build, makeMatte, burst, chunks, kinds } from './world.js';
+import { lump } from './former.js';
+import { spray } from './grafik/partiklar.js';
+import { gustBy } from './grafik/vader.js';
+
+const P = Math.PI, tone = new Color();
 
 /* ---------- Norrsken som rör sig, bara under norrskenshimlen ---------- */
 const aurora = new Mesh(new THREE.CylinderGeometry(134, 134, 62, 48, 1, true, Math.PI * 0.6, Math.PI * 0.8), new THREE.ShaderMaterial({
@@ -12,49 +17,55 @@ const aurora = new Mesh(new THREE.CylinderGeometry(134, 134, 62, 48, 1, true, Ma
   fragmentShader: `varying vec2 vUv; uniform float uTime, uOn;
     float band(float base, float s, float w){ float x = vUv.x * 26.; float y = vUv.y - base - .09 * sin(x * .55 + uTime * .22 + s) - .04 * sin(x * 1.7 - uTime * .35 + s);
       float rays = .6 + .4 * sin(x * 7. + sin(x * 2. + uTime * .5) * 2. + s); return smoothstep(-.03, .02, y) * exp(-max(y, 0.) * w) * rays; }
-    void main(){ vec3 c = band(.22, 0., 7.) * vec3(.2, 1., .6) + band(.36, 2., 8.) * vec3(.2, .8, .9) * .7 + band(.48, 4.4, 9.) * vec3(.65, .4, 1.) * .6;
-      gl_FragColor = vec4(c * smoothstep(0., .12, vUv.x) * smoothstep(1., .88, vUv.x), uOn * .62); }` }));
+    void main(){ vec3 c = band(.2, 0., 6.) * vec3(.16, 1., .55) + band(.34, 2., 7.) * vec3(.15, .75, .95) * .75 + band(.46, 4.4, 8.) * vec3(.75, .35, 1.) * .7;
+      float a = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c / max(a, .001), min(1., a) * smoothstep(0., .12, vUv.x) * smoothstep(1., .88, vUv.x) * uOn * .8); }` }));
 aurora.position.y = 46; aurora.renderOrder = -8; aurora.visible = false; aurora.frustumCulled = false; scene.add(aurora);
 
 /* ---------- En fågelflock som kretsar framför spelaren. Vingslagen görs på grafikkortet. ---------- */
-const wing = new THREE.BufferGeometry();
-wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.35, -1, 0, 0.15, 0, 0, 0.25, 0, 0, -0.35, 0, 0, 0.25, 1, 0, 0.15, -0.1, 0, 0.2, 0.1, 0, 0.2, 0, 0, -0.65], 3));
-wing.setAttribute('normal', new THREE.Float32BufferAttribute(Array(9).fill([0, 1, 0]).flat(), 3)); wing.setAttribute('color', new THREE.Float32BufferAttribute(Array(27).fill(1), 3));
-const birds = new THREE.InstancedMesh(wing, makeMatte({ flap: true, side: THREE.DoubleSide }), 8), at = new THREE.Object3D(); birds.frustumCulled = false; scene.add(birds);
-const BIRDS = { vinter: ['#33475a'], djungel: ['#e2483d', '#2f9fd0', '#f2b632'], godis: ['#ff7fb0', '#6fcdf2', '#ffd84f', '#b497ff'], spel: ['#c9476a', '#6a5cd0', '#1f9f93', '#ff8a2e'], musik: ['#7f869c', '#a4abc0', '#5f667e'] };
+const birds = (() => {
+  const feather = s => { const f = new THREE.Shape(); f.moveTo(0, -0.24); f.quadraticCurveTo(0.6 * s, -0.42, 1.25 * s, 0.02); f.quadraticCurveTo(0.6 * s, 0.06, 0, 0.26); const g = new THREE.ExtrudeGeometry(f, { depth: 0.03, bevelEnabled: false, curveSegments: 5 }); return g.rotateX(P / 2); };
+  const geo = build([[lump([[0, 0, 0.05, 0.17], [0, 0.03, -0.24, 0.13], [0, -0.01, 0.34, 0.08]], { k: 0.16, detail: 4 }), '#ffffff'], [feather(1), '#e6e6ee'], [feather(-1), '#e6e6ee'], [new THREE.ConeGeometry(0.05, 0.18, 6), '#ffb84a', [0, 0.02, -0.43], [-P / 2, 0, 0]], [new THREE.ConeGeometry(0.15, 0.36, 3), '#d8d8e2', [0, 0.02, 0.5], [-P / 2, 0, 0], [1, 1, 0.25]]], 'ingen');
+  const m = new THREE.InstancedMesh(geo, makeMatte({ flap: true, side: THREE.DoubleSide }), 8); m.frustumCulled = false; scene.add(m); return m;
+})(), at = new THREE.Object3D();
+const BIRDS = { vinter: ['#66809a', '#8aa2b8'], djungel: ['#ff5a48', '#35b6ea', '#ffc62e'], godis: ['#ff8fbc', '#7ad8ff', '#ffe066', '#c0a4ff'], spel: ['#ff5f86', '#8a7af0', '#2fc8ba', '#ff9f40'], musik: ['#a8b0c8', '#c8cede', '#8890aa'] };
 let birdsFor = '';
 function moveBirds(t) {
-  if (birdsFor !== env.name) { birdsFor = env.name; for (let i = 0; i < 8; i++) birds.setColorAt(i, new Color(BIRDS[env.name][i % BIRDS[env.name].length])); birds.instanceColor.needsUpdate = true; }
-  for (let i = 0; i < 8; i++) {
-    const a = t * 0.22 + i * 0.16 + (i % 2) * 0.05, x = Math.sin(a) * 26, z = -44 + Math.cos(a * 2) * 13;
-    at.position.set(x, 13 + (i % 3) * 1.1 + Math.sin(t * 0.7 + i) * 0.8, z); at.rotation.set(0, Math.atan2(-Math.cos(a) * 26, Math.sin(a * 2) * 26), 0); at.scale.setScalar(0.95); at.updateMatrix(); birds.setMatrixAt(i, at.matrix);
+  if (birdsFor !== env.name) { birdsFor = env.name; for (let i = 0; i < 8; i++) birds.setColorAt(i, tone.set(BIRDS[env.name][i % BIRDS[env.name].length])); birds.instanceColor.needsUpdate = true; }
+  for (let i = 0; i < 8; i++) {   // en liggande åtta långt fram, i lös formation
+    const a = t * 0.2 + i * 0.1 + (i % 2) * 0.05, dx = Math.cos(a) * 32, dz = -Math.sin(a * 2) * 26;
+    at.position.set(Math.sin(a) * 32 + (i % 3) * 1.6, 15.5 + (i % 4) * 1.3 + Math.sin(t * 0.6 + i) * 0.9, -62 + Math.cos(a * 2) * 13 + (i % 3) * 2); at.rotation.set(0, Math.atan2(-dx, -dz), -0.35 * Math.sin(a) * Math.sign(Math.cos(a) || 1)); at.scale.setScalar(1.05); at.updateMatrix(); birds.setMatrixAt(i, at.matrix);
   }
   birds.instanceMatrix.needsUpdate = true;
 }
 
-/* ---------- Skorstensrök, dimma vid vattenfall och moln när man flyger ---------- */
-const PUFFS = 8, smoke = makePoints(5 * PUFFS, 1.5); smoke.material.opacity = 0.42;
-const clouds = makePoints(16, 5.5); clouds.material.opacity = 0.5; clouds.visible = false;
-const sky = Array.from({ length: 16 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (3 + Math.random() * 9), y: 2.5 + Math.random() * 5, z: -i * 6 }));
-function moveSmoke(t) {
-  const p = smoke.geometry.attributes.position, ash = env.name === 'spel'; smoke.material.size = ash ? 5 : 1.5; smoke.material.color.set(ash ? '#8d8494' : '#ffffff');   // vulkanens rök är större och mörkare
-  chunks.forEach((c, i) => { const s = c.userData[env.name]?.userData.smoke; for (let j = 0; j < PUFFS; j++) {
-    const k = (t * 0.16 + j / PUFFS + i * 0.3) % 1, mist = env.name === 'djungel';
-    if (s) p.setXYZ(i * PUFFS + j, s.x + (mist ? Math.sin(j * 2.4) * 2.2 * k : k * (ash ? 5 : 1.4) + Math.sin(k * 6 + j) * (ash ? 0.9 : 0.2)), s.y + k * (mist ? 1.6 : ash ? 9 : 4.2), c.position.z + s.z + (mist ? Math.cos(j * 2.4) * 2 * k : 0)); else p.setY(i * PUFFS + j, -99);
-  } });
-  p.needsUpdate = true;
+/* ---------- Skorstensrök, dimma vid vattenfall, vulkanrök, och molnen när man flyger ---------- */
+const SMOKE = {
+  spel: { every: 0.42, shape: 'moln', color: ['#8d8494', '#6f6678', '#a89aa8'], size: [1.6, 5.4], life: 5, up: [2.2, 3], speed: 0.4, dir: [1, 0, 0], gravity: 0, area: 0.8, alpha: 0.7 },
+  djungel: { every: 0.3, shape: 'moln', color: '#f2fffa', size: [0.7, 2.6], life: 2.6, up: [0.4, 1], speed: [0.6, 1.4], gravity: 0, drag: 0.6, area: 1.4, alpha: 0.5 },
+  annat: { every: 0.5, shape: 'moln', color: '#ffffff', size: [0.35, 1.35], life: 4, up: [1, 1.5], speed: 0.15, dir: [0.35, 0, 0], gravity: -0.05, area: 0.12, alpha: 0.6 },
+};
+const wait = chunks.map((_, i) => i * 0.13); let nextCloud = 0;
+function moveSmoke(dt) {
+  const S = SMOKE[env.name] ?? SMOKE.annat;
+  chunks.forEach((c, i) => {
+    const s = c.userData[env.name]?.userData.smoke, z = s && c.position.z + s.z; if (!s || z > 6 || z < -105 || (wait[i] -= dt) > 0) return;
+    wait[i] = S.every; spray({ ...S, x: s.x, y: s.y, z, n: 1, spin: 0.5 });
+  });
+}
+function moveClouds(dt, fly) {
+  if (fly < 0.05 || (nextCloud -= dt) > 0) return; nextCloud = 0.11 / fly;
+  spray({ x: pick([-1, 1]) * (4 + Math.random() * 11), y: 0.6 + Math.random() * 6.5, z: -62 - Math.random() * 12, n: 1, shape: 'moln', color: '#ffffff', size: [3.4, 4.6], life: 4.5, speed: 0, gravity: 0, area: 0, alpha: 0.72, spin: 0.12 });
 }
 
 /* ---------- Skärvor av hinder som går sönder, i hindrets egna färger ---------- */
 const N = 70, chips = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), makeMatte(), N), bits = Array.from({ length: N }, () => ({ y: -99, s: 0 })); let bitAt = 0;
 { const n = chips.geometry.attributes.position.count; chips.geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array(n * 3).fill(1), 3)); for (let i = 0; i < N; i++) chips.setColorAt(i, new Color('#fff')); }
 chips.frustumCulled = false; scene.add(chips);
-const tone = new Color();
 export function shatter(o, n = 14, power = 6, forward = 0) {
   const colors = kinds[o.userData.kind].geo.attributes.color, wide = kinds[o.userData.kind].type === 'block' ? 1.3 : 6;
   for (let i = 0; i < n; i++, bitAt = (bitAt + 1) % N) {
     Object.assign(bits[bitAt], { x: o.position.x + (Math.random() - 0.5) * wide, y: 0.3 + Math.random() * 1.6, z: o.position.z, vx: (Math.random() - 0.5) * power * 1.5, vy: (0.5 + Math.random()) * power, vz: -Math.random() * power - forward, s: 0.07 + Math.random() * 0.12, r: Math.random() * 6, spin: 4 + Math.random() * 9 });
-    chips.setColorAt(bitAt, tone.fromBufferAttribute(colors, Math.floor(Math.random() * colors.count)));
+    const k = Math.floor(Math.random() * colors.count); chips.setColorAt(bitAt, tone.setRGB(colors.getX(k), colors.getY(k), colors.getZ(k)));
   }
   chips.instanceColor.needsUpdate = true;
 }
@@ -108,9 +119,7 @@ export function updateEffects(dt, game, player, dist, cue) {
   const t = air.time.value, want = env.sky === 'norrsken' ? 1 : 0, on = aurora.material.uniforms.uOn;
   on.value += (want - on.value) * damp(0.8, dt); aurora.visible = on.value > 0.02;
   // Träden skakar när den stora bollen rullar förbi
-  air.wind.value += ((game.power?.name === 'snoboll' ? 3.2 : 1 + Math.min(1, (game.ride?.boost ?? 0) / 20)) - air.wind.value) * damp(2, dt);
-  moveBirds(t); moveSmoke(t); moveBits(dt, dist);
+  gustBy(game.power?.name === 'snoboll' ? 2.2 : Math.min(1, (game.ride?.boost ?? 0) / 20));
+  moveBirds(t); moveSmoke(dt); moveClouds(dt, player.fly); moveBits(dt, dist);
   const high = clamp(player.y / 4, 0, 1); under.position.x = player.x; under.scale.setScalar(1 - high * 0.45); under.material.opacity = 0.42 * (1 - high * 0.65);
-  clouds.visible = player.fly > 0.05;
-  if (clouds.visible) { const p = clouds.geometry.attributes.position; clouds.material.opacity = 0.5 * player.fly; sky.forEach((c, i) => { c.z += dist * 0.9 + dt * 3; if (c.z > 8) { c.z -= 96; c.x = pick([-1, 1]) * (3 + Math.random() * 9); } p.setXYZ(i, c.x, c.y, c.z); }); p.needsUpdate = true; }
 }

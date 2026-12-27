@@ -51,7 +51,7 @@ export function makeSite({ spec, i, flats, scatter, group, material }) {
       }
       const g = new THREE.BufferGeometry(); g.setIndex(idx);
       for (const [name, list, size] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size));
-      const m = new THREE.Mesh(g, material); m.receiveShadow = true; group.add(m); return m;
+      const m = new THREE.Mesh(g, material); m.receiveShadow = true; m.userData.ground = true; group.add(m); return m;
     },
   };
 }

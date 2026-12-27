@@ -3,13 +3,8 @@
 import * as THREE from '/vendor/three/three.module.js';
 import { lump, limb, sag, blade, rbox, turned, pond, spin, dusted, fade, swirl, swirlBall, striped, curve, ditch } from './former.js';
 import { makeSite } from './mark.js';
+import { makeMatte } from './grafik/yta.js';
 
-export const CANDY_THEMES = {
-  sockerhimmel: { candy: true, cotton: '#fff4fa', sky: ['#5ab8ec', '#97d8f4', '#ffd9ea', '#ffe6ef', '#ffdbe9'], ridge: ['#ffffff', '#ffc2dc'], stars: 0, hemi: ['#ffffff', '#ffc4dc', 2.0], sun: ['#fff0d8', 2.5] },
-  persika: { candy: true, cotton: '#ffe0c8', sky: ['#7a78d8', '#d891cf', '#ffb39c', '#ffd3a0', '#ffcfae'], ridge: ['#ffffff', '#ffb8a0'], stars: 0.2, hemi: ['#ffe8dc', '#f2a8b8', 1.9], sun: ['#ffd09a', 2.7] },
-  lakritsnatt: { candy: true, cotton: '#6a58b0', sky: ['#1a1240', '#35246e', '#5e3f9c', '#8a5cb8', '#a070c0'], ridge: ['#c0a8f0', '#7050a8'], stars: 1, hemi: ['#cdbcff', '#9a70b8', 1.65], sun: ['#e0d0ff', 1.5] },
-  regnbage: { candy: true, rainbow: true, cotton: '#ffffff', sky: ['#3fa8e8', '#8fd6f5', '#d5f0f5', '#fff0dc', '#ffe6e0'], ridge: ['#ffffff', '#ffd0dc'], stars: 0, hemi: ['#ffffff', '#ffd4d8', 2.05], sun: ['#fff3cf', 2.7] },
-};
 const PINK = '#ff7fb0', ROSE = '#ffb8d4', MINT = '#7fe0c0', CREAM = '#fff4e4', SKY = '#6fcdf2', LEMON = '#ffd84f', LILAC = '#b497ff', CHOC = '#6a3b25', MILK = '#9a5c38', RED = '#ee3355', GINGER = '#c57b3c', TOAST = '#e3a35c', INK = '#4a2418', WHITE = '#fffafc';
 const MIX = [PINK, SKY, LEMON, LILAC, MINT], P = Math.PI, R = Math.random, O = [0, 0, 0], I = [1, 1, 1];
 
@@ -83,7 +78,7 @@ export function makeCandy({ build, matte, scatter, ground, halo, canvasTexture, 
   /* ---------- Chokladfall ---------- */
   const water = canvasTexture(256, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); [['#80492d', 0], ['#a9693f', 0.3], ['#8a5033', 0.55], ['#b57648', 0.8], ['#80492d', 1]].forEach(([k, at]) => g.addColorStop(at, k)); c.fillStyle = g; c.fillRect(0, 0, w, h); c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = R() * w, y = R() * h, l = 50 + R() * 110; c.strokeStyle = ['rgba(222,160,112,.5)', 'rgba(255,226,190,.55)', 'rgba(110,60,36,.25)'][i % 3]; c.lineWidth = 6 + R() * 12; for (const d of [0, -h]) { c.beginPath(); c.moveTo(x, y + d); c.lineTo(x, y + d + l); c.stroke(); } } });
   water.wrapS = water.wrapT = THREE.RepeatWrapping;
-  const stream = new THREE.MeshLambertMaterial({ map: water, emissive: '#3a1c10', emissiveIntensity: 0.6 });
+  const stream = makeMatte({ vertexColors: false, map: water, emissive: '#3a1c10', emissiveIntensity: 0.4, gloss: 0.9 });
   const fall = (() => { const g = new THREE.PlaneGeometry(3.4, 1, 6, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), t = 0.5 - p.getY(i), a = Math.min(1, t / 0.18); p.setXYZ(i, x * (1 + t * 0.12), 7.7 - 0.6 * a * a - Math.max(0, t - 0.18) * 8.8, -1.4 + 3.3 * Math.sin(a * P / 2) + 0.35 * (1 - (x / 1.7) ** 2)); } g.computeVertexNormals(); return g; })();
 
   /* ---------- Landmärken ---------- */

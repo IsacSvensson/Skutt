@@ -3,13 +3,8 @@
 import * as THREE from '/vendor/three/three.module.js';
 import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, ditch, onto } from './former.js';
 import { makeSite } from './mark.js';
+import { makeMatte } from './grafik/yta.js';
 
-export const GAME_THEMES = {
-  pixelhimmel: { game: true, sky: ['#2f86e0', '#62b4f2', '#a9defa', '#d6f3f6', '#d9f2ea'], ridge: ['#8fd68a', '#4d9a78'], stars: 0, hemi: ['#f0faff', '#c4dcae', 2.0], sun: ['#fff4d6', 2.7] },
-  lavahimmel: { game: true, lava: true, sky: ['#4a2350', '#a23a52', '#f0703c', '#ffb25c', '#ffbf7e'], ridge: ['#a5566a', '#5c3050'], stars: 0.3, hemi: ['#ffe0c4', '#c98478', 1.9], sun: ['#ffc07a', 2.7] },
-  neonnatt: { game: true, neon: true, sky: ['#0d0a2e', '#231556', '#4b1f86', '#a03aa0', '#8a4aa8'], ridge: ['#5fe0ff', '#4a2a8a'], stars: 1, hemi: ['#c4bcff', '#7a62b0', 1.7], sun: ['#d8ccff', 1.6] },
-  ovader: { game: true, storm: true, sky: ['#2c3f55', '#4b657a', '#7f9aa4', '#b4c8c2', '#bccdc4'], ridge: ['#7d9a94', '#46606a'], stars: 0, hemi: ['#e2eef2', '#a4b49a', 1.9], sun: ['#eef4e4', 2.1] },
-};
 const RED = '#f0413c', BLUE = '#2f7df0', YELLOW = '#ffcb2e', GREEN = '#35b558', ORANGE = '#ff8a2e', PURPLE = '#8a5cf0', CYAN = '#4fe0ff', WHITE = '#fbfcff', DARK = '#2a2d42', INK = '#1c1a30', BONE = '#f5ecd4', LAVA = '#ff6a1c', HOT = '#ffd24a', ROCK = '#5a4a58', GRASS = '#6cc24a', DIRT = '#9a6a42';
 const TOYS = [RED, BLUE, YELLOW, GREEN, ORANGE], P = Math.PI, R = Math.random, O = [0, 0, 0], I = [1, 1, 1];
 
@@ -127,7 +122,7 @@ export function makeGame({ build, matte, scatter, ground, halo, canvasTexture, b
   /* ---------- Lava och tv-bilden som rör sig ---------- */
   const water = canvasTexture(128, 256, (c, w, h) => { c.fillStyle = '#ff6a1c'; c.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { const s = 16, x = Math.floor(R() * w / s) * s, y = Math.floor(R() * h / s) * s, l = s * (1 + Math.floor(R() * 4)); c.fillStyle = ['#ffd24a', '#ff9a2e', '#d9381c', '#ffb43a', '#8a2430'][i % 5]; for (const d of [0, -h]) c.fillRect(x, y + d, s, l); } });
   water.wrapS = water.wrapT = THREE.RepeatWrapping; water.magFilter = THREE.NearestFilter;
-  const stream = new THREE.MeshLambertMaterial({ map: water, emissive: '#ff5a1c', emissiveIntensity: 0.7 });
+  const stream = makeMatte({ vertexColors: false, map: water, emissive: '#ff5a1c', emissiveIntensity: 0.9 });
   // Ett plattformsspel som rullar förbi på den stora tv:n
   const film = canvasTexture(1024, 256, (c, w, h) => { const s = 16, W = w / s, H = h / s, put = (k, x, y, a = 1, b = 1) => { c.fillStyle = k; c.fillRect((x % W) * s, y * s, a * s, b * s); };
     put('#58b8f5', 0, 0, W, H); for (let i = 0; i < 7; i++) { const x = 2 + i * 9, y = 1 + (i * 3) % 4; put('#ffffff', x, y + 1, 4); put('#ffffff', x + 1, y, 2); } for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) put('#7ad0a0', 1 + i * 11 + j, 12 - Math.min(j + 1, 5 - j) * 1.2, 1, 6);

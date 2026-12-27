@@ -1,4 +1,4 @@
-/* Himlarna: färg, sol eller måne, moln och det som syns vid horisonten. Målas en gång per tema.
+/* Himlarnas målningar: molnen och det som syns vid horisonten. Färgtoningen, solen och stjärnorna räknas fram i grafik/kupol.js.
    Bilden täcker ett halvt varv och upprepas, så vänster och höger kant måste passa ihop. */
 import { mix } from './util.js';
 
@@ -6,25 +6,31 @@ const R = Math.random, P = Math.PI;
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const blend = (a, b, t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(mix(v, y[i], t))).join()})`; };
 
-export function paintSky(c, w, h, t) {
-  const g = c.createLinearGradient(0, 0, 0, h); [0, 0.38, 0.68, 0.86, 1].forEach((at, i) => g.addColorStop(at, t.sky[i])); c.fillStyle = g; c.fillRect(0, 0, w, h);
+/* Det som syns vid horisonten. Målas på genomskinlig botten, himlen bakom räknas fram i grafik/kupol.js. */
+export function paintHorizon(c, w, h, t) {
   const wrap = (x, r, fn) => { for (const d of [-w, 0, w]) if (x + d + r > 0 && x + d - r < w) fn(x + d); };
   const soft = (x, y, r, color, a, core = 0) => wrap(x, r, X => { const q = c.createRadialGradient(X, y, 0, X, y, r); q.addColorStop(0, `rgba(${color},${a})`); q.addColorStop(core, `rgba(${color},${a})`); q.addColorStop(1, `rgba(${color},0)`); c.fillStyle = q; c.fillRect(X - r, y - r, r * 2, r * 2); });
-  const haze = (from, to, a = 1) => { const q = c.createLinearGradient(0, from, 0, to), k = rgb(t.sky[4]).join(); q.addColorStop(0, `rgba(${k},0)`); q.addColorStop(1, `rgba(${k},${a})`); c.fillStyle = q; c.fillRect(0, from, w, h - from); };
-  for (let i = 0; i < 170 * t.stars; i++) { c.fillStyle = `rgba(255,255,255,${0.25 + R() * 0.7})`; c.beginPath(); c.arc(R() * w, R() ** 1.3 * h * 0.62, 0.5 + R() * 1.3, 0, 7); c.fill(); }
-  const day = t.stars < 1, sx = w * 0.43, sy = h * 0.5;
-  if (t.low) { soft(sx, h * 0.84, 430, t.low, 0.5); if (t.disc) { soft(sx, h * 0.56, 120, t.low, 0.6, 0.1); c.fillStyle = t.disc; c.beginPath(); c.arc(sx, h * 0.56, 26, 0, 7); c.fill(); } }
-  else if (day) { soft(sx, sy, 330, '255,238,190', 0.6); soft(sx, sy, 90, '255,250,222', 0.85, 0.3); c.fillStyle = '#fffdf0'; c.beginPath(); c.arc(sx, sy, 21, 0, 7); c.fill(); }
-  else { soft(sx, h * 0.36, 130, '215,232,255', 0.35); c.fillStyle = '#f3f7e6'; c.beginPath(); c.arc(sx, h * 0.36, 24, 0, 7); c.fill(); for (const [x, y, r] of [[-8, -6, 5], [7, 5, 7], [-4, 10, 3]]) { c.fillStyle = 'rgba(170,185,190,.45)'; c.beginPath(); c.arc(sx + x, h * 0.36 + y, r, 0, 7); c.fill(); } }
-  // Bulliga moln: mörkare undersida, ljus ovansida
-  const light = t.cotton ?? (day ? blend(t.sky[3], '#ffffff', 0.65) : blend(t.sky[2], '#ffffff', 0.12)), under = blend(t.sky[2], t.sky[3], 0.45), num = s => (s[0] === '#' ? rgb(s) : s.match(/\d+/g)).join();
-  if (t.game) blockClouds({ c, w, h, wrap, light: day ? (t.storm ? '#dfe8ea' : t.lava ? '#ffd9b0' : '#ffffff') : '#5a3f9c', under: day ? (t.storm ? '#8fa3ab' : t.lava ? '#e0805a' : '#c9e8f7') : '#38246e' });
-  else for (let i = 0; i < 9; i++) {
-    const x = (i + R() * 0.7) / 9 * w, y = h * (0.2 + R() * 0.3), s = 14 + R() * 22, puffs = Array.from({ length: 9 }, (_, j) => [x + (j - 4) * s * 0.62, y - Math.sin((j + 0.5) / 9 * P) * s * (0.5 + R() * 0.5), s * (0.55 + Math.sin((j + 0.5) / 9 * P) * 0.5)]);
-    for (const [px, py, r] of puffs) soft(px, py + r * 0.3, r * 1.12, num(under), 0.75, 0.6);
-    for (const [px, py, r] of puffs) soft(px, py, r, num(light), 0.85, 0.55);
-  }
+  // Diset lägger sig bara över det som redan är målat
+  const haze = (from, to, a = 1) => { const q = c.createLinearGradient(0, from, 0, to), k = rgb(t.sky[4]).join(); q.addColorStop(0, `rgba(${k},0)`); q.addColorStop(1, `rgba(${k},${a})`); c.globalCompositeOperation = 'source-atop'; c.fillStyle = q; c.fillRect(0, from, w, h - from); c.globalCompositeOperation = 'source-over'; };
+  if (t.low) soft(w * 0.43, h * 0.86, 430, t.low, 0.45);
   (t.jungle ? paintJungle : t.candy ? paintCandy : t.game ? paintGame : t.music ? paintTown : paintMountains)({ c, w, h, t, wrap, haze, soft });
+}
+
+/* Molnen målas en gång i gråskala: ljust = ovansidan, mörkt = undersidan. Färgen läggs på av temat. */
+export function paintClouds(c, w, h, style) {
+  const wrap = (x, r, fn) => { for (const d of [-w, 0, w]) if (x + d + r > 0 && x + d - r < w) fn(x + d); };
+  if (style === 'block') return blockClouds({ c, w, h, wrap, light: '#ffffff', under: '#404040' });
+  const soft = (x, y, r, v, a, core) => wrap(x, r, X => { const q = c.createRadialGradient(X, y, 0, X, y, r); q.addColorStop(0, `rgba(${v},${v},${v},${a})`); q.addColorStop(core, `rgba(${v},${v},${v},${a * 0.96})`); q.addColorStop(1, `rgba(${v},${v},${v},0)`); c.fillStyle = q; c.fillRect(X - r, y - r, r * 2, r * 2); });
+  for (let i = 0; i < 11; i++) {
+    const big = i % 3 === 0, x = (i + R() * 0.6) / 11 * w, y = h * (big ? 0.42 + R() * 0.14 : 0.24 + R() * 0.3), s = big ? 30 + R() * 14 : 15 + R() * 13, n = big ? 15 : 9, puffs = [];
+    for (let j = 0; j < n; j++) { const k = (j + 0.5) / n, arch = Math.sin(k * P); puffs.push([x + (k - 0.5) * s * n * 0.55 + (R() - 0.5) * s * 0.4, y - arch * s * (0.35 + R() * 0.75), s * (0.45 + arch * (0.35 + R() * 0.35))]); if (R() < 0.6) puffs.push([x + (k - 0.5) * s * n * 0.4, y - arch * s * (0.9 + R() * 0.7), s * (0.3 + R() * 0.35)]); }
+    puffs.sort((a, b) => a[1] - b[1]);
+    for (const [px, py, r] of puffs) soft(px, py + r * 0.34, r * 1.08, 90, 0.8, 0.62);
+    for (const [px, py, r] of puffs) soft(px - r * 0.06, py - r * 0.04, r * 0.94, 205, 0.75, 0.5);
+    for (const [px, py, r] of puffs) soft(px - r * 0.16, py - r * 0.24, r * 0.66, 255, 0.85, 0.35);
+    // Platt, mjuk undersida
+    c.globalCompositeOperation = 'destination-out'; wrap(x, s * n, X => { const q = c.createLinearGradient(0, y + s * 0.18, 0, y + s * 0.62); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,1)'); c.fillStyle = q; c.fillRect(X - s * n * 0.5, y + s * 0.18, s * n, s * 2); }); c.globalCompositeOperation = 'source-over';
+  }
 }
 
 /* Fjäll med en solsida och en skuggsida, och skog nedanför */

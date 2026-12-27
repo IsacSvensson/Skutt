@@ -2,7 +2,8 @@
    Bara för nöjet. Ingenting här påverkar poäng, fart eller hinder. Vilka som hör till vilken värld står i config.js. */
 import { CONFIG } from './config.js';
 import { clamp, damp, calmMotion } from './util.js';
-import { THREE, Mesh, Group, Color, scene, renderer, build, matte, makeMatte } from './world.js';
+import { THREE, Mesh, Group, scene, build, matte, makeMatte } from './world.js';
+import { photo, studioLights, toCanvas } from './grafik/foto.js';
 import { lump, limb, blade, rbox, turned, spin, fade, swirlBall, striped, onto, tier } from './former.js';
 
 const O = [0, 0, 0], I = [1, 1, 1], P = Math.PI, WHITE = '#ffffff', INK = '#22212e', GOLD = '#ffc63a', RED = '#e0314a';
@@ -76,17 +77,16 @@ export function makePal(id, material = matte) {
 }
 /* Små bilder till menyn, ritade med spelets egna former. Den som inte är hittad visas som en skugga. */
 const booth = new THREE.Scene(), eye = new THREE.PerspectiveCamera(24, 1, 0.1, 20), shade = new THREE.MeshBasicMaterial({ color: '#a9c9e0' }), icons = {}, SIZE = 144;
-booth.background = new Color('#dcedf9'); booth.add(new THREE.HemisphereLight('#ffffff', '#b8c8dc', 2.1)); { const l = new THREE.DirectionalLight('#fff4e0', 2.2); l.position.set(-2, 4, 4); booth.add(l); }
+studioLights(booth, [-2, 4, 4]);
 export function icon(id, known = true) {
-  const key = id + known, made = icons[key] ??= (() => {
-    const c = document.createElement('canvas'); c.width = c.height = SIZE; const pal = !!PALS[id], thing = pal ? makePal(id, makeMatte()) : new Mesh(findGeo(id), makeMatte());
+  const img = icons[id + known] ??= (() => {
+    const pal = !!PALS[id], thing = pal ? makePal(id, makeMatte()) : new Mesh(findGeo(id), makeMatte());
     if (pal) { thing.rotation.y = P + 0.6; } else thing.rotation.set(0.12, -0.35, 0);
     booth.add(thing); booth.overrideMaterial = known ? null : shade; const b = new THREE.Box3().setFromObject(thing, true), mid = b.getCenter(new THREE.Vector3()), big = b.getSize(new THREE.Vector3());   // alla fyller sin ruta lika mycket
     eye.position.set(mid.x, mid.y + 0.15, mid.z + big.z / 2 + Math.max(big.x, big.y) * 2.65); eye.lookAt(mid);
-    const size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio(), shadows = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false); renderer.render(booth, eye); c.getContext('2d').drawImage(renderer.domElement, 0, 0);
-    renderer.shadowMap.enabled = shadows; renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); booth.remove(thing); return c;
+    const shot = photo(booth, eye, SIZE); booth.remove(thing); return shot;
   })();
-  const copy = document.createElement('canvas'); copy.width = copy.height = SIZE; copy.getContext('2d').drawImage(made, 0, 0); copy.className = 'bild'; return copy;
+  return toCanvas(img, 'bild');
 }
 
 /* ---------- Saken på banan: snurrar i en ljusring med en ljuspelare, så att den syns långt bort ---------- */

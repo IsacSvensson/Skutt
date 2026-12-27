@@ -8,7 +8,8 @@ import { portrait, LOOK } from './karaktar.js';
 import { modeFrom } from './rules.js';
 import { StandStill, Settle, PowerReader, RunMeter, Practice, PRACTICE_STEPS } from './reader.js';
 import { tracker, reader, on as camera_, loadTracker, openCamera, closeCamera, track, listCameras, currentCamera } from './tracker.js';
-import { env, setMiljo, V3, renderer, scene, camera, sun } from './world.js';
+import { env, setMiljo, V3, camera, updateTheme, kvalitet, bild, setWeather } from './world.js';
+import { draw, fit } from './grafik/ritare.js';
 import { updateEffects } from './effekter.js';
 import { icon, setPal, updatePal } from './samling.js';
 import { dress, setAvatarPose, updateAvatar } from './avatar.js';
@@ -441,14 +442,14 @@ addEventListener('pointerup', () => { swipe = null; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 /* ---------- Kameran i 3D-världen ---------- */
-const view = { pos: V3(-5.4, 1.9, -5.2), look: V3(0, 1.15, 0), sx: 0, sy: 0, ratio: Math.min(devicePixelRatio || 1, 1.75), w: 0, h: 0 }, aim = V3();
+const view = { pos: V3(-5.4, 1.9, -5.2), look: V3(0, 1.15, 0), sx: 0, sy: 0, face: 1 }, aim = V3();
 let fovExtra = 0, turn = 0;
 function updateCamera(dt) {
   const w = innerWidth, h = innerHeight, narrow = w <= 760, playing = ui.mode === 'spel' || ui.mode === 'paus' || (ui.mode === 'kalibrering' && calibration.resume), demo = ui.mode === 'kalibrering' && !!calibration.practice, dresser = ui.mode === 'ny';
-  if (w !== view.w || h !== view.h) { view.w = w; view.h = h; renderer.setPixelRatio(view.ratio); renderer.setSize(w, h, false); }
+  fit();
   // I jakten svänger kameran runt figuren och visar vad som kommer bakifrån
   turn = clamp(turn + (playing && game.chase?.turned ? 1 : -1) * dt / (calmMotion.matches ? 0.01 : 1.1), 0, 1); const swing = smooth(0, 1, turn), side = Math.PI * swing;
-  sun.position.z += (((playing && swing < 0.5) || demo ? 5 : -6) - sun.position.z) * damp(3, dt);   // i menyn lyser solen på ansiktet, i spelet på ryggen
+  view.face += (((playing && swing < 0.5) || demo ? 0 : 1) - view.face) * damp(3, dt); if (view.face < 0.002) view.face = 0; updateTheme(0, view.face);   // i menyn lyser solen på ansiktet, i spelet på ryggen
   const aspect = w / h, k = damp(mix(3.2, 14, Math.min(1, turn * 4)), dt), far = clamp(1.15 / aspect, 1, 1.7);   // i stående format backar kameran så att alla filer får plats
   view.pos.lerp(playing ? aim.set(player.x * 0.32 * (1 - swing) - Math.sin(side) * 5 - 1.1 * swing, mix(3.7 * mix(1, far, 0.6), 2.5 * mix(1, far, 0.3), swing), Math.cos(side) * mix(6.4, 7, swing) * far) : demo ? aim.set(0, 2.9, 6.8) : dresser ? aim.set(0, 1.35, narrow ? -6.4 : -4.3) : aim.set(-5.4, 1.9, -5.2), k);
   view.look.lerp(playing ? aim.set(player.x * 0.32 * (1 - swing), mix(1.15, 2.2, swing), -7 * Math.cos(side)) : demo ? aim.set(0, 1.4, 0) : dresser ? aim.set(0, 0.98, 0) : aim.set(0, 1.15, 0), k);
@@ -459,21 +460,12 @@ function updateCamera(dt) {
   camera.lookAt(view.look.x, view.look.y + player.fly * 1.6, view.look.z); camera.aspect = aspect; camera.fov = (aspect < 1 ? 66 : 55) + fovExtra; fovExtra += ((calmMotion.matches ? 0 : Math.min(10, game.ride?.boost ?? 0)) - fovExtra) * k;   // vidare bild ger fartkänsla
   camera.setViewOffset(w, h, -view.sx * w, view.sy * h, w, h);   // uppdaterar även projektionen
 }
-/* Sänker upplösningen, och till sist skuggorna, om datorn inte hinner med */
-const perf = { sum: 0, n: 0 };
-function adaptQuality(dt) {
-  if (dt > 0.2) return;
-  perf.sum += dt; if (++perf.n < 90) return;
-  const avg = perf.sum / perf.n; perf.sum = perf.n = 0;
-  if (avg < 0.026) return;
-  if (view.ratio > 0.8) { view.ratio *= 0.8; view.w = 0; } else if (sun.castShadow) sun.castShadow = false;
-}
-
 /* ---------- Spelloopen ---------- */
 let last = performance.now();
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = clamp((now - last) / 1000, 0.001, 0.25); last = now;
+const loop = { held: false, tick };   // held = någon annan driver spelet framåt med tick(), till exempel när skärmbilder tas
+function frame(now) { requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0.001, 0.25); last = now; if (!loop.held) tick(dt, now); }
+/* En bild: läs av spelaren, för spelet framåt, uppdatera gränssnittet och rita */
+function tick(dt, now = performance.now(), show = true) {
   reader.want = ui.mode === 'spel' && counting <= 0 ? nextCue()?.lane ?? null : null;   // hjälper tolkningen när ett kliv hamnar mitt på gränsen
   try { track(performance.now()); } catch (e) { console.error(e); goMenu(); showError('menyFel', 'Kroppsspårningen stannade. Starta kameran igen.'); }
   // Vänta om spelaren har gått ur bild
@@ -488,7 +480,7 @@ function frame(now) {
   if (ui.mode === 'ny') { const t = (now - ui.since) / 1000; updateAvatar(dt, { x: 0, y: 0, vx: 0, air: 0, duck: 0, stumble: 0, cadence: 5, auto: true, idle: true, turn: 0.35 * Math.sin(t * 0.7) + Math.PI * 2 * smooth(0, 1, clamp((t % 12 - 7) / 4, 0, 1)) }); }
   if (ui.mode !== 'paus' && !game.waiting) updateEffects(dt, game, player, running() ? game.speed * dt : 0, ui.mode === 'spel' && counting <= 0 ? nextCue() : null);
   if (ui.mode === 'spel') { updateCue(); updatePower(); if (game.mode.climb) $('nivaRad').style.transform = `scaleX(${(game.clock / CONFIG.climb.levelTime % 1).toFixed(3)})`; else $('tid').firstElementChild.style.transform = `scaleX(${clamp(game.left / game.mode.seconds, 0, 1)})`; }
-  updateCamera(dt); renderer.render(scene, camera); adaptQuality(dt);
+  updateCamera(dt); if (show) draw(dt); if (!loop.held) kvalitet.frame(dt, ui.mode !== 'spel');
 }
 /* Valet av bossar, jakter och bonusbanor sparas också på datorn */
 $('bonus').checked = store.get('bonus') !== 'av'; $('bonus').onchange = () => store.set('bonus', $('bonus').checked ? 'på' : 'av');
@@ -505,4 +497,4 @@ showPlayers();
 requestAnimationFrame(frame);
 
 // Handtag för felsökning och tester, till exempel snospurten.reader.rise i konsolen
-window.snospurten = { env, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss, runStep, get counting() { return counting; }, get who() { return who; } };
+window.snospurten = { env, loop, kvalitet, bild, setWeather, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss, runStep, get counting() { return counting; }, get who() { return who; } };

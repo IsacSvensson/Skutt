@@ -1,7 +1,7 @@
 /* Hur stjärnorna och superkrafterna ser ut. */
 import { damp } from './util.js';
 import { twirl } from './avatar.js';
-import { env, THREE, Mesh, Group, scene, build, matte, box, cyl, ball, burst } from './world.js';
+import { env, THREE, Mesh, Group, scene, build, matte, makeMatte, box, cyl, ball, burst } from './world.js';
 import { lump, striped, swirlBall, onto } from './former.js';
 import { meteorParts } from './tvspel.js';
 import { mirrorBall, note, notePair } from './musik.js';
@@ -9,10 +9,10 @@ import { mirrorBall, note, notePair } from './musik.js';
 const shape = new THREE.Shape();
 for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? 0.46 : 1; shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
 const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.3, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 2 }); starGeo.center();
-const gold = new THREE.MeshStandardMaterial({ color: '#ffc93c', emissive: '#c07800', emissiveIntensity: 0.55, roughness: 0.35 }), halo = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.75 });
+const gold = makeMatte({ vertexColors: false, color: '#ffb01c', emissive: '#7a4200', gloss: 0.85, glow: 0.35 }), halo = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.75 });
 const ringGeo = new THREE.TorusGeometry(0.62, 0.045, 8, 28), pool = { true: [], false: [] };
 
-export const starShape = [starGeo, gold], shiny = gold.clone(); shiny.emissive.set('#ff9d1a'); shiny.emissiveIntensity = 0.95;   // noterna lyser i mörkret
+export const starShape = [starGeo, gold], shiny = makeMatte({ color: '#ffb01c', emissive: '#8a4a00', gloss: 0.85, glow: 0.5 });   // noterna lyser i mörkret
 
 /* I musikvärlden samlar man noter i stället för stjärnor. Den stora är två noter med en balk emellan. */
 const noteGeo = big => (noteGeo[big] ??= build(big ? onto(notePair('#ffffff'), [0, 0, 0], [0, 0, 0], 1.7) : onto(note('#ffffff'), [0, 0, 0], [0, 0, 0], 2.7), 'ingen'));

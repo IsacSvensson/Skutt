@@ -3,14 +3,9 @@
 import * as THREE from '/vendor/three/three.module.js';
 import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, ditch, onto } from './former.js';
 import { makeSite } from './mark.js';
+import { makeBeam } from './grafik/yta.js';
 
 /* Världen går i moll: kväll, regn och dis. low = ljuset som dröjer kvar vid horisonten, disc = en blek sol i diset. */
-export const MUSIC_THEMES = {
-  blatimmen: { music: true, low: '255,142,120', cotton: '#4b4f80', sky: ['#0e1738', '#1f3062', '#434f86', '#a3657f', '#6a5c88'], ridge: ['#46527a', '#262f56'], stars: 0.6, hemi: ['#b6c4f4', '#726c9c', 1.6], sun: ['#ffb492', 1.7] },
-  regnkvall: { music: true, rain: true, low: '150,176,190', cotton: '#3b4a5c', sky: ['#111824', '#222f3e', '#3b4c5a', '#586c76', '#4c5f6b'], ridge: ['#3e515a', '#22303a'], stars: 0, hemi: ['#b0c6da', '#66768a', 1.6], sun: ['#ffe2b6', 1.2] },
-  dimma: { music: true, low: '255,160,86', disc: '#ffcf96', cotton: '#74484f', sky: ['#1e162c', '#412c48', '#774a50', '#c07c50', '#8e5e54'], ridge: ['#6c4a52', '#3a2840'], stars: 0.1, hemi: ['#f6cfb8', '#7c6078', 1.6], sun: ['#ffac66', 1.9] },
-  scenljus: { music: true, beams: true, sky: ['#07061a', '#120d36', '#2b1656', '#68226c', '#4a2868'], ridge: ['#4a367e', '#20163e'], stars: 1, hemi: ['#bcb0f6', '#6c5696', 1.65], sun: ['#dccaff', 1.5] },
-};
 const RED = '#d4213d', CREAM = '#f7ecd4', NAVY = '#24306a', GOLD = '#f2b32c', TEAL = '#1fa5a0', ORANGE = '#ff7a2e', INK = '#22212e', DARK = '#33313f', STEEL = '#c6cedb', WOOD = '#c88848', BRICK = '#ab5540', WHITE = '#fbfaf5', PINK = '#ff6f9c', GREEN = '#3f9a55';
 const P = Math.PI, R = Math.random, O = [0, 0, 0], I = [1, 1, 1], GLOW = '#ffe39a';
 const cyl = new THREE.CylinderGeometry(1, 1, 1, 18), box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(1, 18, 12), dot = new THREE.IcosahedronGeometry(1, 1), hoop = new THREE.TorusGeometry(1, 0.06, 6, 26);
@@ -161,9 +156,9 @@ export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }
   const get = name => (L[name] ??= big[name]());
   // Ljuskäglorna är genomskinliga och svänger över scenen
   const puddle = new THREE.PlaneGeometry(1, 1).rotateX(-P / 2), shineMap = canvasTexture(128, 128, (c, w) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.45, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
-  const shine = ['#ffb24a', PINK, '#58c8f0', '#9a7cff'].map((color, k) => new THREE.MeshBasicMaterial({ map: shineMap, color, transparent: true, opacity: k ? 0.32 : 0.62, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  const cone = (() => { const g = new THREE.CylinderGeometry(0.12, 1.5, 11, 14, 1, true); g.translate(0, -5.5, 0); return g; })(), fadeMap = canvasTexture(4, 64, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
-  const beam = [GOLD, PINK, '#7fe6ff', '#b99cff'].map(color => new THREE.MeshBasicMaterial({ map: fadeMap, color, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const shine = ['#ffb24a', PINK, '#58c8f0', '#9a7cff'].map((color, k) => new THREE.MeshBasicMaterial({ map: shineMap, color, transparent: true, opacity: k ? 0.24 : 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const cone = (() => { const g = new THREE.CylinderGeometry(0.12, 1.5, 11, 14, 1, true); g.translate(0, -5.5, 0); return g; })();
+  const beam = [GOLD, PINK, '#7fe6ff', '#b99cff'].map(color => makeBeam(color, 0.42));
   // Storbildsskärmen: ljudstaplar som rör sig i sidled och en stjärna
   const film = canvasTexture(512, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); ['#24306a', '#7a2f8a', '#d4213d', '#ff7a2e', '#24306a'].forEach((k, i) => g.addColorStop(i / 4, k)); c.fillStyle = g; c.fillRect(0, 0, w, h); for (let i = 0; i < 32; i++) { const n = 2 + Math.round(5 * Math.abs(Math.sin(i * 0.98) * Math.cos(i * 0.39))); for (let j = 0; j < n; j++) for (const s of [-1, 1]) { c.fillStyle = j > 5 ? '#ffffff' : j > 3 ? '#ffd24a' : '#fff3d6'; c.fillRect(i * 16 + 2, h / 2 + s * (4 + j * 16) - (s < 0 ? 12 : 0), 12, 12); } } });
   film.wrapS = THREE.RepeatWrapping; film.repeat.x = 0.6; const show = new THREE.MeshBasicMaterial({ map: film }), screen = new THREE.PlaneGeometry(9, 4.8);

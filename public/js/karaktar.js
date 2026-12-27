@@ -1,6 +1,7 @@
 /* Figurerna: huvud med målat ansikte, hår i fyra frisyrer, kläder för varje miljö, och porträtten i menyn.
    Allt byggs i kod. Framåt är −z och varje del hänger från sin led. Rörelserna finns i avatar.js. */
-import { THREE, V3, Color, Mesh, Group, renderer, env, matte, makeMatte, canvasTexture, build, box, ball, cyl } from './world.js';
+import { THREE, V3, Color, Mesh, Group, env, matte, makeMatte, canvasTexture, build, box, ball, cyl } from './world.js';
+import { photo, studioLights, toCanvas } from './grafik/foto.js';
 import { fade, striped, swirl, swirlBall, turned, onto } from './former.js';
 import { guitar } from './musik.js';
 import { clamp, smooth } from './util.js';
@@ -277,18 +278,9 @@ export function makeCharacter() {
 /* ---------- Porträtt till menyer och topplistor: samma figur, fotograferad framifrån ---------- */
 const S = 144, shots = {}; let studio = null;
 function shoot(look) {
-  if (!studio) {
-    const scene = new THREE.Scene(), who = makeCharacter(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 10), key = new THREE.DirectionalLight('#fff1dc', 2.5); key.position.set(-2, 3, -4);
-    scene.add(who.root, key, new THREE.HemisphereLight('#eaf4ff', '#a08c80', 2.2)); cam.position.set(-0.75, 1.12, -2.55); cam.lookAt(0, 0.79, 0);
-    studio = { scene, who, cam, rt: new THREE.WebGLRenderTarget(S, S, { samples: 4 }) };
-  }
-  const { scene, who, cam, rt } = studio, p = who.parts, px = new Uint8Array(S * S * 4), img = new ImageData(S, S); who.dress(look);
+  if (!studio) { const scene = new THREE.Scene(), who = makeCharacter(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 10); studioLights(scene); scene.add(who.root); cam.position.set(-0.75, 1.12, -2.55); cam.lookAt(0, 0.79, 0); studio = { scene, who, cam }; }
+  const { scene, who, cam } = studio, p = who.parts; who.dress(look);
   p.head.position.y = LEN.torso + 0.01; for (const [n, s] of [['L', -1], ['R', 1]]) { p['uarm' + n].position.set(s * LEN.shoulder, LEN.torso - 0.08, 0); p['uarm' + n].rotation.z = s * 0.25; for (const q of ['farm', 'thigh', 'shin']) p[q + n].visible = false; } p.scarf.visible = false; p.pack.position.set(0, 0.24, 0.27);
-  const old = renderer.getRenderTarget(), clear = renderer.getClearAlpha(); renderer.setRenderTarget(rt); renderer.setClearAlpha(0); renderer.clear(); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, S, S, px); renderer.setRenderTarget(old); renderer.setClearAlpha(clear);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const a = (y * S + x) * 4, b = ((S - 1 - y) * S + x) * 4, al = px[a + 3]; for (let k = 0; k < 3; k++) img.data[b + k] = al ? 255 * Math.min(1, px[a + k] / al) ** (1 / 2.2) : 0; img.data[b + 3] = al; }
-  return img;
+  return photo(scene, cam, S);
 }
-export function portrait(look) {
-  const q = { ...LOOK, ...look }, key = [env.name, q.jacket, q.hat, q.hair, q.hairColor, q.skin].join(), c = document.createElement('canvas'); c.width = c.height = S; c.className = 'figur'; c.setAttribute('aria-hidden', 'true');
-  c.getContext('2d').putImageData(shots[key] ??= shoot(q), 0, 0); return c;
-}
+export function portrait(look) { const q = { ...LOOK, ...look }, key = [env.name, q.jacket, q.hat, q.hair, q.hairColor, q.skin].join(); return toCanvas(shots[key] ??= shoot(q), 'figur'); }

@@ -3,13 +3,8 @@
 import * as THREE from '/vendor/three/three.module.js';
 import { lump, limb, sag, blade, rbox, turned, pond, spin, dusted, fade, ditch } from './former.js';
 import { makeSite } from './mark.js';
+import { makeMatte } from './grafik/yta.js';
 
-export const JUNGLE_THEMES = {
-  djungel: { jungle: true, sky: ['#3f9fc4', '#8accd2', '#cfe9cf', '#dcebc0', '#c3dba6'], ridge: ['#6d9c6b', '#3f7550'], stars: 0, hemi: ['#f0ffe8', '#7f9a5c', 1.9], sun: ['#fff0c2', 2.9] },
-  solnedgang: { jungle: true, sky: ['#3b4f86', '#b8708a', '#f4a26b', '#fcc57f', '#eebd84'], ridge: ['#8c6a5a', '#54503f'], stars: 0.2, hemi: ['#ffe3c4', '#8a7a4c', 1.8], sun: ['#ffc27a', 2.9] },
-  djungelnatt: { jungle: true, sky: ['#06131f', '#0c2a36', '#17463f', '#2a6152', '#2c5f50'], ridge: ['#1c4a40', '#0e2f2b'], stars: 1, moon: true, hemi: ['#a5dcd2', '#4d6f55', 1.6], sun: ['#c5e8ff', 1.5] },
-  guldstaden: { jungle: true, sky: ['#2a1f4a', '#5a3a6e', '#b06a5c', '#e8ac4e', '#d9a550'], ridge: ['#a8763a', '#5d4638'], stars: 0.7, gold: true, hemi: ['#ffe7b0', '#87703c', 1.8], sun: ['#ffd36b', 2.5] },
-};
 const STONE = '#b3ab8d', DARK = '#857e64', LIGHT = '#d2c9a6', MOSS = '#6ea63f', LEAF = '#3f9440', FRESH = '#6cb84a', VINE = '#4a8a35', BARK = '#7a5536', TEAL = '#2fa79b', RED = '#c8442f', GOLD = '#f0b93a', INK = '#2c2a22', WHITE_ = '#fffdf2';
 const P = Math.PI, R = Math.random, O = [0, 0, 0], I = [1, 1, 1];
 
@@ -97,7 +92,7 @@ export function makeJungle({ build, matte, scatter, ground, halo, canvasTexture,
   /* ---------- Vatten och ljus ---------- */
   const water = canvasTexture(256, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); [['#4fb4d8', 0], ['#8fdcf0', 0.3], ['#5cc0e0', 0.55], ['#9be3f4', 0.8], ['#4fb4d8', 1]].forEach(([k, at]) => g.addColorStop(at, k)); c.fillStyle = g; c.fillRect(0, 0, w, h); c.lineCap = 'round'; for (let i = 0; i < 90; i++) { const x = R() * w, y = R() * h, l = 30 + R() * 90; c.strokeStyle = ['rgba(255,255,255,.6)', 'rgba(220,248,255,.5)', 'rgba(45,140,185,.3)'][i % 3]; c.lineWidth = 2 + R() * 5; for (const d of [0, -h]) { c.beginPath(); c.moveTo(x, y + d); c.lineTo(x, y + d + l); c.stroke(); } } });
   water.wrapS = water.wrapT = THREE.RepeatWrapping;
-  const stream = new THREE.MeshLambertMaterial({ map: water, emissive: '#2a6f88', emissiveIntensity: 0.5 });
+  const stream = makeMatte({ vertexColors: false, map: water, emissive: '#2a6f88', emissiveIntensity: 0.35, gloss: 0.8 });
   const beam = canvasTexture(64, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#000'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, w, h); const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,.2)'); v.addColorStop(1, '#000'); c.fillStyle = v; c.fillRect(0, 0, w, h); });
   const rays = new THREE.MeshBasicMaterial({ map: beam, color: '#ffe9a8', transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), ray = new THREE.PlaneGeometry(2.6, 15).translate(0, 7, 0);
   // Vattnet buktar ut över kanten och faller. En egen form, eftersom bilden behöver koordinater.
