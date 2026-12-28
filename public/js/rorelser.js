@@ -67,8 +67,26 @@ export const POSES = {
   pusta: { leg: (o, c) => set(o, 0.42, 0.75, 0.16, 0), arm: (o, c) => set(o, 0.55, 0.2, 0.16, 0.08), body: (o, c) => set(o, 0.62 + 0.05 * sin(c.t * 6), 0, 0, -0.35 + 0.05 * sin(c.t * 6 - 0.8), 0, 0, 0) },
   jogga: { leg: (o, c) => { const k = Math.max(0, sin(c.t * 11 + (c.s > 0 ? 0 : PI))); set(o, 0.95 * k, 1.5 * k, 0.06, -0.7 * k); }, arm: (o, c) => set(o, 0.75 * sin(c.t * 11 + (c.s > 0 ? PI : 0)), 1.5, 0.22, -0.2), body: (o, c) => set(o, 0.06, 0, 0.12 * sin(c.t * 11), 0, 0, 0, 0.03 * Math.abs(sin(c.t * 11))) },
   /* Färdmedel */
-  skateboard: { leg: (o, c) => set(o, c.s * 0.42 + 0.12, 0.42 + 0.06 * wave(c.f), 0.1, 0), arm: (o, c) => set(o, 0.25 * wave(c.f), 0.5, 0.8, 0.5), body: (o, c) => set(o, 0.22, 0, 0.35, -0.05, -0.3) },
-  hoverboard: { leg: (o, c) => set(o, c.s * 0.38 + 0.12, 0.4 + 0.08 * wave(c.f), 0.12, 0), arm: (o, c) => set(o, 0.25 * wave(c.f), 0.5, 0.9, 0.6), body: (o, c) => set(o, 0.2, 0.03 * sin(c.t * 2.1), 0.35, -0.05, -0.3) },
+  /* Brädor. Figuren står i sidled (se bradan/stans.js), så här betyder framåt "åt tårna till" och utåt "längs brädan". Benen räknas ut så att fötterna står på däcket.
+     way = 1 regular eller −1 goofy, push = hur mycket foten sparkar, kick = var i sparken den är. */
+  rulla: {
+    arm: (o, c) => { const k = c.p.push ?? 0, f = c.p.kick ?? 0, w = c.p.way ?? 1, front = c.s === -w, b = 0.05 * sin(c.t * 2.3 + c.s); set(o, mix(front ? 0.3 : 0.18, 0.3 + 0.7 * (front ? -1 : 1) * cos(f * TAU), k) + b, mix(front ? 0.55 : 0.75, 0.8, k), mix(front ? 0.7 : 0.62, 0.42, k), mix(front ? 0.55 : 0.4, 0.2, k)); },
+    body: (o, c) => { const k = c.p.push ?? 0, w = c.p.way ?? 1; set(o, 0.2 + 0.26 * k, -0.06 * w * (1 - k) + 0.02 * sin(c.t * 1.7), -0.34 * w * (1 - k), 0.02 - 0.12 * k, 0, 0, 0); },
+  },
+  /* Djupt nere över brädan, med magen mot knäna och främre armen framåt */
+  hukad: { arm: (o, c) => { const front = c.s === -(c.p.way ?? 1); return front ? set(o, 0.75, 0.3, 0.95, 0.9) : set(o, 0.2, 0.7, 0.9, 0.6); }, body: (o, c) => { const w = c.p.way ?? 1; set(o, 0.78, -0.3 * w, -0.3 * w, -0.3, 0, 0, 0); } },
+  /* På bakhjulen: vikten över tailen, armarna ut längs brädan som en lindansare */
+  manual: {
+    arm: (o, c) => set(o, 0.16 + 0.16 * sin(c.t * 4.1 + c.s), 0.16, 2.6 + 0.6 * c.s * sin(c.t * 2.9), 2.5 + 0.8 * c.s * sin(c.t * 2.9)), body: (o, c) => { const w = c.p.way ?? 1; set(o, 0.12, 0.1 * w + 0.07 * sin(c.t * 2.9), -0.2 * w, 0.02, 0, -0.08 * sin(c.t * 2.9), 0); },
+  },
+  /* På räcket: brädan ligger tvärs över röret, lågt, bredbent och med armarna ut. swing = åt vilket håll figuren är på väg att ramla, −1 till 1. */
+  grind: {
+    arm: (o, c) => { const v = c.p.swing ?? 0, k = Math.abs(v); set(o, 0.2 + 0.9 * k * sin(c.t * 13 + c.s * 1.4), 0.2, 2.4 - 1.2 * v * c.s, 2.2 - 1.4 * v * c.s); },
+    body: (o, c) => { const v = c.p.swing ?? 0; set(o, 0.26, 0.3 * v, 0, -0.1, 0, -0.32 * v, 0); },
+  },
+  /* I luften: knäna uppe och armarna ut, och en Indy där bakre handen tar i brädans kant mellan fötterna */
+  ollie: { arm: (o, c) => { const front = c.s === -(c.p.way ?? 1); set(o, front ? 0.55 : 0.4, 0.35, front ? 1.7 : 1.35, (front ? 1.5 : 1.1) + 0.2 * sin(c.t * 9)); }, body: (o, c) => { const w = c.p.way ?? 1; set(o, 0.34, -0.05 * w, -0.24 * w, -0.1, 0, 0, 0); } },
+  grabb: { arm: (o, c) => (c.s === (c.p.way ?? 1) ? set(o, 0.62, 0.02, -0.12, -0.1) : set(o, 1.6, 0.25, 1.9, 1.7)), body: (o, c) => { const w = c.p.way ?? 1; set(o, 0.95, 0.06 * w, 0.1 * w, -0.5, 0, 0, 0); } },
   kickbike: { leg: (o, c) => (c.s < 0 ? set(o, 0.2, 0.35, 0, 0) : set(o, 0.1 + 0.65 * wave(c.f), 0.3 + 0.35 * Math.max(0, wave(c.f)), 0.12, -0.2 + 0.4 * wave(c.f))), arm: o => set(o, 1.08, 0.42, 0.02, 0), body: (o, c) => set(o, 0.22, 0, 0, -0.08) },
   cykel: { leg: (o, c) => set(o, 1.0 + 0.36 * wave(c.f), 1.12 + 0.36 * cos(c.f * TAU), 0.04, -0.15), arm: o => set(o, 1.08, 0.42, 0.02, 0), body: (o, c) => set(o, 0.42, 0.04 * wave(c.g), 0, -0.28) },
   inlines: { leg: (o, c) => { const w = wave(c.f), k = Math.max(0, w); set(o, 0.45 - 0.55 * k, 0.75 - 0.4 * k, 0.12 + 0.35 * k, 0); }, arm: (o, c) => set(o, 0.6 * wave(c.f), 0.5, 0.75, 0.3), body: (o, c) => set(o, 0.42, 0.08 * wave(c.g), 0.2 * wave(c.g), -0.24) },

@@ -10,9 +10,10 @@ import { Slalom } from '../egna/slalom.js';
 import { Lianer } from '../egna/lianer.js';
 import { Gele } from '../egna/gele.js';
 import { Plattform } from '../egna/plattform.js';
+import { Skatepark } from '../egna/skatepark.js';
 import { Takt } from '../egna/takt.js';
 
-const SCENES = { boss: BossFight, jakt: Hunt, bonus: BonusTrack, val: Crossroads }, OWN = { vinter: Slalom, djungel: Lianer, godis: Gele, spel: Plattform, musik: Takt };   // OWN = världarnas egna banor
+const SCENES = { boss: BossFight, jakt: Hunt, bonus: BonusTrack, val: Crossroads }, OWN = { vinter: Slalom, djungel: Lianer, godis: Gele, spel: Plattform, musik: Takt, skate: Skatepark };   // OWN = världarnas egna banor
 /* Bygger världens egen bana i förväg */
 export const warmTrack = name => OWN[name].warm();
 

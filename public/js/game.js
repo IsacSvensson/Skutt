@@ -15,15 +15,17 @@ import { isGiant, quake } from './gavor/jatte.js';
 import { player, game, on, addEnergy, cheer, freeBody, heal, punch, shake, slowDown } from './spel/lage.js';
 import { addRow, clearAhead, missed, placeRow } from './spel/hinder.js';
 import { endScene, moveScene, startScene } from './scener/scener.js';
+import { addTrick, drawTricks, hopOnBoard, moveBoard, moveTricks, nudge, resetTricks, skating, startManual, trickCue, trickDue } from './bradan/brada.js';
+import { arc } from './bradan/regler.js';
 
 export { player, game, on, endScene, startScene };
 
 export function jump() {
-  const g = game, p = player; if (p.airT >= 0 || g.power?.name === 'flyga') return;
-  p.lastHop = g.time; if (g.scene?.jump(p)) return;
+  const g = game, p = player; if (hopOnBoard() || p.airT >= 0 || g.power?.name === 'flyga') return;
+  p.lastHop = g.time; if (g.scene?.jump(p) || g.grind || p.lift > 0.02) return;        // på rampen kommer hoppet av sig själv vid kanten
   p.airT = 0; ring(p.x, env.dust, 5, 1.8); if (!g.auto) sound.jump();
 }
-export function setLane(l) { if (game.scene?.locked) return; l = clamp(l, 0, 2); if (l !== player.lane) { player.lane = l; if (!game.auto) sound.step(); } }
+export function setLane(l) { if (game.grind) return nudge(l - player.lane); if (game.scene?.locked) return game.scene.lean?.(l - player.lane); l = clamp(l, 0, 2); if (l !== player.lane) { player.lane = l; if (!game.auto) sound.step(); } }
 /* En rörelse när man springer på stället. Räknas bara när scenen frågar efter det. */
 export const runStep = () => !!game.scene?.running && game.scene.run();
 
@@ -39,7 +41,7 @@ export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, l
     tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [], bonuses: [], tracks: [], finds: [], gifts: [], paths: [] },
     readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, bossDue: 0, events: new Events(used, bosses, lastFirst, Math.random, start), eventDue: null, heat, met: new Set(), finds: [...finds], findAt: CONFIG.finds.first, pace: 1, slowLeft: 0, gifts: new Gifts(), magnet: null, shield: false }); resetGifts();
   Object.assign(player, { lane, airT: -1, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, lastHop: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9], big: false }, freeBody());
-  g.planner.lane = lane; g.planner.maybe = [lane];
+  g.planner.lane = lane; g.planner.maybe = [lane]; resetTricks();
   setTheme(mode.climb && !auto ? env.themes[0] : env.start);
   on.score();
 }
@@ -49,10 +51,10 @@ function moveStars(dist, dt) {
   const g = game, p = player, c = CONFIG.gifts.magnet, wide = p.grow > 1.5 ? 9 : 1.1, raised = Math.max(p.handAt[0], p.handAt[1]); let opened = false;     // jätten når över hela vägen
   for (const s of g.stars) {
     s.z += dist; if (!s.gift && !s.find && !s.done && (s.pull || (g.magnet && s.z > -c.reach))) s.pull = Math.min(1, (s.pull ?? 0) + dt / c.pull); if (s.extra) s.wait -= dt;
-    const k = (s.pull ?? 0) ** 2, fall = s.extra ? clamp(1 + s.wait / 0.7, 0, 1) ** 2 * 15 : 0, x = CONFIG.laneX[s.lane] + s.side * 0.75, y = (s.side ? 2.45 : s.find ? 1.2 : s.gift ? 1.3 + 0.12 * Math.sin(g.time * 2.6) : 1.05) + p.fly * 3.4 + fall;
+    const k = (s.pull ?? 0) ** 2, fall = s.extra ? clamp(1 + s.wait / 0.7, 0, 1) ** 2 * 15 : 0, x = CONFIG.laneX[s.lane] + s.side * 0.75, y = (s.up ?? (s.side ? 2.45 : s.find ? 1.2 : s.gift ? 1.3 + 0.12 * Math.sin(g.time * 2.6) : 1.05)) + p.fly * 3.4 + fall;
     s.mesh.position.set(mix(x, p.x, k), mix(y, p.y + 1.2 * p.grow, k), mix(s.z, 0, k)); if (!s.gift) { s.turn = (s.turn ?? s.n * 0.6) + dist * (s.find ? 0.14 : 0.25); s.mesh.rotation.y = s.turn - 0.42 * Math.sin(s.turn * 2); }   // vänder snabbt när kanten är mot kameran
     if (s.done || (s.z < -0.3 && s.pull !== 1)) continue;
-    const inLane = s.pull === 1 || Math.abs(p.x - CONFIG.laneX[s.lane]) < wide, hand = s.pull === 1 || p.grow > 1.5 || !g.byCamera || g.time - raised < CONFIG.stars.handTime;   // vilken hand som helst duger
+    const inLane = s.pull === 1 || (Math.abs(p.x - CONFIG.laneX[s.lane]) < wide && (!s.up || Math.abs(p.y + 1 - s.up) < 1.4)), hand = s.pull === 1 || p.grow > 1.5 || !g.byCamera || g.time - raised < CONFIG.stars.handTime;   // vilken hand som helst duger
     if (inLane && s.gift) { s.done = opened = true; s.mesh.visible = false; }
     else if (inLane && s.find) {
       s.done = true; s.mesh.visible = false; g.finds = g.finds.filter(f => f !== s.find); g.tally.finds.push([g.level, s.find]); g.score += CONFIG.finds.points;
@@ -60,7 +62,7 @@ function moveStars(dist, dt) {
     } else if (inLane && (!s.side || hand)) {
       s.done = true; s.mesh.visible = false; if (!s.extra) g.tally[s.side ? 'hands' : 'stars']++;
       const c = CONFIG.stars; g.score += s.side ? c.handPoints : c.points; sound.star(s.side ? 7 : s.n * 2); burst(s.pull ? p.x : x, s.mesh.position.y, 0, s.side ? 16 : 6, ['#ffd166', '#fff3c4'], 3);
-      if (!g.power) addEnergy(s.side ? c.handEnergy : 1);
+      if (!g.power && !s.light) addEnergy(s.side ? c.handEnergy : 1);
       on.star(s); on.score();
     } else if (s.z > g.speed * 0.15) { s.done = true; missed(s); if (s.find) s.mesh.visible = false; if (s.side && g.byCamera && g.tally.handMiss.length < 20) g.tally.handMiss.push([inLane ? 1 : 0, +Math.min(9, g.time - raised).toFixed(1)]); }                    // passerad
   }
@@ -69,13 +71,14 @@ function moveStars(dist, dt) {
 }
 
 /* ---------- Superkrafter ---------- */
-export const powerReady = () => !game.auto && !game.power && !game.scene && game.energy >= CONFIG.stars.full;
+export const powerReady = () => !game.auto && !game.power && !game.scene && !game.grind && game.energy >= CONFIG.stars.full;
 export function usePower(name) {
   const g = game; if (!powerReady() || (name === 'aka' && g.ride)) return false;
   g.energy = 0; if (name !== 'aka') g.power = { name, t: 0, time: CONFIG.powers[name].time }; g.tally[name]++; g.tally.waits.push(+(g.time - g.readyAt).toFixed(1));
   if (name === 'flyga') player.airT = -1;
-  if (name === 'aka') { g.ride = { name: pick(CONFIG.ride.kinds.filter(k => k !== lastRide)), boost: 0, t: 0, top: g.speed }; lastRide = g.ride.name; }
-  clearAhead(1.2, 2.2, { keep: true });                                                      // efter den fria banan ska det hända något igen
+  if (name === 'aka' && skating()) startManual();
+  else if (name === 'aka') { g.ride = { name: pick(CONFIG.ride.kinds.filter(k => k !== lastRide)), boost: 0, t: 0, top: g.speed }; lastRide = g.ride.name; }
+  if (!g.ride?.manual) clearAhead(1.2, 2.2, { keep: true });                                 // efter den fria banan ska det hända något igen
   punch(1); sound.power(); burst(player.x, 1, 0, 40, ['#ffd166', '#ffffff', '#8fd0ff'], 7); name === 'aka' ? on.ride(g.ride.name) : on.power(name); on.score();
   return true;
 }
@@ -89,7 +92,7 @@ function moveRide(dt, base) {
 function endRide() {
   const g = game, r = g.ride; g.ride = null;
   clearAhead(0.06, Math.max(24, g.speed) / g.speed, { keep: true });   // hindren framför var utplacerade för den höga farten
-  game.tally.rides.push([r.name, +r.t.toFixed(1), +r.top.toFixed(1)]); on.ride(null);
+  game.tally.rides.push([r.name, +r.t.toFixed(1), +r.top.toFixed(1)]); on.ride(null, r);
 }
 
 function runPower(dt) {
@@ -167,7 +170,7 @@ function newLevel(level) {
 }
 /* Scenen som står på tur börjar när superkraften eller färdmedlet är slut */
 function startWaiting() {
-  const g = game; if (g.scene || g.power || g.ride) return;
+  const g = game; if (g.scene || g.power || g.ride || g.grind) return;
   if (g.bossDue) { const level = g.bossDue; g.bossDue = 0; startScene('boss', level); }
   else if (g.eventDue && (g.clock / CONFIG.climb.levelTime) % 1 > g.eventDue.from) { const { what, choices, level } = g.eventDue; g.eventDue = null; choices ? startScene('val', level, choices) : startScene(what, level); }
 }
@@ -183,11 +186,11 @@ export function step(dt) {
   for (const r of g.rows) {
     r.z += dist; if (r.news && !g.power && -r.z / g.speed < r.cue + 0.9) { on.news(r.news); r.news = null; }       // berättar om en ny sort strax innan signalen
   }
-  moveScene(dt, dist);
+  moveScene(dt, dist); moveTricks(dt, dist);
   // Fri bana medan barnet gör superkraftens rörelse
   if (powerReady() && g.byCamera && g.time >= g.calmAt) { g.calmAt = g.time + CONFIG.powers.calmEvery; clearAhead(1.2, CONFIG.powers.calm, { keep: true }); }
   moveStars(dist, dt);
-  while (!g.demo && (!g.scene || g.scene.rows) && g.nextZ > -(g.scene?.reach ?? CONFIG.viewDistance) && (g.auto || -g.nextZ / g.speed < g.left - 0.6)) addRow();   // inget hinder efter att tiden är slut
+  while (!g.demo && (!g.scene || g.scene.rows) && g.nextZ > -(g.scene?.reach ?? CONFIG.viewDistance) && (g.auto || -g.nextZ / g.speed < g.left - 0.6)) { const eta = -g.nextZ / g.speed; trickDue(g.time + eta) ? g.nextZ -= addTrick(g.nextZ, g.time + eta, d.speed) : addRow(); }   // inget hinder efter att tiden är slut
   if (g.auto) autopilot();
   movePlayer(dt); g.scene?.carry(dt, player); runPower(dt); moveGifts(dt, dist);
   for (const r of g.rows) if (!r.done && r.z >= 0) judge(r);
@@ -199,12 +202,12 @@ export function step(dt) {
 
 /* Figurens fysik: hopp, flykt, duckning och filbyte */
 function movePlayer(dt) {
-  const g = game, p = player, { HEIGHT, TIME } = g.scene?.leap ?? (isGiant() ? CONFIG.gifts.jatte.leap : CONFIG.jump);
-  if (p.airT >= 0) { p.airT += dt / TIME; p.lastAir = g.time; if (p.airT >= 1) { p.airT = -1; p.land = 1; p.big = false; ring(p.x, env.dust, 14, 3.4); if (!g.auto) sound.land(); } }
+  const g = game, p = player, { HEIGHT, TIME, from = 0 } = p.leap ?? g.scene?.leap ?? (isGiant() ? CONFIG.gifts.jatte.leap : CONFIG.jump);
+  if (p.airT >= 0) { p.airT += dt / TIME; p.lastAir = g.time; if (p.airT >= 1) { p.airT = -1; p.leap = null; p.land = 1; p.big = false; ring(p.x, env.dust, 14, 3.4); if (!g.auto) sound.land(); } }
   p.fly += ((g.power?.name === 'flyga' ? 1 : 0) - p.fly) * damp(5, dt); if (p.fly < 0.002) p.fly = 0;
   if (p.fly > 0.25) p.high = true; else if (p.high && p.fly < 0.12) { p.high = false; p.land = 1; p.big = true; if (!g.auto) { shake(0.5); ring(p.x, env.dust, 34, 7); burst(p.x, 0.2, 0, 30, [...env.dust, '#ffd166'], 7); sound.land(1); } }   // landar efter flygturen
   p.land = Math.max(0, p.land - dt * 4.5); p.spin = Math.max(0, p.spin - dt * 1.7);
-  p.y = (p.airT >= 0 ? 4 * HEIGHT * p.airT * (1 - p.airT) : 0) + p.fly * 3.9;
+  p.y = Math.max(p.lift, p.airT >= 0 ? arc(p.airT, { HEIGHT, from }) : 0) + p.fly * 3.9;
   const ducking = (p.duckKey || p.duckCam || g.time < p.duckUntil) && p.airT < 0 && p.fly < 0.3; if (ducking) p.lastDuck = g.time;
   p.duck += ((ducking ? 1 : 0) - p.duck) * damp(16, dt);
   const before = p.x; p.x += (CONFIG.laneX[p.lane] - p.x) * damp(11, dt); p.vx = (p.x - before) / dt;
@@ -217,8 +220,9 @@ export function show(dt) {
   const g = game, p = player, dist = g.dist; g.dist = 0;
   moveWorld(dist, dt); updateTheme(dt);
   for (const r of g.rows) placeRow(r, dt);
-  drawPowers(dt, g, p); drawGifts(dt); g.scene?.draw(dt, dist);
-  updateAvatar(dt, Object.assign(figure, { x: p.x, y: p.y, vx: p.vx, air: p.airT >= 0 ? Math.sin(Math.PI * p.airT) : 0, airT: p.airT, duck: p.duck, stumble: p.stumble, fly: p.fly, spin: p.spin, ride: g.ride?.name, cadence: (6.5 + g.speed * 0.42) / (1 + (p.grow - 1) * 0.42), auto: g.auto || !g.byCamera, big: p.big, pose: p.pose, swing: p.swing, tuck: p.tuck, arms: p.arms, mood: p.mood ?? (p.grow > 1.5 ? 'bus' : undefined), look: p.look, gear: p.gear, medal: p.medal, size: p.size * p.grow, tilt: p.tilt, turn: p.turn, idle: p.still, gesture: p.gesture }));
+  drawPowers(dt, g, p); drawGifts(dt); drawTricks(dt); g.scene?.draw(dt, dist);
+  const b = moveBoard(dt), board = skating();                      // brädan ligger under fötterna i skateboardvärlden
+  updateAvatar(dt, Object.assign(figure, { x: p.x, y: p.y + b.up, vx: p.vx, air: Math.sin(Math.PI * Math.max(0, p.soar ?? p.airT)), airT: p.soar ?? p.airT, duck: p.duck, stumble: p.stumble, fly: p.fly, spin: p.spin, ride: board ? b.ride : g.ride?.name, cadence: (6.5 + g.speed * 0.42) / (1 + (p.grow - 1) * 0.42), auto: g.auto || !g.byCamera, big: p.big, pose: board ? b.pose : p.pose, swing: board ? b.swing : p.swing, tuck: p.tuck, arms: board ? b.arms : p.arms, push: b.push, kick: b.kick, way: b.way, nose: board ? b.nose : p.airT >= 0 ? 0.25 * Math.cos(Math.PI * p.airT) : 0, pivot: board ? b.pivot : 0, steer: board ? b.steer : undefined, dip: board ? b.dip : 0, lift: board ? b.lift : 0, roll: b.roll, mood: p.mood ?? b.mood ?? (p.grow > 1.5 ? 'bus' : undefined), look: p.look, gear: p.gear, medal: p.medal, size: p.size * p.grow, tilt: p.tilt + b.tilt, turn: p.turn, idle: p.still, gesture: p.gesture }));
 }
 function autopilot() {
   const r = game.rows.find(r => !r.done); if (!r) return;
@@ -230,7 +234,7 @@ function autopilot() {
 /* Vad spelaren ska göra härnäst: { cue, left } där left går från 1 till 0, eller null */
 export function nextCue() {
   const own = game.scene?.cue(); if (own !== undefined) return own;
-  const r = game.rows.find(r => !r.done), eta = r ? -r.z / game.speed : 99;
+  const r = game.rows.find(r => !r.done), eta = r ? -r.z / game.speed : 99, trick = trickCue(eta); if (trick) return trick;
   const s = game.byCamera && game.stars.find(s => !s.done && s.side), se = s ? -s.z / game.speed : 99;
   if (s && se < 1.3 && se < eta) return { id: s, cue: s.side < 0 ? 'handV' : 'handH', left: clamp(se / 1.3, 0, 1), now: se < 0.5 };
   // Pilen visar vägen till en sak i samlingen eller en frågebubbla, om den ligger före nästa hinder

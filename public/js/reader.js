@@ -5,7 +5,8 @@ import { clamp, median } from './util.js';
 
 /* Räknar om MediaPipes 33 punkter till de mått spelet behöver.
    y och body är andelar av bildens höjd. x är spegelvänt, så att ett steg åt
-   vänster i rummet också är ett steg åt vänster på skärmen. */
+   vänster i rummet också är ett steg åt vänster på skärmen.
+   lean = hur mycket axlarna är utanför höfterna. + = lutar åt höger. Den som kliver åt sidan flyttar båda, så då är den oförändrad. */
 export function measure(p, aspect) {
   const V = CONFIG.pose.MIN_VISIBILITY, mid = (a, b, k) => (p[a][k] + p[b][k]) / 2;
   const y = mid(11, 12, 'y'), hipY = mid(23, 24, 'y'), ankleY = mid(27, 28, 'y');
@@ -14,13 +15,15 @@ export function measure(p, aspect) {
   return {
     x: 1 - mid(11, 12, 'x'), y, hipY, hips, feet, aspect,
     body: feet ? ankleY - y : (hipY - y) * CONFIG.pose.TORSO_TO_BODY,
+    lean: hips ? (mid(23, 24, 'x') - mid(11, 12, 'x')) * aspect / ((hipY - y) * CONFIG.pose.TORSO_TO_BODY) : 0,
     ...gestures(p, aspect, feet ? ankleY - y : (hipY - y) * CONFIG.pose.TORSO_TO_BODY, V),
     handsUp: p[15].visibility > V && p[16].visibility > V && Math.max(p[15].y, p[16].y) < Math.min(p[7].y, p[8].y),
   };
 }
 
 /* Ställningar för stjärnor och superkrafter. Avstånd är andelar av kroppslängden.
-   hands = [vänster, höger] hand uppsträckt, arms = 'flyga' | 'aka' | null, knee = -1 vänster, 1 höger, 0 inget */
+   hands = [vänster, höger] hand uppsträckt, arms = 'flyga' | 'aka' | null, knee = -1 vänster, 1 höger, 0 inget
+   leg = hur säkert det är att barnet står på ett ben: under -1 är vänster ben lyft, över 1 höger */
 function gestures(p, aspect, body, V) {
   const seen = (...i) => i.every(n => p[n].visibility > V), dx = (a, b) => (p[a].x - p[b].x) * aspect / body, dy = (a, b) => (p[a].y - p[b].y) / body;
   const hands = [[15, 11], [16, 12]].map(([w, s]) => p[w].visibility > 0.3 && p[s].visibility > V && dy(w, s) < -0.08);
@@ -38,7 +41,28 @@ function gestures(p, aspect, body, V) {
   const raw = { knee: legs ? diff(25, 26) : 0, foot: feet ? diff(27, 28) : 0, wrist: armsSeen ? diff(15, 16) : 0 };
   const step = legs ? [raw.knee / c.knee, raw.foot / c.foot].reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a)) : raw.wrist / c.wrist;
   const knee = Math.abs(step) > 1 ? Math.sign(step) : 0;
-  return { hands, arms, knee, legs, armsSeen, raw, wrists };
+  return { hands, arms, knee, legs, armsSeen, raw, wrists, leg: oneLeg(p, raw, legs) };
+}
+
+/* Ett ben i luften. Foten säger mest. Den som håller foten bakom det andra benet, som en flamingo, döljer den, och då räknas det som ett lyft ben. Syns inga fötter får knäna avgöra. */
+function oneLeg(p, raw, legs) {
+  const b = CONFIG.balance, [l, r] = [27, 28].map(i => (p[i].y < 1 ? p[i].visibility : 0)), V = CONFIG.pose.MIN_VISIBILITY;
+  if (Math.min(l, r) > b.seen) { const lift = (p[27].y - p[28].y) / Math.max(0.05, Math.max(p[27].y, p[28].y) - (p[11].y + p[12].y) / 2); return Math.abs(raw.knee / b.knee) > Math.abs(lift / b.foot) ? raw.knee / b.knee : lift / b.foot; }
+  if (legs && Math.max(l, r) > V && Math.min(l, r) < b.hidden) return l < r ? -1.2 : 1.2;
+  return legs ? raw.knee / b.knee : 0;
+}
+
+/* Balansen på ett ben. Benet ska vara lyft en stund på samma sida innan det räknas, så att varken löpning eller ett kliv blir en balans.
+   Sedan är gränsen lägre, och foten får nudda golvet en kort stund. on = står på ett ben, side = vilket ben som är lyft (−1 vänster, 1 höger). */
+export class OneLeg {
+  constructor() { this.reset(); }
+  reset() { this.side = 0; this.held = 0; this.down = 0; this.on = false; }
+  add(m, dt) {
+    const b = CONFIG.balance, v = m.leg ?? 0, side = Math.abs(v) >= (this.on ? b.keep : 1) ? Math.sign(v) : 0;
+    if (side && (side === this.side || this.on)) { this.side = side; this.held += dt; this.down = 0; } else if (side) { this.side = side; this.held = dt; this.down = 0; }
+    else { this.down += dt; if (!this.on) this.held = Math.max(0, this.held - dt * 3); if (this.down > b.grace) this.reset(); }
+    if (this.held >= b.hold) this.on = true; return this.on;
+  }
 }
 
 /* Räknar hur många gånger ett mått vänder, alltså går minst min upp och sedan ned igen eller tvärtom.
@@ -79,20 +103,23 @@ export class RunMeter {
 }
 
 /* Känner igen superkrafternas ställningar: 'flyga' och 'aka' hålls en stund, 'snoboll' är att springa på stället.
+   I skateboardvärlden är 'aka' att stå på ett ben i stället för händerna på huvudet.
    Samlar också mått från försöket till loggen, så att gränserna kan justeras. Inga bilder sparas. */
 export class PowerReader {
-  constructor() { this.run = new RunMeter(); this.reset(); }
-  reset() { this.run.reset(); this.score = 0; this.arms = null; this.held = 0; this.side = 0; this.steps = []; this.t = 0; this.legs = 1; this.log = { frames: 0, legs: 0, arms: 0, steps: 0, knee: 0, foot: 0, wrist: 0, run: 0, flyga: 0, aka: 0, curve: [] }; }
+  constructor() { this.run = new RunMeter(); this.leg = new OneLeg(); this.reset(); }
+  reset() { this.run.reset(); this.leg.reset(); this.score = 0; this.arms = null; this.held = 0; this.side = 0; this.steps = []; this.t = 0; this.legs = 1; this.log = { frames: 0, legs: 0, arms: 0, steps: 0, knee: 0, foot: 0, wrist: 0, run: 0, flyga: 0, aka: 0, curve: [] }; }
   get progress() { const c = CONFIG.powers; return this.held > 0.05 ? { name: this.arms, value: Math.min(1, this.held / c.hold) } : this.score >= 1 ? { name: 'snoboll', value: Math.min(1, Math.max(this.score / this.need, this.steps.length / c.steps)) } : null; }
   get need() { const c = CONFIG.powers.run; return this.t < c.easyAfter ? c.quick : c.easy; }
   // other = kroppen gör något annat just nu, ett kliv åt sidan eller en duckning. Då räknas det inte som löpning.
-  update(m, dt, other = false) {
-    const c = CONFIG.powers; this.t += dt;
+  // balance = 'aka' är att stå på ett ben. Armarna får vara ute som hos en lindansare, så benet går före flygningen.
+  update(m, dt, other = false, balance = false) {
+    const c = CONFIG.powers; this.t += dt; let arms = m.arms;
+    if (balance) { const was = this.leg.side; this.leg.add(m, dt); if (this.arms === 'aka' && this.leg.side !== was) this.held = 0; arms = Math.abs(m.leg) >= 1 ? 'aka' : arms === 'aka' ? null : arms; }
     // Enstaka otydliga bilder drar bara ned mätaren lite i stället för att nollställa den
-    if (m.arms && (m.arms === this.arms || this.held <= 0)) { this.held = this.arms === m.arms ? this.held + dt : 0; this.arms = m.arms; } else this.held = Math.max(0, this.held - dt * 2);
+    if (arms && (arms === this.arms || this.held <= 0 || (balance && arms === 'aka'))) { this.held = this.arms === arms ? this.held + dt : 0; this.arms = arms; } else this.held = Math.max(0, this.held - dt * 2);
     this.steps = this.steps.filter(t => this.t - t < c.stepWindow);
     if (m.knee && m.knee !== this.side) { this.side = m.knee; this.steps.push(this.t); }  // bara vartannat ben räknas
-    if (other) this.run.clear(); else this.run.add(m, dt);
+    if (other || (balance && this.arms === 'aka' && this.held > 0.25)) this.run.clear(); else this.run.add(m, dt);
     this.score = this.run.score;
     this.legs += ((m.legs ? 1 : 0) - this.legs) * Math.min(1, dt * 3);
     this.note(m);
@@ -115,7 +142,7 @@ export class PoseReader {
   constructor() { this.base = null; this.limits = { ...CONFIG.pose.limits }; this.reset(); }
   reset() {
     Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, side: 1, sideAt: -9, mid: 0, want: null, trail: [], rise: 0, hipRise: 0, offset: 0,
-      past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 }, resting: false, early: false, peak: 0, falseStarts: 0, jumps: 0, earlyJumps: 0, ducks: 0 });
+      past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 }, resting: false, early: false, upright: 0, lean: 0, peak: 0, falseStarts: 0, jumps: 0, earlyJumps: 0, ducks: 0 });
   }
   // home är storleken i bild vid kalibreringen. Den ligger kvar, så att spelet märker om barnet kommer närmare.
   setBase(b, home = b.body) { this.base = { ...b }; this.home = home; this.reset(); }
@@ -129,6 +156,9 @@ export class PoseReader {
     this.rise = (b.y - m.y) / b.body;                                   // + = högre än normalt, − = lägre
     this.hipRise = m.hips && b.hips ? (b.hipY - m.hipY) / b.body : this.rise;
     this.offset = (m.x - b.x) * m.aspect / b.body;                      // + = åt höger
+
+    // Lutningen räknas från hur barnet brukar stå. Kameran kan luta lite, och få står helt rakt.
+    const tip = m.lean ?? 0; if (Math.abs(tip - this.upright) < CONFIG.balance.lean * 0.8) this.upright += (tip - this.upright) * dt / 5; if (m.hips) this.lean += ((tip - this.upright) / CONFIG.balance.lean - this.lean) * Math.min(1, dt * 14);
 
     // Farten uppåt, mätt över de senaste två bilderna
     this.past = this.past.filter(p => t - p.t < 0.4);
@@ -176,7 +206,7 @@ export class PoseReader {
     if (!this.jumping && !this.ducking && Math.abs(this.rise) < Math.min(0.05, jump * 0.45) && Math.abs(v) < 0.3) {
       b.y += (m.y - b.y) * dt / 4;
       if (m.hips) b.hipY += (m.hipY - b.hipY) * dt / 4;
-      if (m.feet === b.feet && Math.abs(m.body / b.body - 1) < 0.2) b.body += (m.body - b.body) * dt / 8;
+      if (m.feet === b.feet && !(Math.abs(m.leg) > 0.6) && Math.abs(m.body / b.body - 1) < 0.2) b.body += (m.body - b.body) * dt / 8;
     }
     /* Har barnet flyttat sig efter kalibreringen står det stilla på fel höjd. Då räknas varken hopp eller duckningar rätt,
        så normalläget flyttas dit. En djup duckning som hålls kvar ligger utanför REST_MAX.

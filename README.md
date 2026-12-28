@@ -3,7 +3,7 @@
 Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled framför webbkameran, och figuren på banan gör likadant.
 
 - **Fjälltoppen:** tre hjärtan och en ny, svårare nivå var 30:e sekund. Tio klarade hinder i rad ger ett hjärta tillbaka.
-- **Fem världar som spelas på var sitt sätt:** vinter, djungel, godis, TV-spel och musik. Var och en har en egen bana med egna rörelser, en egen boss, egna hinder, eget väder och egna djur.
+- **Sex världar som spelas på var sitt sätt:** vinter, djungel, godis, TV-spel, musik och skateboard. Var och en har en egen bana med egna rörelser, en egen boss, egna hinder, eget väder och egna djur.
 - **Bossar:** var femte nivå i Fjälltoppen kommer världens boss, med egna anfall och en final.
 - **Jakter:** något kommer bakifrån, till exempel en lavin eller en dinosaurie. Spring på stället för att komma undan.
 - **Bonusbanor:** inga hinder, bara stjärnor, skatter, godis eller mynt att samla med kliv, hopp och uppsträckta händer.
@@ -93,8 +93,9 @@ docker compose up -d
 | Superkraft | Rörelse | Vad händer |
 |---|---|---|
 | Flyg | Armarna rakt ut i en knapp halv sekund | Figuren flyger över hindren i minst 5 sekunder |
-| Jättesnöboll | Spring på stället, eller trumma med händerna i midjehöjd, i ett par sekunder | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling, i godisvärlden en karamell, i TV-spelsvärlden en meteor och i musikvärlden en diskokula. Små lyft räcker, även om bara ena benet syns. |
+| Jättesnöboll | Spring på stället, eller trumma med händerna i midjehöjd, i ett par sekunder | En snöboll krossar hindren i minst 5 sekunder. I djungeln är det en stenbumling, i godisvärlden en karamell, i TV-spelsvärlden en meteor i musikvärlden en diskokula och i skateboardvärlden ett jättehjul. Små lyft räcker, även om bara ena benet syns. |
 | Färdmedel | Händerna på huvudet i cirka en halv sekund, som en hjälm | Skateboard, hoverboard, kickbike, cykel eller inlines. Farten ökar hela tiden tills man kör in i ett hinder. Då försvinner färdmedlet i stället för ett hjärta, och farten går tillbaka till den vanliga. |
+| Manual (bara i skateboardvärlden, i stället för färdmedel) | Stå på ett ben | Figuren rullar på bakhjulen och får poäng så länge benet är uppe, i högst 12 sekunder. Banan framför är fri under tiden. |
 
 När superkraften är redo är banan fri i några sekunder, så att barnet hinner göra rörelsen. Det upprepas var tolfte sekund tills kraften används.
 
@@ -110,9 +111,9 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 | Hjärtat | Ger tillbaka ett hjärta. Kommer bara när ett saknas. |
 | Den hemliga porten | Leder rakt in i en bonusbana |
 
-**Samlingen.** I varje värld finns fem saker att hitta, 25 totalt. De ligger då och då i en fil, med en gul ljuspelare och en pil som visar vägen. Missar man en kommer den tillbaka. Den som har hittat alla fem i en värld får världens följeslagare: räven, apan, enhörningen, dinosaurien eller punkigelkotten. Den springer bredvid och hjälper inte till med hindren. Under **Samlingen** i menyn ser man vad som är hittat och väljer vem som ska följa med. Allt sparas per spelare på servern, men inte för gäster.
+**Samlingen.** I varje värld finns fem saker att hitta, 30 totalt. De ligger då och då i en fil, med en gul ljuspelare och en pil som visar vägen. Missar man en kommer den tillbaka. Den som har hittat alla fem i en värld får världens följeslagare: räven, apan, enhörningen, dinosaurien, punkigelkotten eller flamingon. Den springer bredvid och hjälper inte till med hindren. Under **Samlingen** i menyn ser man vad som är hittat och väljer vem som ska följa med. Allt sparas per spelare på servern, men inte för gäster.
 
-**Bossar.** Världens boss kommer på nivå 5, 10, 15 och så vidare, och varje boss slåss på sitt eget sätt. Frostjätten fryser filer och fäller istappar. Gorillakungen slår i marken, och man hoppar i takt. Geléjätten skickar små geléer som studsar. Vulkanosaurien sprutar eld och rullar ihop sig. Rockjätten spelar bas, som man hoppar över, och diskant, som man duckar under. Efter varje omgång blir bossen yr i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast. Kampen har tre faser som blir svårare. I finalen håller man händerna uppe så att den stora bollen laddas, och ett hopp slungar i väg den. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Nivåns klocka står still under kampen. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
+**Bossar.** Världens boss kommer på nivå 5, 10, 15 och så vidare, och varje boss slåss på sitt eget sätt. Frostjätten fryser filer och fäller istappar. Gorillakungen slår i marken, och man hoppar i takt. Geléjätten skickar små geléer som studsar. Vulkanosaurien sprutar eld och rullar ihop sig. Rockjätten spelar bas, som man hoppar över, och diskant, som man duckar under. Betongtrollet slår upp vågor i asfalten, sprutar färg och kastar jättehjul. Efter varje omgång blir bossen yr i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast. Kampen har tre faser som blir svårare. I finalen håller man händerna uppe så att den stora bollen laddas, och ett hopp slungar i väg den. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Nivåns klocka står still under kampen. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
 
 **Världens egen bana.** I varje värld finns en bana som bara finns där. Den ger brons, silver eller guld. Den bästa medaljen följer med spelaren och syns på världens bild i menyn. Kryssa ur *Äventyr* i menyn för att spela utan.
 
@@ -123,16 +124,24 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 | Godis | Geléhoppet | Studsar av sig själv på geléer i en flod av läsk och styr i luften till nästa |
 | TV-spel | 2D-läget | Allt blir ett plattformsspel från sidan, med gropar, monster och frågetecken |
 | Musik | Taktbanan | Kliver till plattorna i takt, så att man spelar en låt, och avslutar med ett trumsolo |
+| Skateboard | Skateparken | Hoppar från ramper, lutar emot på räcken, gör manual på ett ben och flyger över poolen från jätterampen |
 
 **Slumpad ordning.** Mellan bossarna kommer egna banor, jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2, samma sak kommer aldrig tre gånger i rad och ibland är en nivå utan händelse. Från nivå 3 blir det ofta ett vägskäl: två portar växer upp, bilder visar vad som väntar bakom dem, och man väljer genom att ställa sig till vänster eller höger. Den som står kvar i mitten får en av dem. Nivåns klocka står still under tiden.
 
-**Bonusbanor.** Stjärnregnet, Skattkammaren, Godisregnet, Myntregnet eller Notregnet pågår i ungefär 15 sekunder. Signalen visar om man ska kliva, hoppa eller sträcka upp en hand. På slutet kommer en skatt som alla får, med ett hjärta om något saknas. Den som tar mer än hälften får en laddad superkraft. Kryssa ur *Bonus* i menyn för att spela utan.
+**Bonusbanor.** Stjärnregnet, Skattkammaren, Godisregnet, Myntregnet, Notregnet eller Hjulregnet pågår i ungefär 15 sekunder. Signalen visar om man ska kliva, hoppa eller sträcka upp en hand. På slutet kommer en skatt som alla får, med ett hjärta om något saknas. Den som tar mer än hälften får en laddad superkraft. Kryssa ur *Bonus* i menyn för att spela utan.
 
-**Jakter.** I en jakt vänder sig kameran och visar vad som kommer bakifrån. Banan är fri i 14 sekunder, och man springer på stället eller trummar med händerna för att öka försprånget. Första gången räcker ungefär en rörelse i sekunden. Den som kommer undan lätt får en snabbare jägare nästa gång, och den som inte hinner undan får en långsammare. Det sparas för varje spelare på datorn. Den som kommer undan får 50 poäng och ett hjärta om något saknas. Ingen kan förlora, och nivåns klocka står still. Jägarna turas om och kommer vid olika tidpunkter: lavinen och jättesnöbollen i vintern, jättestenen och dinosaurien i djungeln, karamellfloden och jättekaramellen i godisvärlden, dinosaurien och tornadon i TV-spelsvärlden samt turnébussen och jättetrumman i musikvärlden. Kryssa ur *Jakter* i menyn för att spela utan.
+**Jakter.** I en jakt vänder sig kameran och visar vad som kommer bakifrån. Banan är fri i 14 sekunder, och man springer på stället eller trummar med händerna för att öka försprånget. Första gången räcker ungefär en rörelse i sekunden. Den som kommer undan lätt får en snabbare jägare nästa gång, och den som inte hinner undan får en långsammare. Det sparas för varje spelare på datorn. Den som kommer undan får 50 poäng och ett hjärta om något saknas. Ingen kan förlora, och nivåns klocka står still. Jägarna turas om och kommer vid olika tidpunkter: lavinen och jättesnöbollen i vintern, jättestenen och dinosaurien i djungeln, karamellfloden och jättekaramellen i godisvärlden, dinosaurien och tornadon i TV-spelsvärlden, turnébussen och jättetrumman i musikvärlden samt Superbulldoggen och Sopmaskinen i skateboardvärlden. Kryssa ur *Jakter* i menyn för att spela utan.
 
 **Livet runt banan.** Djuren hejar när det går bra. Fåglar sitter på vägen och lyfter när någon kommer. Då och då händer något stort bredvid banan: en släde på himlen, en elefantparad, ett godiståg, klossar som bygger en robot eller ett fyrverkeri. Snöstormar, monsunregn och konfetti drar förbi. Inget av det påverkar hindren.
 
 **Musikvärlden.** Här samlar man noter i stället för stjärnor. Världen är en engelsk stad på kvällen, i regn, dis och scenljus, med radhus, skivaffär, lerig festival, replokal och arena. Högtalare och publik rör sig i takt. Skyltar, instrument och figurer är egna, och inga riktiga band finns med.
+
+**Skateboardvärlden.** Här åker figuren skateboard hela banan, vid en strand full av flamingor.
+
+- **Ramper** kastar upp figuren av sig själv. Den som hoppar precis på kanten gör ett trick: kickflip, Indy eller ett helt varv.
+- **Räcken** glider man på. Figuren tippar åt ena hållet, och man lutar överkroppen åt det andra. Ramlar man av händer inget farligt.
+- **Manual** gör man genom att stå på ett ben när superkraften är redo.
+- **Fot fram på bräda** väljs i omklädningsrummet: vänster (regular) eller höger (goofy). Det gäller också skateboard och hoverboard i de andra världarna.
 
 **Turas om.** Välj flera spelare i menyn. Efter varje runda håller nästa barn upp händerna, och kameran ställs in på nytt av sig själv.
 
@@ -170,6 +179,7 @@ node test/webb/djungel.mjs
 node test/webb/godis.mjs
 node test/webb/spel.mjs
 node test/webb/musik.mjs
+node test/webb/skate.mjs              # ramper, räcken och manual
 node test/webb/nara.mjs
 node test/webb/kamera.mjs
 node test/webb/boss.mjs               # MILJO= byter värld

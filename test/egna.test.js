@@ -7,11 +7,11 @@ import { Events } from '../public/js/rules.js';
 const WORLDS = Object.keys(PLANS), LEVELS = [2, 8, 14, 40], STEP = 1 / 60;
 /* Kör en bana med en spelare. act(track, item, eta) svarar med true när rörelsen ska göras. */
 function play(track, act, { lane = 1, dt = STEP } = {}) {
-  const said = [], did = { hop: 99, duck: 99, hand: 99 }, seen = new Set(); let x = CONFIG.laneX[lane], t = 0;
+  const said = [], did = { hop: 99, duck: 99, hand: 99, ben: 99, V: 99, H: 99 }, seen = new Set(); let x = CONFIG.laneX[lane], t = 0;
   for (; t < 80; t += dt) {
     for (const k in did) did[k] += dt; const now = track.update(dt, true, track.on && !track.over ? track.speed * dt : 0); if (now) said.push(now); if (now === 'in') track.fill(lane); if (now === 'slut') break;
-    const i = track.running ? track.next : null; if (i && !seen.has(i) && act(track, i, i.t - track.now)) { seen.add(i); if (i.need === 'fil') x = CONFIG.laneX[i.lane]; else did[{ hopp: 'hop', ducka: 'duck', hand: 'hand' }[i.need]] = 0; }
-    track.judge({ x, ...did });
+    const i = track.running ? track.next : null; if (i && !seen.has(i) && act(track, i, i.t - track.now)) { seen.add(i); if (i.need === 'fil') x = CONFIG.laneX[i.lane]; else did[{ hopp: 'hop', ducka: 'duck', hand: 'hand', ben: 'ben', luta: i.way < 0 ? 'V' : 'H' }[i.need]] = 0; }
+    track.judge({ x, ...did, luta: [did.V, did.H] });
   }
   return { said, t };
 }
@@ -31,7 +31,7 @@ test('egna banor: lagom långa, i rätt ordning och aldrig mer än en fil i tage
     }
     assert.ok(t.items[0].t > 1.2, 'tid att förstå vad som händer'); assert.ok(t.length - last > 0.3);
   }
-  assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, v.size])), { vinter: 3, djungel: 2, godis: 2, spel: 7, musik: 1 });
+  assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, v.size])), { vinter: 3, djungel: 2, godis: 2, spel: 7, musik: 1, skate: 5 });
 });
 
 test('egna banor: den som gör allt i tid får guld, den som inte gör något får ändå brons', () => {

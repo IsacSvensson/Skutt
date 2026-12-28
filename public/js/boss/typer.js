@@ -19,6 +19,8 @@ const legs = (p, x, y) => { set(p.legL, x, y); set(p.legR, x, y); };
 const face = (p, gap, brow, lid = 1) => { p.gap = gap; p.brow = brow; p.lid = lid; };
 /* Ett hopp som landar när s = 0. long = sekunder i luften. */
 const leap = (s, long, high) => { const k = clamp(1 + s / long, 0, 1); return s < 0 ? 4 * high * k * (1 - k) : 0; };
+/* Håller för öronen */
+const cover = p => { p.L[0] = p.R[0] = 1.9; p.L[1] = p.R[1] = 0.95; p.L[2] = p.R[2] = 2; p.L[3] = p.R[3] = 0.75; };
 /* Marken skakar, dammet yr och en ring sprider sig dit bossen slog */
 const slam = (c, k = 0.55, colors = env.dust) => { shake(k); ring(c.at.x, colors, 26, 9, c.at.z + 1.6); burst(c.at.x, 0.3, c.at.z + 1.8, 26, colors, 9); };
 const side = c => (c.aim > c.at.x + 0.2 ? ['R', 'L', 1] : c.aim < c.at.x - 0.2 ? ['L', 'R', -1] : c.a?.prefer ? ['R', 'L', 1] : ['L', 'R', -1]);
@@ -162,6 +164,50 @@ export const TYPES = {
       const q = t - 0.85, x = q / 1.15; p.y = 15 * q - 17 * q * q; p.flip = 0; p.roll = P * smooth(0.08, 0.5, x); arms(p, 2.2, 1, 0.3); legs(p, 0.6 * sin(t * 18), 0.3); face(p, 0.9, 1, 1.25); if (p.y < -13) p.show = false;
       if (c.hit(0.86)) { [494, 659].forEach((f, i) => sound.tone(f, { at: i * 0.09, len: i ? 0.5 : 0.09, type: 'square', vol: 0.12 })); [784, 740, 698, 659, 622, 587, 554, 523].forEach((f, i) => sound.tone(f, { at: 0.5 + i * 0.07, len: 0.08, type: 'square', vol: 0.1 })); }
       if (c.hit(1.75)) { shake(0.8); sound.thud(); } if (t > 1.5 && t < 2.7 && c.dt) { spray({ x: c.at.x, y: 0.4, z: c.at.z + 1, n: 2, shape: ['ruta', 'stjarna'], color: ['#ffce2e', '#ffe98a', '#f59a1c'], area: 0.8, speed: [0.5, 2.5], up: [8, 14], size: [0.42, 0.3], life: 1.3, gravity: 15, spin: 4 }); if (Math.random() < 0.18) sound.tone(1319, { len: 0.12, type: 'square', vol: 0.05 }); }
+    },
+  },
+
+  /* ---------- Betongtrollet: nyvaknat, surt och mycket känsligt för oväsen. Innerst inne vill det bara åka själv ---------- */
+  skate: {
+    size: 1.42, stiff: 0.85,
+    voice: {
+      vral(at = 0) { sound.vocal('o', 104, { to: 62, len: 1.05, vol: 0.44, rough: 1, at }); sound.noise(1, 0.4, 420, { at }); for (let i = 0; i < 5; i++) sound.noise(0.05, 0.3, 1500 - i * 160, { at: at + 0.1 + i * 0.13 }); }, skratt() { [0, 0.2, 0.4, 0.6].forEach((q, i) => sound.vocal('o', 132 - i * 7, { to: 104, len: 0.17, vol: 0.4, rough: 0.6, at: q })); },
+      aj() { sound.vocal('o', 150, { to: 104, len: 0.18, vol: 0.3, rough: 0.5 }); sound.noise(0.08, 0.3, 1200); }, brum() { sound.vocal('u', 98, { to: 84, len: 0.5, vol: 0.32, rough: 0.9 }); }, jippi() { sound.vocal('i', 210, { to: 420, len: 0.5, vol: 0.32 }); sound.vocal('i', 420, { to: 300, len: 0.3, vol: 0.28, at: 0.5 }); },
+      skaka(n = 4) { for (let i = 0; i < n; i++) sound.tone(i % 2 ? 900 : 1150, { len: 0.03, type: 'square', vol: 0.06, at: i * 0.11 }); },
+    },
+    /* Bryter sig upp genom asfalten, håller för öronen och ryter åt oväsendet */
+    intro(p, c) {
+      const t = c.t, up = smooth(0.25, 1.05, t); p.y = -9.5 * (1 - up) + 0.5 * sin(up * P); if (t < 0.3) p.show = false;
+      for (const q of [0.12, 0.42, 0.74]) if (c.hit(q)) { slam(c, 0.45 + q * 0.4, ['#b3abc4', '#8d84a0', '#e6dfea']); sound.quake(); }
+      if (c.dt && t < 1.1) spray({ x: c.at.x, y: 0.2, z: c.at.z + 1.4, n: 3, shape: ['moln', 'ruta'], color: ['#b3abc4', '#8d84a0', '#e6dfea'], area: 1.8, speed: [1, 4], up: [2, 6], size: [0.5, 0.9], life: 0.8, gravity: 11, alpha: 0.9, spin: 5 });
+      if (t < 1.15) { arms(p, 2.8, 0.4, 0.2); set(p.waist, -0.1); face(p, 0.2, -0.7, 0.4); return; }
+      if (t < 2.05) { const k = sin(t * 15); cover(p); set(p.waist, 0.12, 0, 0.05 * k); set(p.head, 0.18, 0.16 * k, 0.05 * k); face(p, 0.1, -1, 0.06); if (c.hit(1.2)) this.voice.brum(); return; }
+      roar(p, c, t - 2.05); if (c.hit(2.07)) { this.voice.vral(); shake(0.7); }
+    },
+    run(p, c) { const a = c.time * 6.8, s = sin(a); set(p.waist, 0.2, 0.16 * s, 0.12 * s); set(p.head, -0.12, 0.4 * c.gaze, -0.1 * s); set(p.L, 0.55 * s, 0.4, 0.6); set(p.R, -0.55 * s, 0.4, 0.6); set(p.legL, -0.6 * s, 0.14); set(p.legR, 0.6 * s, 0.14); p.y = 0.22 * abs(s); face(p, 0, -0.85, 0.72); },
+    tell: {
+      /* Lyfter ena foten högt och stampar så att asfalten reser sig */
+      asfaltvag(p, c) { const s = c.s; if (s < -0.09) { const k = smooth(-0.7, -0.25, s); set(p.legR, 1.35 * k, 0.12); set(p.legL, 0, 0.12); set(p.waist, -0.24 * k, 0.1, -0.16 * k); arms(p, 0.7 * k, 0.9, 0.5); p.y = 0.3 * k; face(p, 0.4, -0.5); } else { p.snap = 3; set(p.legR, 0.1, 0.24); set(p.legL, -0.05, 0.24); set(p.waist, 0.42); arms(p, 0.1, 0.6, 0.6); p.squash = 0.24 * (1 - smooth(0, 0.35, s)); face(p, 0.3, -1); } if (c.bang(0)) { slam(c, 0.65, ['#b3abc4', '#8d84a0', '#e6dfea']); sound.quake(); } if (c.bang(-0.5)) TYPES.skate.voice.brum(); },
+      /* Skakar sprayburken och sprejar en regnbåge i huvudhöjd */
+      fargsvep(p, c) { const s = c.s; if (s < -0.1) { const k = sin(c.time * 26); set(p.R, 2.2 + 0.28 * k, 0.4, 0.9); set(p.L, 0.2, 0.7, 1.4); set(p.waist, -0.05, -0.55); set(p.head, 0, 0.35); face(p, 0.1, 0.1, 0.7); if (c.bang(-0.68)) TYPES.skate.voice.skaka(5); } else { p.snap = 2.4; const k = smooth(0, 0.4, s); set(p.R, 1.55, 0.7 - 1.1 * k, 0.1); set(p.L, -0.4, 0.6, 0.6); set(p.waist, 0.12, 0.75 - 1.3 * k); set(p.head, 0, -0.4 + 0.7 * k); face(p, 0.6, -0.5); if (c.dt && s < 0.4) spray({ x: c.at.x + 2.6 - 5.2 * k, y: 4.6, z: c.at.z + 2.6, n: 4, shape: ['moln', 'droppe'], color: ['#ff6a4d', '#ffc62e', '#1fb8bd', '#7a56e8', '#ff5fa2'], area: 0.4, speed: [0.5, 2], dir: [0, -4, 13], size: [0.3, 1], life: 0.7, gravity: 1, alpha: 0.85 }); } if (c.bang(-0.04)) sound.noise(0.75, 0.55, 5200, { type: 'highpass', room: 0.2 }); },
+      /* Rullar i väg ett jättehjul, som ett bowlingklot */
+      jattehjul(p, c) { const s = c.s, [n, o, q] = side(c), both = c.a.wide > 1; if (s < -0.1) { set(p[n], -1.25, 0.3, 0.1); set(p[o], both ? -1.25 : 0.8, 0.35, both ? 0.1 : 0.5); set(p.waist, 0.28, both ? 0 : -q * 0.5); face(p, 0.1, -0.9); } else { p.snap = 2.5; set(p[n], 1.8, 0.05, 0.1); set(p[o], both ? 1.8 : -0.5, 0.25, 0.2); set(p.waist, 0.66, both ? 0 : q * 0.35); set(p.head, -0.35); face(p, 0.6, -0.6); } if (c.bang(0)) { sound.toss(); sound.thud(); sound.noise(0.6, 0.35, 700); } },
+      /* Vrålar mot himlen så att konerna ramlar ned */
+      jattekon(p, c) { const s = c.s, k = sin(s * 42); arms(p, 2.8, 0.5 + 0.07 * k, 0.4); set(p.waist, -0.24); set(p.head, -0.45, 0, 0.04 * k); face(p, 1, -0.9); if (c.bang(-0.6)) TYPES.skate.voice.vral(); if (c.bang(-0.25)) shake(0.45); },
+    },
+    /* Stampar av ilska med händerna för öronen */
+    rage(p, c) { const t = c.t, k = t * 9.5, s = sin(k); cover(p); set(p.legL, max(0, s) * 0.95, 0.12); set(p.legR, max(0, -s) * 0.95, 0.12); set(p.waist, 0.16, 0, 0.12 * s); set(p.head, 0.1, 0.25 * s); face(p, 0.9, -1, 0.1); if (c.hit(0.02)) this.voice.vral(); for (const q of [0.33, 0.66, 0.99]) if (c.hit(q)) slam(c, 0.35, ['#b3abc4', '#e6dfea']); },
+    /* Kepsen glider ned över ögonen */
+    daze(p, c) { set(p.loose, -0.46, 0.3, 0.14 * sin(c.time * 2.4), 0.1); },
+    laugh(p, c) { chuckle(p, c, 13); if (c.f.mood.new) { c.f.mood.new = false; this.voice.skratt(); } }, grumble(p, c) { this.run(p, c); cover(p); set(p.head, 0.12, 0.3 * sin(c.time * 11)); face(p, 0, -1, 0.3); if (c.f.mood.new) { c.f.mood.new = false; this.voice.brum(); } },
+    /* En jättebräda rullar in. Trollet tittar på den, kliver upp, och upptäcker att det är världens roligaste. */
+    beaten(p, c) {
+      const t = c.t, F = c.b.friend, on = 1.75, high = 0.215 * 5.4; F.visible = true; F.rotation.set(0, P / 2, 0); F.scale.setScalar(1); if (t < 0.45) { knock(p, t); F.visible = false; return; }
+      const roll = smooth(0.45, 1.15, t); if (c.hit(0.5)) sound.noise(0.7, 0.4, 900); if (c.hit(1.15)) sound.clack();
+      if (t < on) { F.position.set(mix(-20, c.b.side, roll), 0, c.at.z); const k = clamp((t - 1.35) / (on - 1.35), 0, 1); p.y = k > 0 ? high * k + 3 * 4 * k * (1 - k) * 0.6 : 0; set(p.waist, k > 0 ? -0.05 : 0.3); set(p.head, k > 0 ? 0 : 0.4, t < 1.1 ? -0.5 : 0); arms(p, k > 0 ? 1.6 : 0.2, 0.6, 0.6); legs(p, k > 0 ? 0.9 : 0, 0.2); face(p, k > 0 ? 0.6 : 0.12, 0.9, 1.15); return; }
+      const q = t - on, go = smooth(0.5, 1, q), sway = sin(q * 9) * (1 - 0.5 * go), x = 0.9 * sin(q * 4.2) * (1 - go) + 24 * max(0, q - 0.55) ** 2; if (c.hit(on + 0.01)) { sound.land(1); shake(0.5); c.b.squash = 0.3; } if (c.hit(on + 0.2)) { this.voice.jippi(); confetti(c.at.x, 40, c.at.z); } if (c.hit(on + 0.75)) this.voice.skratt();
+      p.x = x; p.y = high; p.turn = 0.12; set(p.legL, 0.25, 0.5); set(p.legR, -0.25, 0.5); set(p.waist, 0.12, 0, 0.16 * sway); arms(p, 0.4, 1.45, 0.25); p.L[1] += 0.3 * sway; p.R[1] -= 0.3 * sway; set(p.head, 0, 0.3 + 0.75 * go, -0.1 * sway); face(p, 0.8, 0.7, 0.6); F.position.set(c.b.side + p.x, 0, c.at.z); F.rotation.z = 0.03 * sway;
+      if (c.dt && Math.random() < 0.4) spray({ x: c.at.x - 2, y: 0.2, z: c.at.z, n: 1, shape: 'moln', color: env.dust, area: 0.5, speed: 1, up: 1, size: [0.3, 0.8], life: 0.6, gravity: 1, alpha: 0.7 }); if (q > 1.65) { p.show = false; F.visible = false; }
     },
   },
 

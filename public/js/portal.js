@@ -11,6 +11,8 @@ import { prizeParts } from './bonus.js';
 import { findGeo } from './samling.js';
 import { starShape } from './krafter.js';
 import { amp, drum } from './musik.js';
+import { cone, wheel } from './skate.js';
+import { boardParts } from './bradan/foremal.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], R = 1.62, GOLD = '#ffc52e', RED = '#e8334a', path = Array.from({ length: 41 }, (_, i) => [Math.cos(i / 20 * P) * R, Math.sin(i / 20 * P) * R, 0]), cyl = new THREE.CylinderGeometry(1, 1, 1, 20);
 
@@ -22,6 +24,7 @@ const RINGS = {
   godis: () => [[new THREE.TorusGeometry(R, 0.32, 12, 52), '#dd9a4c'], [new THREE.TorusGeometry(R, 0.325, 12, 52), '#ff78ae', [0, 0, 0.075], O, [1, 1, 0.92]], ...spin(30, (a, i) => { const r = R + 0.17 * Math.sin(i * 2.4); return [[limb([[-0.07, 0, 0], [0.07, 0, 0]], 0.034, 6), ['#ffe04a', '#5ac8e0', '#ffffff', '#8a5ad0'][i % 4], [Math.cos(a) * r, Math.sin(a) * r, 0.36 - 0.55 * (r - R) ** 2], [0, 0, i * 1.7], I, 1.15]]; })],
   spel: () => Array.from({ length: 121 }, (_, i) => [i % 11 - 5, Math.floor(i / 11) - 5]).filter(([x, y]) => Math.abs(Math.hypot(x, y) * 0.42 - R - 0.06) < 0.22).map(([x, y]) => [rbox(0.41, 0.41, 0.46, 0.04), x === 0 || y === 0 ? GOLD : (x + y) % 2 ? '#7b4fd6' : '#ff8a2e', [x * 0.42, y * 0.42, 0], O, I, x === 0 || y === 0 ? 1.15 : 1.02]),
   musik: () => [[new THREE.TorusGeometry(R, 0.22, 12, 48), '#33313f'], ...spin(20, (a, i) => [[ball, [GOLD, '#ff6f9c', '#7fe6ff'][i % 3], [Math.cos(a) * R, Math.sin(a) * R, 0.2], O, [0.115, 0.115, 0.09], 1.9]]), ...[-1, 1].flatMap(s => onto(amp(0.95, 0.8), [s * 1.55, -R - 0.28, 0], [0, s * -0.2, 0]))],
+  skate: () => [[new THREE.TorusGeometry(R, 0.3, 14, 52), { a: '#ff6a4d', gloss: 0.5 }], [new THREE.TorusGeometry(R, 0.305, 14, 52), '#fffaf2', [0, 0, 0.06], O, [1, 1, 0.5]], ...spin(12, (a, i) => onto(wheel(['#ffc62e', '#1fb8bd', '#7a56e8', '#ff5fa2'][i % 4], '#fffaf2', 1), [Math.cos(a) * R, Math.sin(a) * R, 0.24], [0, P / 2, 0], 0.24)), ...[-1, 1].flatMap(s => onto(cone(), [s * 1.75, -R - 0.34, 0.1], [0, s, 0], 1.05))],
 };
 
 /* ---------- Saken i mitten, ungefär 1,6 meter stor ---------- */
@@ -31,11 +34,13 @@ const OWN = {
   djungel: () => [[limb(curve([[-0.55, 1, 0], [-0.4, 0.45, 0.05], [0.12, 0.1, 0.02], [0.1, -0.4, 0], [-0.1, -0.75, 0]], 24), 0.075, 8), '#4c9a34'], [lump([[-0.1, -0.82, 0, 0.17]], { k: 0.1, detail: 4 }), '#6bbd45'], ...[[-0.45, 0.6, 1], [0.02, 0.2, -1], [0.14, -0.18, 1]].map(([x, y, s]) => [blade(0.6, 0.3, { segs: 4, lift: 0.2, bend: 0.6 }), '#7ed04f', [x, y, 0], [0.9, s * P / 2, 0]])],
   godis: () => [[turned([[0.001, -0.62], [0.74, -0.62, 0.1], [0.78, -0.45, 0.12], [0.6, 0.2, 0.12], [0.42, 0.42, 0.06], [0.001, 0.48]], { sides: 48, lobes: 8 }), fade('#1fae58', '#8ff08a', -0.6, 0.5), O, O, I, 1.12], [lump([[0, 0.5, 0, 0.24], [0.02, 0.7, 0, 0.13]], { k: 0.12, detail: 5 }), '#ffffff'], [ball, RED, [0.02, 0.9, 0], O, [0.14, 0.14, 0.14], 1.1], ...[-1, 1].flatMap(s => [[ball, '#22212e', [s * 0.2, -0.08, 0.63], O, [0.09, 0.13, 0.05]], [ball, '#ffffff', [s * 0.2 - 0.03, -0.03, 0.68], O, [0.03, 0.04, 0.02], 1.3]]), [limb([[-0.14, -0.27, 0.68], [0, -0.33, 0.7], [0.14, -0.27, 0.68]], 0.025, 6), '#22212e']],
   musik: () => [...onto(drum('#d4213d', '#f2b32c', 1.1), [0, -0.1, 0], [0, 0, P / 2], 0.72), ...[-1, 1].flatMap(s => [[limb([[s * 0.95, 0.85, 0.2], [s * 0.12, 0.42, 0.1]], 0.05, 7), '#e6b878'], [ball, '#fff4dc', [s * 0.1, 0.42, 0.1], O, [0.1, 0.09, 0.09]]])],
+  // Brädan på väg upp ur en ramp
+  skate: () => [...onto(boardParts({ wheels: '#1fb8bd' }), [0.06, 0.24, 0], [P / 2 - 0.2, 0.2, -0.62], 1.25), [limb([[-0.95, -0.95, 0], [-0.2, -0.85, 0], [0.45, -0.5, 0], [0.8, 0, 0]], [0.12, 0.13, 0.13, 0.13], 8), { a: '#ff6a4d', gloss: 0.5 }]],
 };
 /* what = scenens namn, se scener.js */
 const geos = {}, geoOf = (key, make) => (geos[key] ??= make());
 const thingGeo = (what, name) => geoOf(what + name, () => (what === 'jakt' ? ballGeo(name) : what === 'bonus' ? build(prizeParts(name), 'ingen', 0.7) : name === 'spel' ? findGeo('kontroll') : build(OWN[name](), 'form', 0.6)));
-const SIZE = { jakt: 0.72, bonus: 1.35, egen: { vinter: 0.95, djungel: 1, godis: 1, spel: 1.7, musik: 1 } }, COLORS = { bonus: ['#c2410c', '#ffb52e', '#fff6cf'], jakt: ['#a30d3a', '#ff6a2e', '#ffeec0'], egen: ['#0b48c4', '#24c8f5', '#eaffff'], hemlig: ['#4a16c8', '#ff5fd0', '#fff0ff'] }, edge = makeEdge();
+const SIZE = { jakt: 0.72, bonus: 1.35, egen: { vinter: 0.95, djungel: 1, godis: 1, spel: 1.7, musik: 1, skate: 0.95 } }, COLORS = { bonus: ['#c2410c', '#ffb52e', '#fff6cf'], jakt: ['#a30d3a', '#ff6a2e', '#ffeec0'], egen: ['#0b48c4', '#24c8f5', '#eaffff'], hemlig: ['#4a16c8', '#ff5fd0', '#fff0ff'] }, edge = makeEdge();
 export const portalColor = what => COLORS[what][1];
 function makeThing(what, name, material) { const g = new Group(), s = SIZE[what]; g.add(new Mesh(thingGeo(what, name), material)); if (what === 'egen' && name === 'djungel') { const m = new Mesh(worlds.djungel.extra.monkey, material); m.position.set(0.32, -0.42, 0.18); m.rotation.y = -0.5; m.scale.setScalar(0.95); g.add(m); } g.scale.setScalar(s[name] ?? s); return g; }
 const cards = {};

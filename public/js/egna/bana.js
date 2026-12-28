@@ -40,7 +40,7 @@ export class OwnTrack extends Scene {
     const f = this.rules; if (!f.on) return undefined; const i = f.next; if (!i || f.over) return null;
     const eta = i.t - f.now, c = CONFIG.egen; if (eta > (i.cue ?? c.cue)) return null;
     i.z = -f.ahead(i.t); const left = clamp(eta / (i.cue ?? c.cue), 0, 1), now = eta < 0.5, base = { id: i, left, now, quiet: this.quiet, guide: this.guide };
-    if (i.need !== 'fil') return { ...base, cue: { hopp: 'hoppa', ducka: 'ducka', hand: 'upp' }[i.need], text: i.text };
+    if (i.need !== 'fil') return { ...base, cue: { hopp: 'hoppa', ducka: 'ducka', hand: 'upp', ben: 'ettben', luta: i.way < 0 ? 'lutaV' : 'lutaH' }[i.need], text: i.text };
     return { ...base, lane: i.lane, now: now && i.lane !== player.lane, cue: i.lane === player.lane ? 'bra' : i.lane < player.lane ? 'vanster' : 'hoger' };
   }
   guide = true;                                // gröna pilar på marken visar filen

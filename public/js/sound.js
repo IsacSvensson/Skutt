@@ -84,9 +84,22 @@ export const sound = {
     if (name === 'ducka') { this.tone(520, { len: 0.1, vol: 0.2 }); this.tone(390, { to: 200, len: 0.22, vol: 0.28, at: 0.1 }); }
     if (name === 'vanster' || name === 'hoger') { const pan = name === 'vanster' ? -1 : 1; this.tone(587, { len: 0.09, vol: 0.3, pan }); this.tone(587, { len: 0.12, vol: 0.3, pan, at: 0.14 }); }
     if (name === 'handV' || name === 'handH' || name === 'upp') this.tone(1319, { len: 0.2, vol: 0.18, type: 'sine', pan: name === 'handV' ? -0.8 : name === 'handH' ? 0.8 : 0 });
+    if (name === 'lutaV' || name === 'lutaH') { const pan = name === 'lutaV' ? -0.9 : 0.9; this.tone(494, { to: 740, len: 0.22, vol: 0.26, type: 'sine', pan }); this.tone(740, { len: 0.1, vol: 0.2, type: 'sine', pan, at: 0.22 }); }
+    if (name === 'ettben') [587, 740, 880].forEach((f, i) => this.tone(f, { at: i * 0.09, len: 0.16, vol: 0.2, type: 'sine' }));
     if (name === 'nere') { this.tone(520, { len: 0.1, vol: 0.2 }); this.tone(390, { to: 160, len: 0.55, vol: 0.28, at: 0.1 }); }
     if (name === 'spring' || name === 'jakt') [523, 659, 523, 659].forEach((f, i) => this.tone(f, { at: i * 0.08, len: 0.08, vol: 0.22 }));
-    voice.say(text ?? { hoppa: 'Hoppa!', ducka: 'Ducka!', nere: 'Ducka länge!', spring: 'Spring!', jakt: 'Spring!', upp: 'Upp med handen!', vanster: 'Vänster!', hoger: 'Höger!' }[name]);
+    voice.say(text ?? { hoppa: 'Hoppa!', ducka: 'Ducka!', nere: 'Ducka länge!', spring: 'Spring!', jakt: 'Spring!', lutaV: 'Luta vänster!', lutaH: 'Luta höger!', ettben: 'Stå på ett ben!', upp: 'Upp med handen!', vanster: 'Vänster!', hoger: 'Höger!' }[name]);
+  },
+  /* Brädan: smällen mot asfalten i ett hopp, landningen på räcket, skrapet längs det, och glädjen efter ett trick */
+  ollie(k = 1) { this.tone(230, { to: 95, len: 0.06, type: 'square', vol: 0.1 * k }); this.noise(0.05, 0.42 * k, 2100, { type: 'bandpass' }); this.noise(0.28, 0.16 * k, 1300, { at: 0.05 }); },
+  clack() { this.tone(880, { to: 610, len: 0.09, type: 'square', vol: 0.07, room: 0.3 }); this.tone(1980, { len: 0.22, type: 'sine', vol: 0.08, room: 0.4 }); this.noise(0.06, 0.4, 2800, { type: 'bandpass' }); },
+  grind() { this.noise(0.13, 0.15, 3000 + Math.random() * 900, { type: 'bandpass' }); this.tone(1180 + Math.random() * 160, { len: 0.1, type: 'sawtooth', vol: 0.014 }); },
+  trick() { [659, 831, 988, 1319].forEach((f, i) => this.tone(f, { at: i * 0.06, len: 0.18, vol: 0.2 })); this.noise(0.3, 0.2, 3400, { at: 0.05 }); },
+  /* Hjulen mot marken, hela tiden. Svagt brus som följer farten. much = 0 till 1, hz = tonhöjd. */
+  roll(much, hz) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    if (!this.wheels) { if (!much) return; const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = this.hiss; src.loop = true; f.type = 'bandpass'; f.Q.value = 1.1; g.gain.value = 0; src.connect(f).connect(g).connect(this.out); src.start(); this.wheels = { f, g, v: 0 }; }
+    const w = this.wheels, v = this.on ? much * 0.075 : 0; if (Math.abs(v - w.v) < 0.002 && v) return; if (v === w.v) return; w.v = v; w.g.gain.setTargetAtTime(v, t, 0.06); w.f.frequency.setTargetAtTime(hz, t, 0.1);
   },
   star(n) { this.tone(1047 * 2 ** (n / 12), { len: 0.1, vol: 0.16, type: 'sine' }); },
   find() { [659, 784, 988, 1319, 1568].forEach((f, i) => this.tone(f, { at: i * 0.07, len: 0.35, vol: 0.24 })); },
@@ -133,7 +146,7 @@ export const sound = {
   flutter(world) {
     for (let i = 0; i < 9; i++) this.noise(0.05, 0.22 * (1 - i / 11), 1500 - i * 80, { at: i * 0.055, type: 'bandpass', room: 0.2 });
     ({ vinter: () => [0.05, 0.22, 0.31].forEach(at => this.tone(2300, { to: 1850, len: 0.1, vol: 0.06, type: 'sine', at, room: 0.4 })), djungel: () => [0.04, 0.3].forEach((at, i) => this.vocal('a', 940 + i * 90, { to: 700, len: 0.15, vol: 0.1, rough: 0.7, at })),
-      godis: () => [1568, 1976, 2349, 2637].forEach((f, i) => this.tone(f, { len: 0.22, vol: 0.055, type: 'sine', at: 0.04 + i * 0.06, room: 0.5 })), spel: () => [880, 1175, 1568].forEach((f, i) => this.tone(f, { len: 0.06, vol: 0.045, type: 'square', at: 0.04 + i * 0.07 })), musik: () => [0.05, 0.36].forEach(at => this.vocal('u', 330, { to: 270, len: 0.26, vol: 0.06, rough: 0.6, at })) })[world]?.();
+      godis: () => [1568, 1976, 2349, 2637].forEach((f, i) => this.tone(f, { len: 0.22, vol: 0.055, type: 'sine', at: 0.04 + i * 0.06, room: 0.5 })), spel: () => [880, 1175, 1568].forEach((f, i) => this.tone(f, { len: 0.06, vol: 0.045, type: 'square', at: 0.04 + i * 0.07 })), musik: () => [0.05, 0.36].forEach(at => this.vocal('u', 330, { to: 270, len: 0.26, vol: 0.06, rough: 0.6, at })), skate: () => [0.04, 0.2, 0.34].forEach(at => this.tone(1480, { to: 960, len: 0.16, vol: 0.05, at, room: 0.5 })) })[world]?.();
   },
   /* Tunga steg bredvid vägen, near = 0 till 1. Och elefantens trumpetstöt. */
   stomp(near) { if (near > 0.05) { this.tone(74, { to: 42, len: 0.16, vol: 0.3 * near, type: 'sine' }); this.noise(0.08, 0.16 * near, 320); } },

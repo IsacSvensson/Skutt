@@ -4,7 +4,8 @@
      gap = den öppna munnen [höjd, djup, bredd, höjd], jaw = en käke som fälls ned i stället. loose = saker som sitter löst, till exempel kronan.
    Hur de rör sig står i figur.js, och hur de beter sig i typer.js. */
 import * as THREE from '/vendor/three/three.module.js';
-import { lump, limb, rbox, turned, spin, fade, swirl, striped, swirlBall, curve, blade } from '../former.js';
+import { lump, limb, rbox, turned, spin, fade, swirl, striped, swirlBall, curve, blade, onto } from '../former.js';
+import { boardParts } from '../bradan/foremal.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], INK = '#1b2f45', WHITE = '#ffffff';
 /* Fästpunkter i meter. waist = midjan som överkroppen böjer sig kring, fore = armbågen räknad från axeln. */
@@ -110,9 +111,32 @@ function rocker() {
     leg: [[lump([[0, 0, 0, 0.66], [0, -0.75, 0, 0.5], [0, -1.2, 0.05, 0.46]], { k: 0.35, detail: 6 }), fade('#22264a', '#3f4a86', -1.6, 0.2)], [lump([[0, -1.45, 0.2, 0.44], [0, -1.55, 0.68, 0.36]], { k: 0.25, detail: 6 }), RED], [rbox(0.92, 0.18, 1.5, 0.08), CREAM, [0, -1.76, 0.42]], ...[0, 1, 2].map(i => [rbox(0.42, 0.06, 0.07, 0.02), WHITE, [0, -1.2 - i * 0.09, 0.64 + i * 0.13], [0.6, 0, 0], I, 1.1])],
   };
 }
-export const BOSSES = { vinter: yeti, djungel: gorilla, godis: jelly, spel: volcanosaur, musik: rocker };
-/* Det som blir kvar när jätten är borta: en liten snögubbe med samma horn och halsduk */
+/* Betongtrollet: ett surt troll av gammal betong. Någon har målat på det medan det sov, och kepsen sitter bak och fram. */
+function troll() {
+  const STONE = fade('#7f7690', '#d9d1dc', 0.8, 5), DEEP = '#6d6480', CORAL = '#ff6a4d', SUN = '#ffc62e', SEA = '#1fb8bd', PINK = '#ff5fa2', GRAPE = '#7a56e8', RUST = '#c0623c';
+  const splat = (k, x, y, z, r, tilt = 0, turn = 0) => [[lump([[0, 0, 0, r], [r * 0.8, r * 0.35, 0, r * 0.45], [-r * 0.7, r * 0.5, 0, r * 0.4], [r * 0.2, -r * 0.95, 0, r * 0.35], [-r * 0.5, -r * 0.7, 0, r * 0.35], [r * 0.25, -r * 1.7, 0, r * 0.16]], { k: r * 0.35, detail: 7 }), { a: k, gloss: 0.5 }, [x, y, z], [tilt, turn, 0], [1, 1, 0.22], 1.08]], crack = (pts, r = 0.035) => [limb(pts, [0.012, r, r, 0.012], 5), '#5a5170'];
+  return {
+    body: [[lump([[0, 2.35, 0, 1.55], [0, 3.3, -0.02, 1.5], [-1.05, 3.95, 0, 0.78], [1.05, 3.95, 0, 0.78], [0, 1.6, 0, 1.25]], { k: 0.42, detail: 9, rough: 0.05, freq: 2.6 }), STONE], ...splat(SEA, -0.72, 3.15, 1.36, 0.5, -0.06, -0.42), ...splat(CORAL, 0.66, 2.5, 1.44, 0.58, 0.04, 0.4), ...splat(SUN, 0.35, 3.62, 1.32, 0.3, -0.3, 0.2), ...splat(PINK, -0.55, 1.95, 1.36, 0.32, 0.25, -0.34),
+      crack([[-1.2, 2.6, 1.02], [-0.9, 2.42, 1.28], [-0.98, 2.2, 1.24], [-0.74, 2.05, 1.38]]), crack([[1.25, 3.5, 0.9], [1.05, 3.2, 1.14], [1.16, 2.98, 1.08], [1.0, 2.8, 1.25]]),
+      // Armeringsjärn som sticker ut, och en liten palm som har slagit rot på axeln
+      ...[[-1.15, 4.4, -0.3, -0.3, 0.5], [-0.85, 4.5, -0.45, -0.05, 0.75], [1.4, 4.3, -0.35, 0.35, 0.45]].map(([x, y, z, dx, h]) => [limb([[x, y - 0.2, z], [x + dx * 0.4, y + h * 0.6, z], [x + dx * 1.5, y + h, z + 0.1]], 0.07, 6), RUST]),
+      [limb([[1.05, 4.5, -0.1], [1.12, 4.85, -0.1], [1.25, 5.15, -0.08]], [0.09, 0.07, 0.06], 6), '#a87a52'], ...spin(7, a => [[blade(0.62, 0.17, { segs: 4, lift: 0.6, bend: 1.3, fold: 0.3 }), '#4fb35c', [1.25, 5.13, -0.08], [0, a, 0]]]),
+      [rbox(2.7, 0.42, 2.1, 0.18), DEEP, [0, 1.42, 0]], ...[-0.9, -0.3, 0.3, 0.9].map((x, i) => [rbox(0.32, 0.43, 2.14, 0.04), i % 2 ? '#ffffff' : SUN, [x, 1.42, 0], [0, 0, 0.25]])],
+    head: [[lump([[0, 0.78, -0.02, 0.98], [0, 0.22, 0.2, 0.86], [-0.6, 0.2, 0.18, 0.46], [0.6, 0.2, 0.18, 0.46], [0, 1.15, -0.1, 0.8]], { k: 0.3, detail: 9, rough: 0.035, freq: 3 }), fade('#8f86a0', '#d9d1dc', -0.4, 1.5)], [lump([[0, 0.62, 1.12, 0.26], [0, 0.52, 1.22, 0.24]], { k: 0.15, detail: 5 }), '#b3a9be'], ...[-1, 1].flatMap(a => [[lump([[a * 1.0, 0.72, -0.05, 0.24], [a * 1.28, 0.95, -0.12, 0.17], [a * 1.42, 1.1, -0.15, 0.08]], { k: 0.2, detail: 5 }), '#b3a9be'], [ball, DEEP, [a * 1.1, 0.8, 0.1], [0, 0, a * 0.6], [0.16, 0.1, 0.08]]]),
+      crack([[0.55, 1.5, 0.72], [0.7, 1.25, 0.76], [0.6, 1.1, 0.86], [0.78, 0.95, 0.78]], 0.028), ...splat(GRAPE, -0.72, 0.42, 0.82, 0.2, 0, -0.7)],
+    loose: { on: 'head', at: [0, 1.42, -0.02], parts: [[turned([[1.02, -0.12], [1.05, 0.02], [0.98, 0.32], [0.72, 0.62], [0.36, 0.78], [0.001, 0.82]], { sides: 30 }), { a: CORAL, gloss: 0.2 }], [turned([[1.03, -0.16], [1.08, -0.1], [1.08, 0.04], [1.04, 0.08]], { sides: 30 }), GRAPE], [ball, SUN, [0, 0.83, 0], O, [0.13, 0.09, 0.13]], ...spin(6, a => [[limb([0, 0.25, 0.5, 0.75, 1].map(t => { const q = t * P / 2; return [Math.sin(a) * Math.cos(q) * 1.0, 0.05 + Math.sin(q) * 0.76, Math.cos(a) * Math.cos(q) * 1.0]; }), 0.022, 4), '#d94c34']]),
+      // Skärmen pekar bakåt, och i gluggen fram syns pannan
+      [lump([[-0.55, -0.02, -1.15, 0.4], [0, 0, -1.4, 0.5], [0.55, -0.02, -1.15, 0.4], [0, 0, -0.95, 0.5]], { k: 0.3, detail: 7 }), { a: GRAPE, gloss: 0.3 }, [0, -0.02, 0], [-0.1, 0, 0], [1, 0.16, 1]], [ball, '#a89fb4', [0, 0.02, 0.93], O, [0.42, 0.3, 0.17]], [rbox(0.92, 0.13, 0.08, 0.04), GRAPE, [0, -0.08, 1.07]], [rbox(0.16, 0.18, 0.05, 0.02), SUN, [0.1, -0.08, 1.11], O, I, 1.15], ...onto([[rbox(0.5, 0.42, 0.06, 0.06), '#ffffff'], [ball, SEA, [0, 0, 0.03], O, [0.14, 0.14, 0.04]]], [0, 0.42, -0.88], [-0.45, P, 0])] },
+    eyes: [0.98, 0.86, 0.36, 0.3, '#e8871e'], brows: [1.34, 1.02, 0.37, 0.36, '#5f5674'], mouth: [[limb([-1, -0.5, 0, 0.5, 1].map(q => [q * 0.5, 0.2 - q * q * 0.13, 1.03 - Math.abs(q) * 0.1]), [0.05, 0.12, 0.14, 0.12, 0.05], 8), '#3f2f4a'], ...[-0.3, 0.3].map(x => [turned([[0.12, 0], [0.09, 0.16], [0.001, 0.24]], { sides: 7 }), WHITE, [x, 0.14, 1.1], O, I, 1.1])], gap: [0.16, 1.02, 0.46, 0.33], dizzy: [...dizzy(0.98, 0.86, 0.36, 0.3), [ball, '#3f2f4a', [0, 0.14, 1.04], O, [0.26, 0.2, 0.12]]],
+    arm: [[lump([[0, 0, 0, 0.66], [0.12, -0.62, 0, 0.5], [0.12, -1.2, 0, 0.46]], { k: 0.4, detail: 7, rough: 0.03, freq: 4 }), fade('#8f86a0', '#d0c7d4', -1.6, 0.5)], [new THREE.TorusGeometry(0.53, 0.09, 8, 22), SUN, [0.12, -0.72, 0], [P / 2, 0, 0], [1, 1, 1], 1.05]],
+    fore: [[lump([[0, 0, 0, 0.48], [0, -0.55, 0.06, 0.58], [0, -0.95, 0.12, 0.6]], { k: 0.35, detail: 7, rough: 0.03, freq: 4 }), fade('#7f7690', '#bcb2c4', -1.5, 0.4)], [lump([[0, -1.3, 0.2, 0.55], [-0.3, -1.52, 0.42, 0.26], [0, -1.58, 0.46, 0.27], [0.3, -1.52, 0.42, 0.26], [-0.44, -1.18, 0.5, 0.2]], { k: 0.14, detail: 7 }), '#a89fb4'], ...splat(SEA, 0.3, -0.7, 0.58, 0.2, 0, 0.4)],
+    leg: [[lump([[0, 0, 0, 0.7], [0, -0.7, 0, 0.56], [0, -1.25, 0.05, 0.55]], { k: 0.35, detail: 6, rough: 0.03, freq: 4 }), fade('#6d6480', '#a89fb4', -1.6, 0.3)], [lump([[0, -1.5, 0.15, 0.52], [-0.24, -1.6, 0.62, 0.3], [0.24, -1.6, 0.62, 0.3]], { k: 0.18, detail: 6 }), '#8f86a0', O, O, [1, 1.02, 1]], ...[-0.3, 0, 0.3].map(x => [ball, '#d9d1dc', [x, -1.62, 0.9], O, [0.13, 0.11, 0.08]]), ...splat(PINK, 0.1, -0.75, 0.54, 0.2)],
+  };
+}
+export const BOSSES = { vinter: yeti, djungel: gorilla, godis: jelly, spel: volcanosaur, musik: rocker, skate: troll };
+/* Det som blir kvar när jätten är borta: en liten snögubbe med samma horn och halsduk. Eller det som jätten åker därifrån på. */
 export const FRIENDS = {
+  skate: () => onto(boardParts({ art: ['#ff5fa2', '#ffc62e', '#1fb8bd'], wheels: '#ff6a4d' }), O, O, 5.4),
   vinter: () => [[lump([[0, 0.42, 0, 0.46], [0, 1.02, 0, 0.36]], { k: 0.12, detail: 7, rough: 0.03, freq: 6 }), fade('#a9cfeb', '#ffffff', 0, 0.9)], ...[-1, 1].flatMap(a => [[ball, INK, [a * 0.13, 1.12, 0.32], O, [0.055, 0.07, 0.04]], [ball, WHITE, [a * 0.13 + 0.02, 1.145, 0.355], O, [0.018, 0.018, 0.014], 1.4], [ball, '#ffb3b3', [a * 0.22, 1, 0.28], O, [0.06, 0.04, 0.03], 1.1], [limb([[a * 0.22, 1.28, 0], [a * 0.36, 1.38, 0.03], [a * 0.4, 1.54, 0.06]], [0.08, 0.06, 0.015], 8), fade('#c99b62', '#fff0d0', 1.25, 1.5)], [limb([[a * 0.4, 0.62, 0], [a * 0.66, 0.86, 0.06], [a * 0.8, 1.16, 0.08]], [0.035, 0.03, 0.02], 6), '#6a4a34'], [limb([[a * 0.7, 0.95, 0.06], [a * 0.84, 1.0, 0.1]], [0.022, 0.014], 5), '#6a4a34']]),
     [turned([[0.05, 0], [0.035, 0.12], [0.001, 0.26]], { sides: 9 }), '#ff8a2e', [0, 1.05, 0.33], [P / 2, 0, 0]], [limb([-1, -0.5, 0, 0.5, 1].map(q => [q * 0.13, 0.93 + q * q * 0.05, 0.345 - q * q * 0.02]), [0.012, 0.022, 0.025, 0.022, 0.012], 6), INK], [new THREE.TorusGeometry(0.31, 0.085, 9, 22), '#d62839', [0, 0.79, 0], [P / 2, 0, 0]], [rbox(0.16, 0.4, 0.08, 0.03), '#d62839', [0.2, 0.6, 0.38], [-0.2, 0, 0.12]], ...[0.55, 0.36].map(y => [ball, INK, [0, y, 0.45], O, [0.04, 0.04, 0.03]])],
 };

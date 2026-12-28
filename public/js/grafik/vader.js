@@ -22,6 +22,8 @@ export const WEATHER = {
   aska: { shape: ['ruta', 'gnista'], color: ['#ffb04a', '#ff6a3a'], size: 0.055, amount: 0.34, fall: -1.4, swing: 1, wind: 1.2, glow: 1 },
   regn: { shape: ['gnista', 'gnista'], color: ['#cfe4f6', '#a8cdee'], size: 0.06, amount: 0.85, fall: 17, swing: 0, wind: -2, back: 2, streak: 5, alpha: 0.75, wet: 0.85, veil: 0.2, sway: 1.8 },
   musik: { shape: ['prick', 'not'], color: ['#ffdf9a', '#ff9ac0'], size: 0.075, amount: 0.15, fall: -0.25, swing: 1.1, glow: 0.7 },
+  skate: { shape: ['prick', 'blink'], color: ['#fff6d8', '#ffffff'], size: 0.06, amount: 0.14, fall: 0.2, swing: 1, wind: -1.2, glow: 0.5 },
+  strandgnistor: { shape: ['prick', 'blink'], color: ['#ff9cdc', '#8cf0f4'], size: 0.08, amount: 0.2, fall: -0.3, swing: 1.2, glow: 1 },
   // Väder som drar förbi en stund (se liv/himlen.js)
   snoby: { shape: ['prick', 'flinga'], size: 0.115, amount: 1, fall: 3, swing: 0.8, wind: -7, back: 4, streak: 0.4, alpha: 1, veil: 0.75, sway: 3 },
   skur: { shape: ['gnista', 'gnista'], color: ['#ffffff', '#cdeaff'], size: 0.06, amount: 0.9, fall: 16, swing: 0, wind: -1, back: 2, streak: 5, alpha: 0.85, wet: 0.9, veil: 0.25, sway: 2 },
@@ -29,11 +31,12 @@ export const WEATHER = {
   strosselregn: { shape: ['strossel', 'strossel'], size: 0.16, amount: 0.72, fall: 4.6, swing: 0.25, many: 1, sway: 1.4 },
   pixelregn: { shape: ['ruta', 'ruta'], size: 0.12, amount: 0.62, fall: 5, swing: 0, glow: 0.35, many: 1, sway: 1.3 },
   konfettiregn: { shape: ['konfetti', 'konfetti'], size: 0.14, amount: 0.72, fall: 1.9, swing: 1.3, glow: 0.5, many: 1, sway: 1.4 },
+  sandvind: { shape: ['prick', 'prick'], color: ['#ffe9bc', '#ffffff'], size: 0.075, amount: 0.8, fall: 0.5, swing: 0.5, wind: -13, back: 5, streak: 1.3, alpha: 0.75, veil: 0.15, sway: 3.6 },
   uppehall: { shape: ['prick', 'prick'], color: ['#fff6c8', '#ffffff'], size: 0.06, amount: 0.12, fall: 0.2, swing: 1, glow: 0.8 },
   stjarnfall: { shape: ['blink', 'blink'], color: ['#ffffff', '#ffe9a8'], size: 0.085, amount: 0.22, fall: 0.5, swing: 0.8, glow: 1 },
   scengnistor: { shape: ['blink', 'konfetti'], color: ['#ffe39a', '#8cf0ff'], size: 0.085, amount: 0.3, fall: 0.7, swing: 1, glow: 0.7 },
 };
-const THEME = { djungelnatt: 'eldflugor', guldstaden: 'guldstoft', lakritsnatt: 'sockersno', lavahimmel: 'aska', ovader: 'regn', regnkvall: 'regn', scenljus: 'scengnistor' };
+const THEME = { djungelnatt: 'eldflugor', guldstaden: 'guldstoft', lakritsnatt: 'sockersno', lavahimmel: 'aska', ovader: 'regn', regnkvall: 'regn', scenljus: 'scengnistor', neonstrand: 'strandgnistor' };
 
 const w = makeWeather(1100); scene.add(w.mesh); const now = { ...BASE }, NUMBERS = ['size', 'amount', 'fall', 'swing', 'wind', 'back', 'streak', 'glow', 'alpha', 'many', 'wet', 'veil', 'sway'];
 let base = 'vinter', extra = null, shown = null;

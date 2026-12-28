@@ -1,5 +1,5 @@
 /* Reglerna för världarnas egna banor. En bana är en lista med moment som kommer mot figuren, och varje moment har en tid och en rörelse:
-     fil = stå i rätt fil, hopp = hoppa, ducka = ducka, hand = upp med handen.
+     fil = stå i rätt fil, hopp = hoppa, ducka = ducka, hand = upp med handen, luta = luta sig åt way, ben = stå på ett ben.
    Ingen kan förlora: den som missar ett moment får bara inga poäng för det. Filen vet inget om bilden eller ljudet, så allt testas i Node. */
 import { CONFIG } from '../config.js';
 import { clamp, mix } from '../util.js';
@@ -80,6 +80,20 @@ export const PLANS = {
     });
     const from = start + notes.length * gap; return { items, song, beat: gap / 2, start, solo: [from, from + 4.2], length: from + 4.6 };
   },
+
+  /* Skateparken: en ramp, ett räcke och en låda för manual, om och om igen, och sist en jätteramp över poolen.
+     Före varje sak byter man fil. ramps = [kanten, fil], rails och pads = [början, slutet, fil] */
+  skate({ gap, count, lane, random }) {
+    const items = [], ramps = [], rails = [], pads = [], next = walker(lane, random), first = random() < 0.5; let t = 1.6, way = random() < 0.5 ? -1 : 1;
+    for (let i = 0; i < count; i++) {
+      const here = next(), kind = ['ramp', first ? 'racke' : 'manual', first ? 'manual' : 'racke'][i % 3]; items.push({ t, need: 'fil', kind: 'led', lane: here, late: 0.1 }); t += gap;
+      if (kind === 'ramp') { items.push({ t, need: 'hopp', kind, lane: here, early: 0.5, late: 0.25, points: 8 }); ramps.push([t, here]); t += 1.75; continue; }
+      const from = t - 0.3, rail = kind === 'racke'; t += rail ? 0.95 : 0.8; for (let n = 0; n < 2; n++, t += rail ? 1.45 : 1.3) { items.push(rail ? { t, need: 'luta', kind, lane: here, way, early: 0.9, late: 0.4, cue: 1.2, points: 6 } : { t, need: 'ben', kind, lane: here, early: 0.35, late: 0.5, cue: n ? 1.25 : 1.9, points: 6 }); way = -way; }
+      const to = t - (rail ? 0.85 : 0.75); (rail ? rails : pads).push([from, to, here]); t = to + 0.65;
+    }
+    t += 1; items.push({ t, need: 'hopp', kind: 'jatteramp', early: 0.5, late: 0.25, points: 10 });
+    return { items, ramps, rails, pads, jump: t, length: t + 4.6 };
+  },
 };
 
 /* Hopp och duckningar som görs på sekunden när får en egen belöning. Handen räknas inte, den får gärna vara uppe i god tid. */
@@ -92,6 +106,8 @@ const MOVES = {
   hopp: (i, p, since, c) => early(i, since, p.hop, c),
   ducka: (i, p, since, c) => early(i, since, p.duck, c),
   hand: (i, p, since, c) => early(i, since, p.hand, c),
+  luta: (i, p, since, c) => early(i, since, p.luta[i.way < 0 ? 0 : 1], c),
+  ben: (i, p, since, c) => early(i, since, p.ben, c),
   fri: () => true,
 };
 export const MEDALS = [[0.85, 'guld'], [0.6, 'silver'], [0, 'brons']];
@@ -126,7 +142,7 @@ export class Track extends Stages {
     if (this.running && this.now >= this.length) return this.go('ut');
     return this.over && this.t >= CONFIG.egen.outro ? 'slut' : null;
   }
-  /* Svarar med momenten som just har avgjorts. p = { x, hop, duck, hand }. Ett moment avgörs när det når figuren, även om rörelsen kom lite tidigare. */
+  /* Svarar med momenten som just har avgjorts. p = { x, hop, duck, hand } och för skateparken luta: [vänster, höger] och ben, i sekunder sedan rörelsen. Ett moment avgörs när det når figuren, även om rörelsen kom lite tidigare. */
   judge(p) {
     const c = CONFIG.egen, done = []; if (!this.running) return done;
     for (let n = this.first; n < this.items.length; n++) {

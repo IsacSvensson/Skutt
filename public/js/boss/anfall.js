@@ -11,6 +11,7 @@ import { spray } from '../grafik/partiklar.js';
 import { blade, curve, dusted, eyes, fade, limb, lump, pond, rbox, spin, striped, swirl, swirlBall, turned } from '../former.js';
 import { grid, raise } from '../rutor.js';
 import { game } from '../spel/lage.js';
+import { treads, wheel } from '../skate.js';
 import { ATTACKS } from './regler.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], WHITE = '#ffffff';
@@ -134,6 +135,20 @@ const MADE = {
     skiva: thing([['#ff5fa8', '#ffe14a'], ['#ffb03a', '#4fd8ff'], ['#4fd8ff', '#ff5fa8']].map(([label, rim]) => () => [[turned([[0.001, -0.09], [1.02, -0.09], [1.08, 0], [1.02, 0.09], [0.001, 0.09]], { sides: 40 }), blank('#25222f', 0.95), O, [P / 2, 0, 0]], ...[0.58, 0.7, 0.82, 0.94].map(r => [new THREE.TorusGeometry(r, 0.012, 4, 40), blank('#5a5570', 0.9), [0, 0, 0.09], O, I, 1.05]), [new THREE.TorusGeometry(1.06, 0.045, 6, 44), rim, O, O, I, 1.45], [turned([[0.001, 0], [0.46, 0], [0.48, 0.03], [0.46, 0.06], [0.001, 0.06]], { sides: 28 }), label, [0, 0, 0.07], [P / 2, 0, 0], I, 1.12], ...eyes(0.12, 0.13, 0.17, 0.13), [ball, '#4a1230', [0, -0.18, 0.13], O, [0.16, 0.13, 0.04]], ...[-1, 1].map(s => [limb([[s * 0.2, 0.62, 0.11], [s * 0.62, 0.42, 0.11], [s * 0.76, 0.06, 0.11]], [0.004, 0.05, 0.004], 4), '#8f8aa8', O, O, I, 1.15])]), 'ingen',
       (m, q, o) => { const k = q.eta * 5; m.position.y = 1.14 + 0.35 * Math.abs(Math.sin(k)) * Math.min(1, q.eta); m.rotation.set(-0.12, 0.35 * Math.sin(q.eta * 3), Math.sin(k * 1.1) * 0.9 + q.eta * 6 * (o.userData.order ? -1 : 1)); m.scale.setScalar(0.35 + 0.65 * q.up); },
       (q, o, dt) => drip(o, dt, 0.08, () => spray({ x: o.userData.x + (Math.random() - 0.5) * 1.4, y: 1 + Math.random(), z: q.z - 0.2, n: 1, shape: 'not', color: ['#ff5fa8', '#ffe14a', '#4fd8ff'], speed: 0.6, up: [0.6, 1.4], size: [0.26, 0.14], life: 0.7, gravity: 0, spin: 2 }))),
+  },
+  skate: {
+    // Asfalten reser sig i skivor, en efter en
+    asfaltvag: wave(() => [[rbox(0.55, 0.92, 0.2, 0.05), fade('#6f668a', '#cfc6dc', 0, 0.95), [0, 0.42, 0], [0.3, 0, 0]], [rbox(0.56, 0.13, 0.22, 0.04), '#ffd25a', [0, 0.82, 0.13], [0.3, 0, 0], I, 1.2], [lump([[0.12, 0.1, 0.32, 0.17], [-0.16, 0.06, 0.36, 0.13]], { k: 0.06, detail: 3, rough: 0.05, freq: 6 }), '#8d84a0']], 'mark',
+      (a, i, q) => { const h = hash(i); a.position.z = 0.12 * Math.sin(i * 1.9) - 0.03 * across(i) ** 2; a.position.y = 0.1 * Math.abs(Math.sin(q.t * 11 + i * 0.9)) - 0.06; a.rotation.set(0.12 * Math.sin(q.t * 11 + i * 0.9), (h - 0.5) * 0.3, (h - 0.5) * 0.24); a.scale.set(1, Math.max(0.02, (0.84 + 0.26 * h) * q.up), 1); },
+      (q, o, dt) => drip(o, dt, 0.04, () => spray({ x: side(), y: 0.3, z: q.z - 0.3, n: 1, shape: ['moln', 'ruta'], color: ['#b3abc4', '#e6dfea', '#8d84a0'], area: 0.2, speed: 0.8, up: [1, 3], size: [0.2, 0.5], life: 0.6, gravity: 6, alpha: 0.8, spin: 4 }))),
+    // Ett band av våt färg i huvudhöjd, i regnbågens färger
+    fargsvep: wave(() => [...['#ff6a4d', '#ffc62e', '#1fb8bd', '#7a56e8', '#ff5fa2'].map((k, i) => [rbox(0.6, 0.18, 0.3 - Math.abs(i - 2) * 0.03, 0.06), { a: k, gloss: 0.8 }, [0, 0.32 - i * 0.16, 0], O, I, 1.35]), [lump([[0.1, -0.4, 0, 0.09], [0.1, -0.54, 0, 0.07]], { k: 0.08, detail: 4 }), { a: '#ff5fa2', gloss: 0.8 }, O, O, I, 1.3]], 'ingen',
+      (a, i, q) => { const [y, z] = ripple(across(i), q.t); a.position.y = 1.92 + y * 0.6 + (1 - q.up) * 1.6; a.position.z = z; a.position.x *= 0.25 + 0.75 * q.up; a.rotation.set(0, 0.25 * Math.sin(q.t * 6.5 + across(i)), 0.12 * Math.cos(q.t * 8.5 + across(i) * 1.35)); },
+      (q, o, dt) => drip(o, dt, 0.04, () => spray({ x: side(), y: 1.4, z: q.z, n: 1, shape: 'droppe', color: ['#ff6a4d', '#ffc62e', '#1fb8bd', '#7a56e8', '#ff5fa2'], area: 0.1, speed: 0.4, up: [-0.4, 0.6], size: [0.14, 0.09], life: 0.6, gravity: 9 }))),
+    // Ett skateboardhjul i jätteformat, med ränder runt om så att det syns att det rullar
+    jattehjul: thing([['#ffc62e', '#ff6a4d'], ['#1fb8bd', '#fffaf2'], ['#ff5fa2', '#ffc62e']].map(([k, d]) => () => [...wheel(k, WHITE, 0.9), ...treads(d, 0.9)]), 'ingen',
+      (m, q, o) => { m.position.y = 1.08 + 0.3 * Math.abs(Math.sin(q.eta * 5)) * Math.min(1, q.eta); m.rotation.set(-q.eta * 9, 0, 0.09 * Math.sin(q.eta * 7 + o.userData.x)); m.scale.setScalar((0.35 + 0.65 * q.up) * 1.08); },
+      (q, o, dt) => drip(o, dt, 0.05, () => spray({ x: o.userData.x + (Math.random() - 0.5), y: 0.15, z: q.z - 0.8, n: 1, shape: 'moln', color: ['#ffffff', '#d9d1dc'], area: 0.3, speed: 0.6, up: [0.5, 1.4], size: [0.25, 0.7], life: 0.55, gravity: 0, alpha: 0.65 }))),
   },
 };
 
