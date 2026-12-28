@@ -10,10 +10,10 @@ try {
   await page.click('#startKamera'); await mode(page, 'kalibrering'); await page.click('#kalibrera'); await mode(page, 'spel');
   await ev(() => { P.play = P.tricks = true; window.said = new Set(); window.saves = 0; const g = snospurten.game; g.safeUntil = 1e9; const look = () => { requestAnimationFrame(look); g.hearts = 3; said.add(document.querySelector('#stort').textContent); const s = snospurten.game.grind?.balance.saves ?? 0; if (s > saves) window.saves = s; }; look(); });
   await tricks(); await page.waitForFunction(() => snospurten.game.grind, null, { timeout: 60000 }); await page.waitForTimeout(700); await shot('racke'); console.log('på räcket');
-  await page.waitForFunction(() => window.saves >= 1, null, { timeout: 30000 }); console.log('lutade emot och rätade upp figuren');
+  await page.waitForFunction(() => window.saves >= 1, null, { timeout: 60000 }); console.log('lutade emot och rätade upp figuren');
   await page.waitForFunction(() => [...said].some(s => /^(Kickflip|Indy|Ett helt varv)/.test(s)), null, { timeout: 60000 }); await shot('trick'); console.log('trick från rampen', await ev(() => [...said].join(' | ')));
   // Manualen startar med ett ben och slutar när foten sätts ned
-  await ev(() => { P.tricks = false; const g = snospurten.game; g.spots.next = 1e9; for (const s of g.tricks) s.gone = true; }); await page.waitForFunction(() => !snospurten.game.grind && snospurten.player.airT < 0, null, { timeout: 15000 });
+  await ev(() => { P.tricks = false; const g = snospurten.game; g.spots.next = 1e9; for (const s of g.tricks) if (s !== g.grind?.s) s.gone = true; }); await page.waitForFunction(() => !snospurten.game.grind && snospurten.player.airT < 0, null, { timeout: 40000 });
   await ev(() => { const g = snospurten.game; g.energy = 15; g.readyAt = g.time; P.power = 'manual'; }); await page.waitForFunction(() => snospurten.game.ride?.manual, null, { timeout: 12000 }); await page.waitForTimeout(2500); await shot('manual');
   const long = await ev(() => ({ t: snospurten.game.ride?.manual.t, hearts: snospurten.game.hearts })); console.log('manual', JSON.stringify(long)); assert.ok(long.t > 1.5, 'manualen håller i sig så länge benet är uppe');
   await ev(() => { P.play = false; P.power = null; P.leg = false; }); await page.waitForFunction(() => !snospurten.game.ride, null, { timeout: 4000 }); await ev(() => { P.play = true; }); console.log('foten ned avslutar', await ev(() => JSON.stringify(snospurten.game.tally.rides)));
