@@ -66,7 +66,7 @@ function tick(real, now = performance.now(), visible = true) {
   // Mitt i en runda står allt stilla under 3-2-1, precis som det var när spelaren klev ur bild eller pausade
   else if (!still && !(playing && game.time > 0)) rest(real, (now - ui.since) / 1000);
   if (ui.mode === 'spel') updateHud(); moveAmbience(real, playing && !lost ? (game.scene ? 0.45 : 1) : 0); sound.roll(...(playing && !lost ? wheelSound() : [0, 300]));
-  updateCamera(real); undrawn += dt; if (!visible) undrawn = 0; else if (!(crowded.waiting && undrawn < HOLD)) { draw(undrawn); undrawn = 0; } if (!loop.held) { kvalitet.frame(crowded.slow ? Math.max(real, REST) : real, ui.mode !== 'spel'); buildAhead(); }
+  updateCamera(real); undrawn += dt; if (!visible) undrawn = 0; else if (!(crowded.waiting && undrawn < HOLD)) { draw(undrawn); undrawn = 0; } if (!loop.held) { if (!tracker.trial) kvalitet.frame(crowded.slow ? Math.max(real, REST) : real, ui.mode !== 'spel'); buildAhead(); }
 }
 
 chooseMiljo(store.get('miljo') ?? 'vinter');

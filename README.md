@@ -175,6 +175,7 @@ Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, vi
 | Problem | Prova |
 |---|---|
 | Kameran släpps inte fram | Adressen ska börja med `https://` och sidan ska inte visa någon certifikatvarning. Se steg 4. |
+| Hopp och kliv registreras sent | Spelet provar första gången om grafikkortet eller processorn följer kroppen snabbast, medan spelaren står framför kameran. Stäng andra program och låt datorn sitta i laddaren. Rensas webbplatsens data provas båda igen. |
 | Barnet går för nära skärmen | Spelet följer med och säger "Backa lite!". En tejpbit eller matta på golvet hjälper. |
 | Hopp missas | Föräldrasidan visar om de är för små eller för sena. Sänk gränsen eller gör om övningen. |
 | Spelet reagerar sent | Mer ljus i rummet, och stäng andra tunga program. Bilder per sekund syns under kamerabilden. |
@@ -207,7 +208,7 @@ node test/webb/musik.mjs
 node test/webb/skate.mjs              # ramper, räcken och manual
 node test/webb/nara.mjs
 node test/webb/kamera.mjs
-node test/webb/sparning.mjs           # kroppsspårningen i en egen tråd
+node test/webb/sparning.mjs           # kroppsspårningen i en egen tråd, och valet mellan grafikkort och processor
 node test/webb/avbrott.mjs            # ur bild mitt i en bana, MILJO= byter värld
 node test/webb/boss.mjs               # MILJO= byter värld
 node test/webb/hinder.mjs

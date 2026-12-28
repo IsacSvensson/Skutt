@@ -32,6 +32,7 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `api.js`, `recorder.js` | Det som sparas och loggas. Den statiska versionen har egna varianter i `statisk/`. |
 | `tracker.js`, `reader.js`, `recorder.js` | Kameran, rörelsetolkningen och loggen |
 | `kroppstrad.js`, `kropp.js` | MediaPipe i en egen tråd, så att spelet kan rita medan kamerabilden tolkas. Går tråden inte att starta sköter sidan det själv. |
+| `sparval.js` | Provar grafikkortet mot processorn på spelaren framför kameran och väljer det som är snabbast utan att bilden hackar |
 | `scener/` | Det som tar över banan en stund: boss, jakt, bonusbana och vägskäl |
 | `egna/` | Världarnas egna banor: Slalombacken, Lianerna, Geléhoppet, 2D-läget, Taktbanan och Skateparken |
 | `bradan/` | Skateboarden: reglerna för ramper, räcken och manual, brädan och hur figuren står på den |
