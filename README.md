@@ -2,7 +2,8 @@
 
 Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled framför webbkameran, och figuren på banan gör likadant.
 
-- **Fjälltoppen:** tre hjärtan och en ny, svårare nivå var 30:e sekund. Tio klarade hinder i rad ger ett hjärta tillbaka.
+- **Fjälltoppen:** tre hjärtan och en ny nivå var 30:e sekund. Flera klarade hinder i rad ger ett hjärta tillbaka.
+- **Lagom svårt för alla:** svårigheten i Fjälltoppen ställs in efter varje spelares tidigare rundor, så att hjärtana räcker ungefär 15 minuter för både små barn och vuxna.
 - **Sex världar som spelas på var sitt sätt:** vinter, djungel, godis, TV-spel, musik och skateboard. Var och en har en egen bana med egna rörelser, en egen boss, egna hinder, eget väder och egna djur.
 - **Bossar:** var femte nivå i Fjälltoppen kommer världens boss, med egna anfall och en final.
 - **Jakter:** något kommer bakifrån, till exempel en lavin eller en dinosaurie. Spring på stället för att komma undan.
@@ -13,9 +14,27 @@ Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled 
 - Varje barn har en egen spelare med färger, topplisteplaceringar och gränser som passar just dess hopp.
 - Föräldrasidan på `/foralder` visar statistik och låter dig ändra gränserna.
 
-Kamerabilden tolkas i webbläsaren på datorn ni spelar på. Bilder skickas eller sparas aldrig. Servern sparar smeknamn, poäng, samlingen, medaljerna och mätvärden om rörelserna.
+Kamerabilden tolkas i webbläsaren på datorn ni spelar på. Bilder skickas eller sparas aldrig.
 
-## Installera på Docker-VM:en
+Spelet kan köras på två sätt:
+
+| | GitHub Pages | Egen server hemma |
+|---|---|---|
+| Kräver | inget, bara en webbläsare | en dator med Docker och ett eget certifikat |
+| Spelare, svårighet, medaljer och topplista | sparas i webbläsaren, en uppsättning per dator | sparas på servern och delas av alla datorer hemma |
+| Logg och föräldrasida | finns inte | varje hinder loggas, statistik på `/foralder` |
+
+## GitHub Pages
+
+Varje ändring i `main` testas, byggs och publiceras av `.github/workflows/pages.yml`. Första gången: välj **GitHub Actions** under *Settings → Pages → Source* i repot. Sidan får adressen `https://<användare>.github.io/<repo>/`.
+
+- Allt ni sparar ligger i webbläsaren på den dator ni spelar på. Det försvinner om ni rensar webbplatsdata, och följer inte med till en annan dator eller webbläsare.
+- Adressen är öppen för alla, men ingen annan kan se era spelare eller poäng.
+- En spelare tas bort i omklädningsrummet, längst ned under *Ändra figur*.
+
+Bygg själv med `npm ci && npm run vendor && npm run static`. Mappen `dist/` går att lägga på vilken webbplats med HTTPS som helst.
+
+## Egen server: installera på Docker-VM:en
 
 VM:en räcker som den är (2 kärnor, 2 GB). Kroppsspårning och grafik körs på datorn ni spelar på. Containern använde cirka 20 MB minne i test och är begränsad till 256 MB. Bygget behöver internet, men sedan klarar sig spelet utan.
 
@@ -143,6 +162,8 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 - **Manual** gör man genom att stå på ett ben när superkraften är redo.
 - **Fot fram på bräda** väljs i omklädningsrummet: vänster (regular) eller höger (goofy). Det gäller också skateboard och hoverboard i de andra världarna.
 
+**Svårigheten.** Första rundan i Fjälltoppen letar upp en lagom nivå. Sedan börjar varje runda lätt och når spelarens egen gräns efter ungefär 15 minuter. Tog hjärtana slut tidigare blir nästa runda lättare, och tog de slut senare blir den svårare. När 15 minuter har gått kommer *Slutspurt!*: det blir snabbt svårare och inga nya hjärtan kommer. Räkna med att det skiljer flera minuter mellan rundorna. Speltiden visas i resultatet. Rundor utan kamera påverkar inte svårigheten, och tidsrundan har alltid det tempo ni väljer. Målet och hur fort svårigheten ändras ställs in i `adaptive` i `public/js/config.js`.
+
 **Turas om.** Välj flera spelare i menyn. Efter varje runda håller nästa barn upp händerna, och kameran ställs in på nytt av sig själv.
 
 **Ljud.** Varje rörelse har ett eget ljud. Finns en svensk röst installerad på datorn läses rörelserna också upp. Röster som skickar text till internet används inte.
@@ -170,7 +191,8 @@ Kräver Node 24.
 ```bash
 npm ci && npm run vendor             # hämtar bibliotek och posemodell till public/vendor
 npm start                            # http://localhost:8080, kameran fungerar på localhost
-npm test                             # regler, rörelsetolkning och server
+npm test                             # regler, svårighet, rörelsetolkning, server och den statiska versionen
+node test/webb/statisk.mjs           # den statiska versionen, som på GitHub Pages
 node test/webb/fjall.mjs             # hela spelet i webbläsare, kräver Playwright
 node test/webb/ovrigt.mjs
 node test/webb/kraft.mjs

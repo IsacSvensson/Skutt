@@ -13,7 +13,7 @@ export const CONFIG = {
      Nivån som syns ökar var levelTime sekund för alla. Hur svårt det är bestäms av adaptive. */
   climb: {
     levelTime: 30, hearts: 3,
-    heartEvery: { start: 6, step: 0.4, limit: 12, easy: 3 },  // så många klarade i rad ger ett hjärta tillbaka
+    heartEvery: { start: 6, step: 0.3, limit: 10, easy: 3 },  // så många klarade i rad ger ett hjärta tillbaka
     guard: { start: 1.8, step: -1, limit: 1.8, easy: 9 },     // så många sekunder är man skyddad efter en krock. Längre för de minsta, så att två missar i rad inte kostar två hjärtan
     speed: { start: 8, step: 0.9, limit: 20, easy: 6 },
     gap: { start: 3.3, step: -0.22, limit: 1.2, easy: 4.5 },  // aldrig tätare, så att man hinner landa
@@ -28,8 +28,9 @@ export const CONFIG = {
      rise = så många steg svårare det blir från starten till målet, after = steg per minut efter målet. Då kommer inga nya hjärtan heller.
      ease = steg lättare när bara ett hjärta är kvar, slide = så många steg i sekunden får svårigheten ändras. weight = så mycket den senaste rundan betyder,
      jump = längsta ändringen som räknas från en enda runda, range = lägsta och högsta värdet för en spelare.
+     Tar hjärtana slut inom short sekunder var spelaren nog inte redo, eller busade. Det säger nästan inget, så då blir nästa runda bara nudge steg lättare.
      search = första rundan, som letar upp en lagom nivå: clear för varje klarat hinder och miss för varje missat. margin läggs till efteråt, enough = sekunder som räcker även om man slutar i förtid. */
-  adaptive: { goal: 900, rise: 8, after: 1.5, ease: 2, slide: 0.8, weight: 0.3, jump: 3, range: [-6, 24],
+  adaptive: { goal: 900, rise: 8, after: 1.5, ease: 2, slide: 0.8, weight: 0.3, jump: 3, range: [-6, 24], short: 45, nudge: 0.3,
     search: { start: -2, perMinute: 0.3, clear: 0.08, miss: 1.2, margin: 1, enough: 240 } },
 
   // Tunneln: så många sekunder man ska hålla sig nere. Dubbelhindret får minst mixGap sekunder på sig.

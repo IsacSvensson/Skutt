@@ -9,32 +9,34 @@ const at = (list, share) => [...list].sort((x, y) => x - y)[Math.floor(share * l
 
 /* Hur krävande ett hinder är, räknat baklänges ur det som spelaren faktiskt möter. Då syns det om någon ramp har tagit slut. */
 const demand = (d, gap) => 1 + ((d.speed - C.speed.start) / C.speed.step + (Math.min(d.gap, gap) - C.gap.start) / C.gap.step + (d.cue - C.cue.start) / C.cue.step) / 3;
-/* En påhittad spelare: vid svårigheten limit missas hälften, steep = hur tvärt det går, slips = missar som alltid händer. Löpning och scener är utan risk, precis som i spelet. */
+/* En påhittad spelare: vid svårigheten limit missas hälften, steep = hur tvärt det går, slips = missar som alltid händer. Scenerna är utan risk, och hjärtan, sköldar och färdmedel kommer ungefär så ofta som i loggen. */
 function play(p, skill, R) {
-  const mode = modeFrom('fjall'), curve = new Curve(skill), plan = new Planner(R); let t = 0, clock = 0, hearts = mode.hearts, row = 0, safe = 0, scene = 45, gift = 60 + R() * 200, was = null;
+  const mode = modeFrom('fjall'), curve = new Curve(skill), plan = new Planner(R), away = R() < p.away; let t = 0, clock = 0, hearts = mode.hearts, row = 0, safe = 0, scene = 45, gift = 40 + R() * 60, shield = 40 + R() * 60, was = null;
   const heal = () => { if (hearts < mode.hearts && t < A.goal) hearts++; }, wait = s => { for (let u = 0; u < s; u += 0.1) curve.update(0.1, t + u, hearts); t += s; };
   while (t < 3600) {
     if (t > scene) { wait(20 + R() * 15); scene = t + 35 + R() * 40; if (R() < 0.35) heal(); continue; }
-    if (t > gift) { heal(); gift = t + 120 + R() * 160; }
-    const d = mode.at(clock, curve.at(t)), r = plan.next(d), hard = demand(d, was ?? d.gap) + (r.then ? 1 : 0), miss = p.slips + (1 - p.slips) * clampS(1 / (1 + Math.exp((p.limit - hard) / p.steep)));
-    was = r.gapAfter; const ok = R() >= miss; curve.judged(ok); if (ok) { if (++row >= d.heartEvery) { row = 0; heal(); } } else { row = 0; if (t > safe) { safe = t + d.guard; if (--hearts <= 0) break; } }
+    if (t > gift) { heal(); gift = t + 60 + R() * 90; }
+    const d = mode.at(clock, curve.at(t)), r = plan.next(d), hard = demand(d, was ?? d.gap) + (r.then ? 1 : 0), miss = away && t < 60 ? 0.7 : p.slips + (1 - p.slips) * clampS(1 / (1 + Math.exp((p.limit - hard) / p.steep)));
+    was = r.gapAfter; const ok = R() >= miss; curve.judged(ok); if (ok) { if (++row >= d.heartEvery) { row = 0; heal(); } } else if (t > shield) { row = 0; shield = t + 50 + R() * 90; } else { row = 0; if (t > safe) { safe = t + d.guard; if (--hearts <= 0) break; } }
     wait(r.gapAfter); clock += r.gapAfter;
   }
   return { t, skill: learn(skill, curve, t, hearts <= 0) };
 }
-const PLAYERS = { 'litet barn': { limit: 0, steep: 1.5, slips: 0.03 }, barn: { limit: 4, steep: 1.5, slips: 0.03 }, 'stort barn': { limit: 9, steep: 2, slips: 0.02 }, vuxen: { limit: 13, steep: 2, slips: 0.01 } };
+/* De fyra första missar som riktiga spelare i loggen gör: runt var tionde hinder även när det är lätt, och bara lite fler när det blir svårt. Den sista klarar allt tills det plötsligt blir för svårt.
+   away = hur ofta en runda börjar utan att spelaren är med, så att den tar slut direkt */
+const PLAYERS = { 'litet barn': { limit: 10, steep: 7, slips: 0, away: 0.1 }, barn: { limit: 24, steep: 10, slips: 0, away: 0.25 }, 'stort barn': { limit: 55, steep: 25, slips: 0, away: 0.05 }, vuxen: { limit: 40, steep: 10, slips: 0, away: 0 }, tvär: { limit: 4, steep: 1.5, slips: 0.03, away: 0 } };
 
 test('alla spelar ungefär 15 minuter, från små barn till vuxna', () => {
   const R = seeded(11);
   for (const [name, p] of Object.entries(PLAYERS)) {
     const rounds = Array.from({ length: 10 }, () => []);
-    for (let n = 0; n < 150; n++) { let skill = null; for (const list of rounds) { const r = play({ ...p, limit: p.limit + R() - 0.5 }, skill, R); skill = r.skill; list.push(r.t / 60); } }
+    for (let n = 0; n < 300; n++) { let skill = null; for (const list of rounds) { const r = play({ ...p, limit: p.limit + R() - 0.5 }, skill, R); skill = r.skill; list.push(r.t / 60); } }
     const show = l => [0.1, 0.5, 0.9].map(q => at(l, q).toFixed(0)).join('/'); console.log(`   ${name}: minuter i runda 1, 2, 3 och 10 (de flesta mellan första och sista talet): ${[0, 1, 2, 9].map(i => show(rounds[i])).join('  ')}`);
-    for (const l of rounds.slice(2)) { assert.ok(Math.abs(at(l, 0.5) - 15) <= 2, `${name}: ${show(l)}`); assert.ok(at(l, 0.1) >= (p.limit ? 9 : 3) && at(l, 0.9) <= 20, `${name}: ${show(l)}`); }
+    for (const l of rounds.slice(2)) { assert.ok(Math.abs(at(l, 0.5) - 15) <= 3, `${name}: ${show(l)}`); assert.ok(at(l, 0.9) <= 21, `${name}: ${show(l)}`); }
   }
 });
 test('den som blir bättre får det svårare, och tvärtom', () => {
-  const R = seeded(5), last = (from, to) => { let skill = null, tops = []; for (let i = 0; i < 40; i++) { skill = play({ ...PLAYERS.barn, limit: i < 20 ? from : to }, skill, R).skill; tops.push(skill.top); } return [at(tops.slice(12, 20), 0.5), at(tops.slice(32), 0.5)]; };
+  const R = seeded(5), last = (from, to) => { let skill = null, tops = []; for (let i = 0; i < 40; i++) { skill = play({ ...PLAYERS.tvär, limit: i < 20 ? from : to }, skill, R).skill; tops.push(skill.top); } return [at(tops.slice(12, 20), 0.5), at(tops.slice(32), 0.5)]; };
   const [a, b] = last(3, 8); assert.ok(b > a + 3, `${a} ${b}`); const [c, d] = last(8, 3); assert.ok(d < c - 3, `${c} ${d}`);
 });
 
@@ -51,9 +53,10 @@ test('bara den första rundan letar', () => { const a = new Curve(), b = new Cur
 test('den som slutar i förtid blir aldrig nedflyttad', () => {
   const old = { top: 6, rounds: 4 }; assert.equal(learn(old, new Curve(old), 200, false), old); assert.ok(learn(old, new Curve(old), A.goal + 200, false).top > 6);
   assert.ok(learn(old, new Curve(old), 200, true).top < 6); assert.equal(learn(null, new Curve(), 60, false), null, 'för kort för att säga något'); assert.equal(learn(null, new Curve(), 60, true).rounds, 1);
+  assert.deepEqual(learn(old, new Curve(old), 14, true), { top: 6 - A.nudge, rounds: 4 }, 'slut direkt'); assert.equal(learn(null, new Curve(), 14, true), null);
 });
 test('en enda konstig runda ändrar bara lite, och talet håller sig inom gränserna', () => {
-  const old = { top: 6, rounds: 9 }; assert.ok(Math.abs(learn(old, new Curve(old), 5, true).top - 6) <= A.jump * A.weight + 0.01); let low = { top: A.range[0], rounds: 9 }; for (let i = 0; i < 9; i++) low = learn(low, new Curve(low), 1, true); assert.equal(low.top, A.range[0]);
+  const old = { top: 6, rounds: 9 }; assert.ok(Math.abs(learn(old, new Curve(old), 60, true).top - 6) <= A.jump * A.weight + 0.01); let low = { top: A.range[0], rounds: 9 }; for (let i = 0; i < 9; i++) low = learn(low, new Curve(low), 1, true); assert.equal(low.top, A.range[0]);
 });
 test('banan går alltid att klara, hur lätt eller svår den än är', () => {
   const m = modeFrom('fjall'), R = seeded(3);

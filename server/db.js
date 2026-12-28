@@ -161,7 +161,7 @@ export function openDatabase(dir) {
     exportAll() {
       return {
         exportedAt: new Date().toISOString(), format: 1,
-        profiles: this.profiles().map(({ id, limits }) => ({ id, limits })),
+        profiles: this.profiles().map(({ id, limits, skill }) => ({ id, limits, skill })),
         rounds: sql('SELECT * FROM rounds ORDER BY started_at').all().map(r => ({ ...r, meta: JSON.parse(r.meta) })),
         obstacles: sql('SELECT * FROM obstacles ORDER BY round_id, n').all().map(o => ({ ...o, curve: o.curve ? JSON.parse(o.curve) : null })),
       };

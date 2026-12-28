@@ -26,7 +26,8 @@ export class Curve {
 /* Vad rundan lärde oss om spelaren. lost = hjärtana tog slut, annars slutade spelaren i förtid och då kan talet bara höjas. Svarar med det nya { top, rounds }, eller det gamla. */
 export function learn(skill, curve, t, lost) {
   const c = CONFIG.adaptive, end = curve.plan(t), done = (top, rounds) => ({ top: +clamp(top, ...c.range).toFixed(2), rounds });
-  if (!skill) return lost || t >= c.search.enough ? done(end + c.search.margin, 1) : null;
+  if (!skill) return (lost && t >= c.short) || t >= c.search.enough ? done(end + c.search.margin, 1) : null;
   if (!lost && end <= skill.top) return skill;
+  if (t < c.short) return done(skill.top - c.nudge, skill.rounds);
   return done(skill.top + clamp(end - skill.top, -c.jump, c.jump) * Math.max(c.weight, 1 / (skill.rounds + 1)), skill.rounds + 1);
 }

@@ -172,7 +172,7 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 /* ---------- Resultatet ---------- */
 .poang{font:400 24px/1 var(--rubrik);color:var(--mjuk)}
 #slutPoang{font-size:clamp(76px,calc(13*var(--vh)),112px);line-height:.9;color:var(--rod);font-variant-numeric:tabular-nums}
-.resultat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;text-align:center}
+.resultat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.resultat:has(#slutTidRad:not([hidden])){grid-template-columns:1fr 1fr}
 .resultat div{background:var(--varldljus);border-radius:20px;padding:12px 6px}
 .resultat dt{font-size:14px;color:var(--mjuk)}
 .resultat dd{font:400 30px/1.15 var(--rubrik)}

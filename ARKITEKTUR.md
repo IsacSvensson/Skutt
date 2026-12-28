@@ -28,6 +28,8 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 |---|---|
 | `game.js`, `spel/` | Rundans gång, läget just nu och hindren |
 | `rules.js` | Svårighetskurvan, vilka hinder som kommer, jakten, bonusbanan, vägskälen och vad som händer på varje nivå |
+| `svarighet.js` | Spelarens egen svårighet i Fjälltoppen: kurvan under rundan och vad den lär sig av den |
+| `api.js`, `recorder.js` | Det som sparas och loggas. Den statiska versionen har egna varianter i `statisk/`. |
 | `tracker.js`, `reader.js`, `recorder.js` | Kameran, rörelsetolkningen och loggen |
 | `kroppstrad.js`, `kropp.js` | MediaPipe i en egen tråd, så att spelet kan rita medan kamerabilden tolkas. Går tråden inte att starta sköter sidan det själv. |
 | `scener/` | Det som tar över banan en stund: boss, jakt, bonusbana och vägskäl |
@@ -47,6 +49,19 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `effekter.js`, `spar.js`, `krafter.js`, `samling.js` | Skärvor, damm, spår, superkrafter, färdmedel, fynd och följeslagare |
 | `forbered.js` | Bygger det som annars hade byggts mitt i spelet |
 | `ui/` | Menyer, spelare, kalibrering, runda, HUD, resultat och tangentbord |
+
+## Två versioner av samma spel
+
+`npm start` kör spelet med servern i `server/`. `npm run static` gör en version utan server i `dist/`: `scripts/statisk.mjs` kopierar `public/`, byter ut `js/api.js` och `js/recorder.js` mot filerna med samma namn i `statisk/` och tar bort föräldrasidan. Resten av koden vet inte vilken version den är.
+
+- En ny sak som sparas läggs till både i `server/db.js` och i `statisk/api.js`. `test/statisk.test.js` skickar samma anrop till båda och jämför svaren.
+- Alla sökvägar är relativa, eftersom GitHub Pages lägger spelet i en undermapp.
+- `js` och `css` får ett nytt mappnamn i `dist/` när innehållet ändras, så att webbläsaren aldrig blandar gamla och nya filer.
+- Servern skickar skyddet i `server/csp.js` som ett huvud, och bygget lägger det i sidan. Tråden för kroppsspårningen omfattas inte av det som står i sidan, så håll `@mediapipe/tasks-vision` låst till versionen utan användningsdata.
+
+## Nivå och svårighet
+
+Nivån är tiden: en ny var 30:e sekund, lika för alla. Den styr himlar, bossar, händelser och när nya sorters hinder dyker upp. Svårigheten (`hard`) är en egen skala för fart, avstånd, signaltid, kombinationer och hur lätt man får tillbaka hjärtan. Fråga alltid efter den med `difficulty()` i `spel/lage.js`. Ramperna i `CONFIG.climb` översätter den till värden, med en gräns åt varje håll.
 
 ## Scener
 
