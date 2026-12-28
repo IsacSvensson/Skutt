@@ -6,7 +6,7 @@ import { saveRound } from '../api.js';
 import { icon } from '../samling.js';
 import { Settle } from '../reader.js';
 import { reader, tracker } from '../tracker.js';
-import { env } from '../world.js';
+import { env, kvalitet } from '../world.js';
 import { player, game, on, endScene, powerReady, resetRound } from '../game.js';
 import { bigText, chosenMode, flashText, setMode, show, ui } from './skarm.js';
 import { newMedal, nextPlayer, people, setPlayer, worldOf } from './spelare.js';
@@ -57,8 +57,8 @@ function report(finished) {
   const list = g.recorder.finish(), id = round.newest = crypto.randomUUID(), round1 = v => Math.round(v * 10) / 10;
   return saveRound({ id, profileId: who.id, startedAt: round.startedAt, mode: g.mode.key, input: g.byCamera ? 'kamera' : 'tangent', score: g.score, cleared: g.cleared, total: g.total, streak: g.best, level: g.level,
     seconds: round1(g.time), finished, obstacles: list,
-    meta: { version: CONFIG.version, renderFps: round.playTime ? round1(round.frames / round.playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: env.name, ...g.tally, filer: list.flatMap((o, n) => (o.ok || !o.lanes ? [] : [[n, o.lanes]])),
-      ...(g.byCamera && { trackFps: round1(tracker.fps), trackMs: round1(tracker.cost), delegate: tracker.delegate, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tooClose: round.tooClose }) } });
+    meta: { version: CONFIG.version, renderFps: round.playTime ? round1(round.frames / round.playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: env.name, grafik: kvalitet.now.name, ...g.tally, filer: list.flatMap((o, n) => (o.ok || !o.lanes ? [] : [[n, o.lanes]])),
+      ...(g.byCamera && { trackFps: round1(tracker.fps), trackMs: round1(tracker.cost), delegate: tracker.delegate, thread: tracker.thread, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tooClose: round.tooClose }) } });
 }
 /* Poängen räknas upp på resultatskärmen */
 function countUp(el, to) {

@@ -29,6 +29,7 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `game.js`, `spel/` | Rundans gång, läget just nu och hindren |
 | `rules.js` | Svårighetskurvan, vilka hinder som kommer, jakten, bonusbanan, vägskälen och vad som händer på varje nivå |
 | `tracker.js`, `reader.js`, `recorder.js` | Kameran, rörelsetolkningen och loggen |
+| `kroppstrad.js`, `kropp.js` | MediaPipe i en egen tråd, så att spelet kan rita medan kamerabilden tolkas. Går tråden inte att starta sköter sidan det själv. |
 | `scener/` | Det som tar över banan en stund: boss, jakt, bonusbana och vägskäl |
 | `egna/` | Världarnas egna banor: Slalombacken, Lianerna, Geléhoppet, 2D-läget och Taktbanan |
 | `boss/` | Bossarnas regler, anfall, former och personligheter |

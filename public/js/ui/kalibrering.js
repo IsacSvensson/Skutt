@@ -4,6 +4,7 @@ import { $, clamp, store } from '../util.js';
 import { api } from '../api.js';
 import { sound, voice } from '../sound.js';
 import { StandStill, Practice, PRACTICE_STEPS, PowerReader, RunMeter } from '../reader.js';
+import { noGpu } from '../grafik/ritare.js';
 import { reader, on as camera, loadTracker, openCamera, closeCamera, listCameras, currentCamera } from '../tracker.js';
 import { setAvatarPose } from '../avatar.js';
 import { player, game, jump, setLane, resetRound, powerReady, usePower, runStep } from '../game.js';
@@ -20,7 +21,7 @@ async function startWithCamera() {
   const id = ++startId, say = t => { $('laddText').textContent = t; }; let cameraOk = false;
   showError('menyFel', ''); setMode('laddar'); say('Väntar på att du godkänner kameran …'); $('laddStapel').style.width = '0';
   try {
-    const model = loadTracker(f => { $('laddStapel').style.width = f * 100 + '%'; if (cameraOk) say(f < 1 ? `Laddar kroppsspårningen, ${Math.round(f * 100)} %` : 'Startar kroppsspårningen …'); });
+    const model = loadTracker(f => { $('laddStapel').style.width = f * 100 + '%'; if (cameraOk) say(f < 1 ? `Laddar kroppsspårningen, ${Math.round(f * 100)} %` : 'Startar kroppsspårningen …'); }, !noGpu);
     model.catch(() => {}); // felet hanteras nedan
     await openCamera(); cameraOk = true;
     say('Laddar kroppsspårningen …'); await model;

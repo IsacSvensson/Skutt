@@ -172,6 +172,8 @@ node test/webb/spel.mjs
 node test/webb/musik.mjs
 node test/webb/nara.mjs
 node test/webb/kamera.mjs
+node test/webb/sparning.mjs           # kroppsspårningen i en egen tråd
+node test/webb/avbrott.mjs            # ur bild mitt i en bana, MILJO= byter värld
 node test/webb/boss.mjs               # MILJO= byter värld
 node test/webb/hinder.mjs
 node test/webb/fall.mjs

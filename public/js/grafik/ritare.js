@@ -26,11 +26,13 @@ export function aimSun(from, face = 0) {
 aimSun([-0.62, 0.62, 0.36]);
 
 export const bild = new Bild(renderer, scene, camera), look = bild.look;
-const saved = Number(store.get('kvalitet') ?? LEVELS.length - 1);
-export const kvalitet = new Kvalitet({ level: softwareGpu(renderer.getContext()) ? 0 : Number.isFinite(saved) ? saved : LEVELS.length - 1, change: useLevel });
+// 'kvalitet' från 4.0.0 läses inte: då räknades spårningens tid in, så att nivån blev för låg
+const saved = Number(store.get('bildniva') ?? LEVELS.length - 1);
+export const noGpu = softwareGpu(renderer.getContext());      // datorn ritar utan grafikkort
+export const kvalitet = new Kvalitet({ level: noGpu ? 0 : Number.isFinite(saved) ? saved : LEVELS.length - 1, change: useLevel });
 let size = { w: 0, h: 0 };
 function useLevel(q, level) {
-  store.set('kvalitet', String(level ?? kvalitet.level)); size.w = 0; setShare(q.detail ? 1 : 0.6);
+  store.set('bildniva', String(level ?? kvalitet.level)); size.w = 0; setShare(q.detail ? 1 : 0.6);
   if (sun.castShadow !== q.shadow > 0) sun.castShadow = q.shadow > 0;
   if (q.shadow && sun.shadow.mapSize.x !== q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
 }

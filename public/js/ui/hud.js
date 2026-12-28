@@ -61,7 +61,7 @@ function showScene(s) {
 }
 /* Vägskälet har två kort i stället för en mätare */
 function showPaths(what, s) {
-  const el = $('vagval'); if (s.secret) return; if (what === 'slut') { show('vagval', false); return syncBody(); }
+  const el = $('vagval'); if (what === 'slut') { show('vagval', false); return syncBody(); } if (s.secret) return;   // ett kliv medan porten var låst räknas nu
   if (what === 'in') { el.replaceChildren(...s.choices.map(k => { const d = document.createElement('div'), b = document.createElement('b'); d.style.setProperty('--f', portalColor(k)); b.textContent = sceneName(k); d.append(toCanvas(portalImage(k)), b); return d; })); show('vagval', true); }
   const pick = s.rules.pick; el.classList.toggle('har', pick !== null); [...el.children].forEach((d, i) => d.classList.toggle('vald', i === pick));
 }
