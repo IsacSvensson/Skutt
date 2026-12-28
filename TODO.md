@@ -183,7 +183,8 @@ Hopp är avstängt från början och slås på med ett val i menyn. Då byts nå
 - Inga kalorier. Utan puls och vikt blir siffran en gissning. Steg och minuter går att mäta.
 - Spelet säger inget om hur kroppen ser ut och bedömer inte rygg eller knän.
 - Före första passet visas en kort text: avbryt om det gör ont eller om du blir yr, och rådfråga vården först om du är osäker på om du bör träna. Knappen *Avsluta lugnt* finns alltid och går direkt till nedvarvningen.
-- Vägvalen, svaren och historiken är privata. De syns inte för andra spelare och följer inte med i loggen från föräldrasidan.
+- Vägvalen, svaren och historiken visas bara under den egna spelaren och följer inte med i loggen från föräldrasidan. Spelet har ingen inloggning, så den som väljer spelaren kan ändå se dem.
+- På GitHub Pages ligger historiken bara i webbläsaren och försvinner om webbplatsdata rensas. Därför behövs en knapp för att spara den som fil och läsa in den igen.
 - Menyn och färgerna är lugnare än i barnens lägen. Inga skakningar, blixtar eller stora utrop.
 
 ### Så kan det byggas
@@ -240,6 +241,7 @@ Steg 1 avgör om resten är värt att bygga.
 - [ ] Mer musik, så att 30 minuter inte blir enformigt.
 - [ ] Låt världen svara på takten.
 - [ ] Gör historiken, med kurvan för minuter per vecka.
+- [ ] Gör det möjligt att spara historiken som fil och läsa in den igen.
 
 **5. Resan**
 
