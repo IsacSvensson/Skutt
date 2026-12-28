@@ -93,6 +93,23 @@ Det blir ett eget läge bredvid Fjälltoppen och Tidsrunda, inte en sjunde värl
 
 Efter en promenad eller ett kraftpass får man frågan om man vill avsluta med en lugn stund.
 
+### Vägskäl under passet
+
+Med några minuters mellanrum delar sig vägen i tre, och man väljer genom att kliva:
+
+| Fil | Väg | Promenaden | Kraftpasset |
+|---|---|---|---|
+| Vänster | Lugnare | långsammare takt och mindre rörelser | mer marsch och lättare varianter |
+| Mitten | Lagom | fortsätter som nu | fortsätter som nu |
+| Höger | Mer | snabbare takt och större rörelser | mer styrka och tyngre varianter |
+
+- **Den som bara går rakt fram** får det som det är. Inget händer av misstag.
+- **När:** två gånger på 10 minuter, fyra på 20 och sex på 30. Det kommer alltid under marschen, och aldrig i början eller slutet.
+- **Ett steg i taget.** Musiken byter takt mjukt. Är man redan på högsta eller lägsta nivån visas bara de vägar som finns.
+- **Landskapet visar valet:** vänster går längs vattnet, mitten rakt fram och höger uppför backen. Alla vägar är lika fina och ger lika många mynt.
+- **Nivån i menyn är bara starten.** Efter passet föreslår spelet nästa pass efter den nivå man slutade på, så ingen fråga behövs efteråt.
+- **Lugna stunden** har inga vägskäl.
+
 ### Från noll
 
 Resan är 30 pass i egen takt, fem i varje värld. Den har både promenader och kraftpass från början och blir stegvis tyngre. Med tre pass i veckan tar den ungefär tio veckor.
@@ -107,7 +124,7 @@ Resan är 30 pass i egen takt, fem i varje värld. Den har både promenader och 
 | 6 | 30 min, raskt tempo | 20 min, hård |
 
 - **Man väljer var man börjar.** Den som redan är igång kan gå direkt till värld 3 eller 5.
-- **Efter varje pass** frågar spelet *Hur kändes det?* med svaren lätt, lagom och tungt. Efter tungt föreslås samma pass igen eller ett lättare. Efter lätt föreslås ett tyngre pass direkt.
+- **Vägvalen styr nästa förslag.** Valde man mer föreslås ett tyngre pass, valde man lugnare ett lättare. Annars följer det tabellen.
 - **En sak i taget blir svårare:** längden, tempot eller styrkan, aldrig flera på en gång i samma sorts pass.
 - **Vila:** spelet föreslår en dag mellan två kraftpass, och en promenad eller lugn stund däremellan.
 - **Efter ett uppehåll** föreslår spelet ett kortare pass, utan att nämna hur länge sedan det var. Datum spelar ingen roll, och man förlorar aldrig sin plats.
@@ -149,7 +166,7 @@ Hopp är avstängt från början och slås på med ett val i menyn. Då byts nå
 - Inga kalorier. Utan puls och vikt blir siffran en gissning. Steg och minuter går att mäta.
 - Spelet säger inget om hur kroppen ser ut och bedömer inte rygg eller knän.
 - Före första passet visas en kort text: avbryt om det gör ont eller om du blir yr, och rådfråga vården först om du är osäker på om du bör träna. Knappen *Avsluta lugnt* finns alltid och går direkt till nedvarvningen.
-- Svaren på hur passet kändes är privata. De syns inte för andra spelare och följer inte med i loggen från föräldrasidan.
+- Vägvalen är privata. De syns inte för andra spelare och följer inte med i loggen från föräldrasidan.
 - Menyn och färgerna är lugnare än i barnens lägen. Inga skakningar, blixtar eller stora utrop.
 
 ### Så kan det byggas
@@ -157,12 +174,13 @@ Hopp är avstängt från början och slås på med ett val i menyn. Då byts nå
 - **Stegräknaren** kan bygga på `RunMeter` i `reader.js`, men bara med knän och fötter. I dag räknas också händerna, och de rör sig för sig själva här.
 - **Ställningarna och styrkan får en egen läsare.** `PoseReader` antar att den som är låg i 10 sekunder har flyttat sig, och ändrar då normalläget. Här ska det ligga fast. Gränsen för en duckning är dessutom högst 18 % av kroppslängden, för lite för ett knäböj.
 - **Repetitionerna:** varje rörelse ger ett tal från 0 (utgångsläge) till 1 (så långt som just den personen kommer). En repetition är upp över en gräns och tillbaka under en lägre, så att darr inte räknas.
+- **Vägskälen** kan bygga på `Crossing` i `rules.js`, scenen i `scener/vagval.js` och portarna i `portal.js`. I dag finns bara två portar, och den som står i mitten får en av dem på måfå. Här behövs tre, där mitten är ett eget val.
 - **Superkrafterna är avstängda.** Marsch, armarna ut och händerna på huvudet skulle annars starta dem.
 - **Kalibreringen är strängare:** fötterna måste synas, och det ska finnas plats för händerna över huvudet. Räkna med ungefär tre meter till kameran.
 - **Musiken görs i koden,** som i Taktbanan. Där finns redan trummor och bas som följer en takt. Ett pass på 30 minuter behöver betydligt mer variation än den banan har.
 - **Rösten är datorns egen.** Den räcker för *Nu knälyft*, men låter troligen för stel för yoga. Alternativet är att spela in en egen röst, och då får spelet sina första ljudfiler.
 - **Passet är en scen** (`scener/scen.js`) med reglerna i en egen fil utan three.js.
-- **Läget får egna nycklar,** till exempel `promenad-20-lagom`, `kraft-10-latt` och `lugn-10`. De behövs i `modeFrom` i `rules.js` och i `MODE` i `server/db.js`. Steg, minuter, hur det kändes och platsen i Resan sparas per spelare, på servern och i `statisk/api.js`.
+- **Läget får egna nycklar,** till exempel `promenad-20-lagom`, `kraft-10-latt` och `lugn-10`. De behövs i `modeFrom` i `rules.js` och i `MODE` i `server/db.js`. Steg, minuter, nivån man slutade på och platsen i Resan sparas per spelare, på servern och i `statisk/api.js`.
 - **Svårigheten i Fjälltoppen** påverkas aldrig av passen.
 - **Mynt:** blir butiken av ger ett pass 4 mynt per minut, som Fjälltoppen.
 
@@ -187,13 +205,15 @@ Steg 1 avgör om resten är värt att bygga.
 - [ ] Gör musik som håller i 10 minuter, i tre tempon.
 - [ ] Gör den strängare kalibreringen, paus, *Hoppa över* och säkerhetstexten.
 - [ ] Stäng av superkrafter, hinder, topplista och svårighet i läget.
-- [ ] Bygg *Avsluta lugnt* och frågan *Hur kändes det?*, och visa steg och minuter efteråt.
+- [ ] Bygg vägskälet med tre vägar, med test, och låt takten och musiken följa valet.
+- [ ] Bygg *Avsluta lugnt*, och visa steg och minuter efteråt.
 
 **3. Kraftpasset**
 
 - [ ] Skriv räknaren för repetitioner, med test. Prova knäböj först: högst en fel på 10.
 - [ ] Lägg till de andra rörelserna, en i taget, med en lättare variant av varje.
 - [ ] Bygg passet på 10 minuter i nivån lätt, och sedan lagom, hård och 20 minuter.
+- [ ] Låt vägskälen byta mellan lätt, lagom och hård.
 - [ ] Lägg till valet för hopp, med texten före.
 
 **4. Hela promenaden**
@@ -205,7 +225,7 @@ Steg 1 avgör om resten är värt att bygga.
 
 **5. Resan**
 
-- [ ] Skriv reglerna för nästa förslag i en egen fil, med test för lätt, tungt och uppehåll.
+- [ ] Skriv reglerna för nästa förslag i en egen fil, med test för mer, lugnare och uppehåll.
 - [ ] Planera de 30 passen efter tabellen.
 - [ ] Gör en karta där man ser hur långt man har kommit.
 
