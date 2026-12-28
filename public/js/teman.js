@@ -5,7 +5,7 @@
    from = riktningen till solen: vänster är minus, bakom kameran är plus. Låg sol ger långa skuggor.
    mist = disets färg mot solen, haze = hur tätt det ligger längs marken. grade = färgtonen på hela bilden (se bild.js).
    Övriga flaggor väljer vad som målas på himlen (himmel.js). */
-const day = [-0.62, 0.66, 0.36], low = [-0.8, 0.4, 0.3], moon = [-0.5, 0.74, 0.34];
+const day = [-0.62, 0.66, 0.36], low = [-0.8, 0.4, 0.3], dusk = [-0.76, 0.54, 0.32], moon = [-0.5, 0.74, 0.34];
 
 export const THEMES = {
   /* ---------- Vinter ---------- */
@@ -45,11 +45,11 @@ export const THEMES = {
   ovader: { game: true, storm: true, sky: ['#26384e', '#466478', '#7ca0ac', '#b4d0cc', '#bcd4cc'], ridge: ['#7ca49c', '#406470'], stars: 0, sun: ['#eefae0', 2.5], fill: ['#a8c4d4', '#88a088', 1.45], from: moon, mist: '#e8fff0', haze: 0.55,
     grade: { sat: 0.98, contrast: 1.1, gain: [0.98, 1.01, 1.01], lift: [0, 0.006, 0.01], vignette: 0.5, edge: [0.2, 0.28, 0.36] } },
   /* ---------- Musik ---------- */
-  blatimmen: { music: true, low: '255,142,120', cotton: '#4b4f80', sky: ['#0c1540', '#203478', '#5058a4', '#c46c90', '#8c68a4'], ridge: ['#5464a0', '#283468'], stars: 0.6, sun: ['#ffa884', 2.5], fill: ['#8ca4ff', '#8468b0', 1.4], from: low, mist: '#ff9cb0', haze: 0.45,
+  blatimmen: { music: true, low: '255,142,120', cotton: '#4b4f80', sky: ['#0c1540', '#203478', '#5058a4', '#c46c90', '#8c68a4'], ridge: ['#5464a0', '#283468'], stars: 0.6, sun: ['#ffa884', 2.7], fill: ['#8ca4ff', '#8468b0', 1.55], from: dusk, mist: '#ff9cb0', haze: 0.45,
     grade: { sat: 1.16, contrast: 1.08, gain: [1.02, 0.98, 1.04], lift: [0.01, 0, 0.022], vignette: 0.5, edge: [0.22, 0.14, 0.42], glow: 1.35 } },
-  regnkvall: { music: true, rain: true, low: '150,176,190', cotton: '#3b4a5c', sky: ['#0e1828', '#20364c', '#3c566c', '#648090', '#54707e'], ridge: ['#46606c', '#22343e'], stars: 0, sun: ['#ffdca4', 1.9], fill: ['#8cb4dc', '#60748c', 1.45], from: moon, mist: '#ffd8a0', haze: 0.6,
+  regnkvall: { music: true, rain: true, low: '150,176,190', cotton: '#3b4a5c', sky: ['#0e1828', '#20364c', '#3c566c', '#648090', '#54707e'], ridge: ['#46606c', '#22343e'], stars: 0, sun: ['#ffdca4', 2.3], fill: ['#8cb8e4', '#60789a', 1.7], from: moon, mist: '#ffd8a0', haze: 0.6,
     grade: { sat: 1.08, contrast: 1.1, gain: [0.98, 1, 1.05], lift: [0, 0.004, 0.018], vignette: 0.55, edge: [0.14, 0.2, 0.36], glow: 1.5 } },
-  dimma: { music: true, low: '255,160,86', disc: '#ffcf96', cotton: '#74484f', sky: ['#1c1230', '#482c54', '#8c5058', '#d8885c', '#a86c64'], ridge: ['#805460', '#40284c'], stars: 0.1, sun: ['#ff9c50', 2.7], fill: ['#d49cc4', '#8c607c', 1.35], from: low, mist: '#ffb870', haze: 0.7,
+  dimma: { music: true, low: '255,160,86', disc: '#ffcf96', cotton: '#74484f', sky: ['#1c1230', '#482c54', '#8c5058', '#d8885c', '#a86c64'], ridge: ['#805460', '#40284c'], stars: 0.1, sun: ['#ff9c50', 2.8], fill: ['#d49cc4', '#8c607c', 1.45], from: dusk, mist: '#ffb870', haze: 0.7,
     grade: { sat: 1.12, contrast: 1.08, gain: [1.05, 0.98, 0.98], lift: [0.014, 0.002, 0.016], vignette: 0.52, edge: [0.32, 0.16, 0.28], glow: 1.35 } },
   scenljus: { music: true, beams: true, sky: ['#05041c', '#140c44', '#341c74', '#8c2c94', '#5c308c'], ridge: ['#5c44a0', '#221648'], stars: 1, sun: ['#d8c0ff', 2], fill: ['#8c7cff', '#8054b8', 1.4], from: moon, mist: '#e88cff', haze: 0.5,
     grade: { sat: 1.22, contrast: 1.09, gain: [1.02, 0.96, 1.08], lift: [0.012, 0, 0.028], vignette: 0.55, edge: [0.18, 0.06, 0.42], glow: 1.6 } },

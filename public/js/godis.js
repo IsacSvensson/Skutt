@@ -114,14 +114,14 @@ export function makeCandy({ build, matte, scatter, ground, halo, canvasTexture, 
   function chunk(i) {
     const g = new THREE.Group(), s = i % 2 ? 1 : -1, flats = flatsFor[i](s), site = makeSite({ spec, i, flats, scatter, group: g, material: ground }), glow = [], moving = [];
     const place = (geo, x, z, turn = 0, y = null, mat = matte) => { const m = new THREE.Mesh(typeof geo === 'string' ? get(geo) : geo, mat); m.position.set(x, y ?? site.y(x, z) - 0.05, z); m.rotation.y = turn; g.add(m); m.updateMatrix(); return m; };
-    if (i === 0) { const a = place('red', s * 13, 25, -s * 1.05), b = place('blue', s * 14.5, 11, -s * 0.75); g.userData.smoke = new THREE.Vector3(1.3, 6, -0.6).applyMatrix4(a.matrix); place('arch', 0, 33, 0, 0); for (const m of [a, b]) glow.push(new THREE.Vector3(0, 1.6, 3).applyMatrix4(m.matrix)); site.shade(s * 13, 25, 4.8); site.shade(s * 14.5, 11, 4.8); site.put(bears[1], [[s * 8.3, 19, -s * 0.9, 0.5], [s * 8.8, 17.6, -s * 1.3, 0.36]], { shade: 1.4 }); }
-    if (i === 1) { const m = place('cliff', s * 20.5, 20, -s * 1.15, -0.4), f = place(fall, 0, 0, 0, 0, stream); f.position.copy(m.position); f.rotation.copy(m.rotation); place('pool', s * 15, 20, 0.4, 0.1); site.put(bears[2], [[s * 9, 15, -s * 1.1, 0.55]], { shade: 1.4 }); place('garland', 0, 34, 0, 0); }
+    if (i === 0) { const a = place('red', s * 13, 25, -s * 1.05), b = place('blue', s * 14.5, 11, -s * 0.75); g.userData.smoke = new THREE.Vector3(1.3, 6, -0.6).applyMatrix4(a.matrix); place('arch', 0, 33, 0, 0); for (const m of [a, b]) glow.push(new THREE.Vector3(0, 1.6, 3).applyMatrix4(m.matrix)); site.shade(s * 13, 25, 4.8); site.shade(s * 14.5, 11, 4.8); site.put(bears[1], [[s * 8.3, 19, -s * 0.9, 0.5], [s * 8.8, 17.6, -s * 1.3, 0.36]], { hop: true, shade: 1.4 }); }
+    if (i === 1) { const m = place('cliff', s * 20.5, 20, -s * 1.15, -0.4), f = place(fall, 0, 0, 0, 0, stream); f.position.copy(m.position); f.rotation.copy(m.rotation); place('pool', s * 15, 20, 0.4, 0.1); site.put(bears[2], [[s * 9, 15, -s * 1.1, 0.55]], { hop: true, shade: 1.4 }); place('garland', 0, 34, 0, 0); }
     if (i === 2) { const m = place('cake', s * 15, 21, -s * 1.2); site.shade(s * 15, 21, 7); glow.push(new THREE.Vector3(0, 7.4, 2.6).applyMatrix4(m.matrix), new THREE.Vector3(2.6, 7.4, 0).applyMatrix4(m.matrix)); place('rainbow', 0, 33, 0, 0); }
     if (i === 3) {
       place('carousel', s * 12.6, 20); const v = place('ride', s * 12.6, 20), riders = bears.concat(bears[0]).map((geo, k) => { const b = new THREE.Mesh(geo, matte), a = k / 5 * P * 2; b.position.set(Math.cos(a) * 2.8, 1, Math.sin(a) * 2.8); b.scale.setScalar(0.62); b.rotation.y = -a + P; v.add(b); return b; });
       moving.push(t => { v.rotation.y = -t * 0.45; riders.forEach((b, k) => { b.position.y = 1 + 0.35 * Math.sin(t * 1.8 + k * 2.5); }); }); site.shade(s * 12.6, 20, 5); glow.push(new THREE.Vector3(s * 9.4, 3.8, 20)); place('garland', 0, 33, 0, 0); site.put(wafer, [[-s * 9.4, 21, 0, 1.5], [-s * 7.6, 18.4, 1, 0.8]], { shade: 1.5 });
     }
-    if (i === 4) { place('ring', 0, 30, 0, -0.2); site.put(bears[3], [[s * 10, 27, -s * 1.2, 1.1], [s * 9, 24.6, -s * 1.4, 0.6]], { shade: 1.4 }); site.put(bears[0], [[s * 11.6, 25, -s * 1, 0.85]], { shade: 1.4 }); const b = place('balloon', -s * 15, 16, 0, 15); moving.push(t => { b.position.y = 15 + 1.2 * Math.sin(t * 0.5); b.position.x = -s * 15 + 1.5 * Math.sin(t * 0.23); b.rotation.y = t * 0.12; }); }
+    if (i === 4) { place('ring', 0, 30, 0, -0.2); site.put(bears[3], [[s * 10, 27, -s * 1.2, 1.1], [s * 9, 24.6, -s * 1.4, 0.6]], { hop: true, shade: 1.4 }); site.put(bears[0], [[s * 11.6, 25, -s * 1, 0.85]], { hop: true, shade: 1.4 }); const b = place('balloon', -s * 15, 16, 0, 15); moving.push(t => { b.position.y = 15 + 1.2 * Math.sin(t * 0.5); b.position.x = -s * 15 + 1.5 * Math.sin(t * 0.23); b.rotation.y = t * 0.12; }); }
     flosses.forEach((geo, k) => site.spread(geo, 4, { x: [8.8, 20], s: [0.8, 1.3], tall: [0.9, 1.2], shade: 2, first: k, room: 1.4, sway: true, tint: 0.06 }));
     away.forEach((geo, k) => site.spread(geo, 9, { x: [18, 41], pow: 0.9, s: [0.9, 1.7], tall: [0.85, 1.2], shade: 2.1, first: k, room: 2, sway: true, tint: 0.08 }));
     popTree.forEach((geo, k) => site.spread(geo, 4, { x: [6.8, 16], s: [0.75, 1.45], shade: 0.9, first: k, room: 0.4 }));
@@ -137,5 +137,5 @@ export function makeCandy({ build, matte, scatter, ground, halo, canvasTexture, 
     g.add(halo(glow, '#ffd98a', 3.6)); site.ground(); g.userData.tick = t => { for (const f of moving) f(t); };
     return g;
   }
-  return { kinds, chunk, water, extra: { bears } };
+  return { kinds, chunk, water, extra: { bears, sweets: { cane, drip, pop, donut, cherry, jimmy, soft } } };
 }

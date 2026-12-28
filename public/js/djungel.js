@@ -83,9 +83,16 @@ export function makeJungle({ build, matte, scatter, ground, halo, canvasTexture,
   const cap = build([[lump([[0, 0.55, 0, 0.3], [0, 0.15, 0, 0.32], [0.18, 0.1, 0.12, 0.26], [-0.18, 0.12, -0.08, 0.28]], { k: 0.12, rough: 0.12, freq: 11, detail: 6 }), dusted('#a89f86', '#4f9444', 0.25, 0.5)]]);
 
   /* ---------- Djur ---------- */
-  const SKIN = fade('#7d8794', '#a9b4c0', 0.2, 1.8);
-  const elephant = build([[lump([[-0.75, 1.3, 0, 0.75], [0, 1.4, 0, 0.8], [0.75, 1.85, 0, 0.62], [1.1, 1.6, 0, 0.4]], { k: 0.4, detail: 6 }), SKIN], ...[[-0.95, 0.38], [-0.9, -0.38], [0.2, 0.4], [0.25, -0.4]].flatMap(([x, z]) => [[limb([[x, 1.2, z], [x, 0.5, z], [x, -0.1, z]], [0.32, 0.25, 0.28], 9), SKIN], ...[-0.12, 0, 0.12].map(q => [dot, '#f2ead8', [x + 0.24, 0.04, z + q], O, [0.05, 0.06, 0.06]])]),
-    [limb([[1.3, 1.6, 0], [1.68, 1.2, 0], [1.78, 0.75, 0], [1.98, 0.45, 0], [2.2, 0.55, 0]], [0.26, 0.2, 0.15, 0.12, 0.09], 9), '#98a3b0'], ...[-1, 1].flatMap(a => [[ball, '#929daa', [0.62, 1.8, a * 0.72], [a * -0.35, a * 0.5, 0], [0.42, 0.58, 0.07]], [ball, '#e9b0b0', [0.66, 1.78, a * 0.78], [a * -0.35, a * 0.5, 0], [0.29, 0.42, 0.05]], [limb([[1.2, 1.4, a * 0.2], [1.5, 1.22, a * 0.28], [1.72, 1.3, a * 0.3]], [0.07, 0.055, 0.015], 6), '#fff6e0'], [dot, INK, [1.24, 1.98, a * 0.38], O, [0.06, 0.075, 0.05]], [dot, '#ffffff', [1.28, 2.01, a * 0.41], O, [0.022, 0.022, 0.02], 1.4]]), [limb([[-1.4, 1.5, 0], [-1.62, 1.1, 0], [-1.6, 0.8, 0]], [0.05, 0.03, 0.05], 5), '#7d8794']]);
+  /* Elefanten finns också i delar, så att den kan springa i paraden (liv/elefanter.js). Nosen pekar mot +x. */
+  const SKIN = ['#7d8794', '#a9b4c0'], skin = fade(...SKIN, 0.2, 1.8);
+  const elephants = {
+    body: [[lump([[-0.75, 1.3, 0, 0.75], [0, 1.4, 0, 0.8], [0.75, 1.85, 0, 0.62], [1.1, 1.6, 0, 0.4]], { k: 0.4, detail: 6 }), skin], ...[-1, 1].flatMap(a => [[limb([[1.2, 1.4, a * 0.2], [1.5, 1.22, a * 0.28], [1.72, 1.3, a * 0.3]], [0.07, 0.055, 0.015], 6), '#fff6e0'], [dot, INK, [1.24, 1.98, a * 0.38], O, [0.06, 0.075, 0.05]], [dot, '#ffffff', [1.28, 2.01, a * 0.41], O, [0.022, 0.022, 0.02], 1.4]]), [limb([[-1.4, 1.5, 0], [-1.62, 1.1, 0], [-1.6, 0.8, 0]], [0.05, 0.03, 0.05], 5), SKIN[0]]],
+    leg: (x, y, z) => [[limb([[x, y, z], [x, y - 0.7, z], [x, y - 1.3, z]], [0.32, 0.25, 0.28], 9), fade(...SKIN, y - 1, y + 0.6)], ...[-0.12, 0, 0.12].map(q => [dot, '#f2ead8', [x + 0.24, y - 1.16, z + q], O, [0.05, 0.06, 0.06]])],
+    trunk: (x, y) => [[limb([[x, y, 0], [x + 0.38, y - 0.4, 0], [x + 0.48, y - 0.85, 0], [x + 0.68, y - 1.15, 0], [x + 0.9, y - 1.05, 0]], [0.26, 0.2, 0.15, 0.12, 0.09], 9), '#98a3b0']],
+    ear: (x, y, z, a) => [[ball, '#929daa', [x, y, z], [a * -0.35, a * 0.5, 0], [0.42, 0.58, 0.07]], [ball, '#e9b0b0', [x + 0.04, y - 0.02, z + a * 0.06], [a * -0.35, a * 0.5, 0], [0.29, 0.42, 0.05]]],
+    hips: [[-0.95, 0.38], [-0.9, -0.38], [0.2, 0.4], [0.25, -0.4]],
+  };
+  const elephant = build([...elephants.body, ...elephants.hips.flatMap(([x, z]) => elephants.leg(x, 1.2, z)), ...elephants.trunk(1.3, 1.6), ...[-1, 1].flatMap(a => elephants.ear(0.62, 1.8, a * 0.72, a))]);
   const FUR = '#8a5a38', TAN = '#f0cda0';
   const monkey = build([[lump([[0, 0, 0, 0.3], [0, -0.22, 0.02, 0.27]], { detail: 3 }), FUR], [ball, TAN, [0, -0.12, 0.17], O, [0.18, 0.22, 0.13]], [ball, FUR, [0, 0.42, 0.04], O, [0.28, 0.26, 0.25]], [lump([[-0.09, 0.47, 0.2, 0.11], [0.09, 0.47, 0.2, 0.11], [0, 0.35, 0.24, 0.13]], { detail: 3, k: 0.08 }), TAN], ...[-1, 1].flatMap(a => [[ball, TAN, [a * 0.29, 0.44, 0.02], O, [0.09, 0.1, 0.05]], [dot, INK, [a * 0.09, 0.48, 0.31], O, [0.035, 0.045, 0.025]], [limb([[a * 0.2, 0.15, 0], [a * 0.42, 0.4, 0], [a * 0.3, 0.98, 0]], [0.09, 0.07, 0.06], 6), FUR], [dot, TAN, [a * 0.3, 1, 0], O, [0.08, 0.07, 0.08]], [limb([[a * 0.14, -0.4, 0], [a * 0.28, -0.62, 0.12], [a * 0.18, -0.85, 0.05]], [0.09, 0.07, 0.05], 6), FUR], [ball, TAN, [a * 0.18, -0.88, 0.1], O, [0.07, 0.05, 0.12]]]), [limb([[-0.07, 0.28, 0.35], [0, 0.26, 0.37], [0.07, 0.28, 0.35]], 0.012, 4), INK], [limb([[0, -0.38, -0.2], [0.1, -0.7, -0.35], [0.35, -0.8, -0.3], [0.4, -0.58, -0.25]], [0.05, 0.045, 0.04, 0.03], 5), FUR]]);
 
@@ -131,10 +138,10 @@ export function makeJungle({ build, matte, scatter, ground, halo, canvasTexture,
     const g = new THREE.Group(), s = i % 2 ? 1 : -1, flats = flatsFor[i](s), site = makeSite({ spec, i, flats, scatter, group: g, material: ground }), glow = [], moving = [];
     const place = (geo, x, z, turn = 0, y = null, mat = matte) => { const m = new THREE.Mesh(typeof geo === 'string' ? get(geo) : geo, mat); m.position.set(x, y ?? site.y(x, z) - 0.05, z); m.rotation.y = turn; g.add(m); m.updateMatrix(); return m; };
     if (i === 0) { const m = place('pyramid', s * 17.5, 20, -s * 1.1); site.shade(s * 17.5, 20, 9); glow.push(new THREE.Vector3(0, 7.2, 2).applyMatrix4(m.matrix)); site.put(get('column'), [[-s * 8.6, 12, 0.3], [-s * 8.6, 19, 1.3], [-s * 8.6, 26, 2.2]], { shade: 1.6 }); }
-    if (i === 1) { const m = place('cliff', s * 20.5, 20, -s * 1.15, -0.4); const f = place(fall, 0, 0, 0, 0, stream); f.position.copy(m.position); f.rotation.copy(m.rotation); place('pool', s * 15, 20, 0.4, 0.1); g.userData.smoke = new THREE.Vector3(0, 0.5, 2.6).applyMatrix4(m.matrix); site.put(elephant, [[s * 9.6, 14.6, s > 0 ? -0.75 : -2.4, 1.05], [s * 9.4, 25.8, s > 0 ? 0.6 : 2.5, 0.6]], { shade: 1.8 }); }
+    if (i === 1) { const m = place('cliff', s * 20.5, 20, -s * 1.15, -0.4); const f = place(fall, 0, 0, 0, 0, stream); f.position.copy(m.position); f.rotation.copy(m.rotation); place('pool', s * 15, 20, 0.4, 0.1); g.userData.smoke = new THREE.Vector3(0, 0.5, 2.6).applyMatrix4(m.matrix); site.put(elephant, [[s * 9.6, 14.6, s > 0 ? -0.75 : -2.4, 1.05], [s * 9.4, 25.8, s > 0 ? 0.6 : 2.5, 0.6]], { hop: true, shade: 1.8 }); }
     if (i === 2) { place('treehouse', s * 12.5, 24, s * -0.8); place('post', -s * 12.5, 24); place('bridge', 0, 24, 0, 0); site.shade(s * 12.5, 24, 4.4); site.shade(-s * 12.5, 24, 3); glow.push(new THREE.Vector3(s * 11, 8.2, 24)); [[-2.6, 0], [4.4, 1]].forEach(([x, k]) => { const m = place(monkey, x, 25, 0, 7.75); moving.push(t => { m.rotation.z = 0.35 * Math.sin(t * 1.9 + k * 2); }); m.scale.setScalar(1.25); m.geometry = monkey; }); }
     if (i === 3) { place('head', s * 12.5, 20, -s * 1.05); site.shade(s * 12.5, 20, 4.4); glow.push(new THREE.Vector3(s * 10.6, 3.4, 21)); place('arch', -s * 9, 22, s * 0.9); site.shade(-s * 9, 22, 3); }
-    if (i === 4) { site.put(shroom, [[s * 11, 20, 0, 2.3], [s * 9, 22.4, 1, 1.35], [s * 9.4, 17.6, 2, 1.5], [s * 12.8, 17, 3, 1.1], [s * 7.6, 20, 4, 0.75]], { shade: 1.3 }); place('pool', -s * 12, 18, 0, 0.08).scale.setScalar(0.66); site.put(elephant, [[-s * 8.4, 24, s > 0 ? 1 : 2, 0.62]], { shade: 1.8 }); }
+    if (i === 4) { site.put(shroom, [[s * 11, 20, 0, 2.3], [s * 9, 22.4, 1, 1.35], [s * 9.4, 17.6, 2, 1.5], [s * 12.8, 17, 3, 1.1], [s * 7.6, 20, 4, 0.75]], { shade: 1.3 }); place('pool', -s * 12, 18, 0, 0.08).scale.setScalar(0.66); site.put(elephant, [[-s * 8.4, 24, s > 0 ? 1 : 2, 0.62]], { hop: true, shade: 1.8 }); }
     if (i !== 2) place('garland', 0, 33, 0, 0);
     [[tree, 5, [9, 19], 2.4], [broad, 4, [9.5, 20], 2.9]].forEach(([geo, n, x, shade], k) => site.spread(geo, n, { x, s: [0.85, 1.35], tall: [0.9, 1.2], shade, first: k, room: 2, sway: true, tint: 0.13 }));
     site.spread(away, 32, { x: [18, 41], pow: 0.9, s: [0.9, 1.7], tall: [0.85, 1.2], shade: 2.4, room: 2, sway: true, tint: 0.22 });
@@ -152,5 +159,5 @@ export function makeJungle({ build, matte, scatter, ground, halo, canvasTexture,
     g.add(halo(glow, '#ffa040', 3.4)); site.ground(); g.userData.tick = t => { for (const f of moving) f(t); };
     return g;
   }
-  return { kinds, chunk, water, rays, extra: { monkey, elephant } };
+  return { kinds, chunk, water, rays, extra: { monkey, elephants } };
 }

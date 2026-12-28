@@ -110,6 +110,26 @@ export const sound = {
   hurt() { this.noise(0.12, 0.45, 1800); this.tone(420, { to: 180, len: 0.14, type: 'square', vol: 0.12 }); },
   dizzy() { [880, 740, 880, 740].forEach((f, i) => this.tone(f, { at: i * 0.11, len: 0.12, type: 'sine', vol: 0.2 })); },
   win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tone(f, { at: i * 0.11, len: 0.28, vol: 0.28 })); this.noise(0.8, 0.5, 2600); },
+  /* En flock lyfter: fladdrande vingar och några läten som hör till världen */
+  flutter(world) {
+    for (let i = 0; i < 9; i++) this.noise(0.05, 0.22 * (1 - i / 11), 1500 - i * 80, { at: i * 0.055, type: 'bandpass', room: 0.2 });
+    ({ vinter: () => [0.05, 0.22, 0.31].forEach(at => this.tone(2300, { to: 1850, len: 0.1, vol: 0.06, type: 'sine', at, room: 0.4 })), djungel: () => [0.04, 0.3].forEach((at, i) => this.vocal('a', 940 + i * 90, { to: 700, len: 0.15, vol: 0.1, rough: 0.7, at })),
+      godis: () => [1568, 1976, 2349, 2637].forEach((f, i) => this.tone(f, { len: 0.22, vol: 0.055, type: 'sine', at: 0.04 + i * 0.06, room: 0.5 })), spel: () => [880, 1175, 1568].forEach((f, i) => this.tone(f, { len: 0.06, vol: 0.045, type: 'square', at: 0.04 + i * 0.07 })), musik: () => [0.05, 0.36].forEach(at => this.vocal('u', 330, { to: 270, len: 0.26, vol: 0.06, rough: 0.6, at })) })[world]?.();
+  },
+  /* Tunga steg bredvid vägen, near = 0 till 1. Och elefantens trumpetstöt. */
+  stomp(near) { if (near > 0.05) { this.tone(74, { to: 42, len: 0.16, vol: 0.3 * near, type: 'sine' }); this.noise(0.08, 0.16 * near, 320); } },
+  /* Ånglokets pust och visselpipa */
+  puff(near) { if (near > 0.05) this.noise(0.11, 0.36 * near, 900, { type: 'bandpass' }); },
+  toot() { [[0, 0.16], [0.24, 0.5]].forEach(([at, len]) => [698, 880, 1047].forEach((f, i) => this.tone(f, { to: f * 0.985, len, vol: 0.075 - i * 0.011, type: 'triangle', at, room: 0.5 }))); },
+  /* Klossbygget: en kloss på plats (k = 0 nederst, 1 överst), allt klart, och raketen som lyfter. Och en fyrverkeripjäs långt bort, k = tonhöjd. */
+  block(k) { this.tone(420 + 620 * k, { len: 0.05, vol: 0.09, type: 'square' }); this.noise(0.03, 0.14, 2600); },
+  built() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, { len: i === 3 ? 0.4 : 0.09, vol: 0.075, type: 'square', at: i * 0.09, room: 0.4 })); },
+  launch() { this.noise(2.6, 0.3, 520, { room: 0.5 }); this.tone(52, { to: 210, len: 2.4, vol: 0.13, type: 'sawtooth', room: 0.4 }); },
+  firework(k = 1) { this.tone(105 * k, { to: 42, len: 0.34, vol: 0.32, type: 'sine', room: 0.7 }); this.noise(0.25, 0.2, 700, { room: 0.8 }); for (let i = 0; i < 9; i++) this.noise(0.02, 0.08 * (1 - i / 11), 4200, { at: 0.22 + i * 0.075 + Math.random() * 0.05, type: 'highpass', room: 0.5 }); },
+  elephant() { [[430, 690, 0.32, 0], [690, 520, 0.62, 0.3]].forEach(([from, to, len, at]) => { this.tone(from, { to, len, vol: 0.075, type: 'sawtooth', at, room: 0.5 }); this.vocal('a', from * 0.5, { to: to * 0.5, len, vol: 0.2, rough: 0.9, at, room: 0.5 }); }); },
+  /* Stjärnfall, och åska långt bort. near = 0 till 1. */
+  twinkle(k) { const f = 1568 * 2 ** (Math.floor(k * 5) * 2 / 12); [1, 0.75, 0.5].forEach((m, i) => this.tone(f * m, { len: 0.5, vol: 0.03, type: 'sine', at: i * 0.07, room: 0.8 })); },
+  thunder(near) { this.noise(2.8, 0.3 + 0.2 * near, 130 + 90 * near, { room: 0.6 }); this.noise(1.1, 0.16 + 0.16 * near, 260 + 240 * near, { at: 0.12, room: 0.5 }); this.tone(58, { to: 31, len: 1.7, vol: 0.09, type: 'sine', at: 0.05 }); },
   step() { this.noise(0.09, 0.22, 2400); },
   tick() { this.tone(660, { len: 0.12, type: 'square', vol: 0.1 }); },
   go() { this.tone(988, { len: 0.4, type: 'square', vol: 0.12 }); },

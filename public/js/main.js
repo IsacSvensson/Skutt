@@ -5,6 +5,8 @@ import { tracker, reader, track } from './tracker.js';
 import { env, kvalitet, bild, moveWorld, setWeather } from './world.js';
 import { draw } from './grafik/ritare.js';
 import { confetti, updateEffects } from './effekter.js';
+import { restLife, updateLife } from './liv/liv.js';
+import { moveAmbience } from './liv/ljudmiljo.js';
 import { updatePal } from './samling.js';
 import { updateAvatar } from './avatar.js';
 import { player, game, jump, setLane, step, show, nextCue, powerReady, usePower, runStep } from './game.js';
@@ -23,7 +25,7 @@ import { updateCamera, view } from './kamera.js';
    I omklädningsrummet vänder hen sig runt då och då, så att även ryggsäcken syns. */
 const RESTING = { x: 0, y: 0, vx: 0, air: 0, duck: 0, stumble: 0, cadence: 5, auto: true, idle: true, turn: 0, gesture: undefined }; let party = 0;
 function rest(dt, t) {
-  const done = ui.mode === 'slut'; moveWorld(0, dt); updateEffects(dt, game, player, 0, null); updatePal(dt, player, game, done ? 'vila' : 'dold');
+  const done = ui.mode === 'slut'; moveWorld(0, dt); updateEffects(dt, game, player, 0, null); restLife(dt, !done ? 0.2 : round.record ? 1 : 0.6); updatePal(dt, player, game, done ? 'vila' : 'dold');
   RESTING.x = player.x; RESTING.turn = done ? 0.32 : 0.35 * Math.sin(t * 0.7) + Math.PI * 2 * smooth(0, 1, clamp((t % 14 - 9) / 4, 0, 1)); RESTING.gesture = done && t < 2.6 ? 'jubel' : undefined; updateAvatar(dt, RESTING);
   if (done && (party -= dt) < 0) { party = t < 3 ? 0.35 : round.record ? 0.9 : 4; confetti(player.x, t < 3 ? 22 : 9); }
 }
@@ -45,9 +47,9 @@ function tick(real, now = performance.now(), visible = true) {
   if (playing && running()) { round.frames++; round.playTime += real; }
   if (game.slowLeft > 0 && (game.slowLeft -= real) <= 0) game.pace = 1;
   const dt = real * game.pace;
-  if (running()) { for (let n = Math.ceil(dt / STEP), i = 0; i < n && running(); i++) step(dt / n); const dist = game.dist; show(dt); updateEffects(dt, game, player, dist, playing && round.counting <= 0 ? nextCue() : null); updatePal(dt, player, game); }
+  if (running()) { for (let n = Math.ceil(dt / STEP), i = 0; i < n && running(); i++) step(dt / n); const dist = game.dist; show(dt); updateEffects(dt, game, player, dist, playing && round.counting <= 0 ? nextCue() : null); updateLife(dt, game, player, dist); updatePal(dt, player, game); }
   else if (!still) rest(real, (now - ui.since) / 1000);
-  if (ui.mode === 'spel') updateHud();
+  if (ui.mode === 'spel') updateHud(); moveAmbience(real, playing && !lost ? (game.scene ? 0.45 : 1) : 0);
   updateCamera(real); if (visible) draw(dt); if (!loop.held) kvalitet.frame(real, ui.mode !== 'spel');
 }
 

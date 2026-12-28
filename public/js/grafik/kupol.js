@@ -14,10 +14,10 @@ const horizons = {}, horizonOf = name => (horizons[name] ??= canvas((c, w, h) =>
 
 /* Var solen eller månen står på himlen: [höjd, storlek]. Alltid snett framför, så att diset glöder åt det hållet. */
 const discOf = t => (t.low ? [t.disc ? 0.4 : 0.1, t.disc ? 7 : 0] : t.stars < 1 ? [0.5, 6.4] : [0.66, 5.4]);
-const uniforms = { uTime: air.time, uTurn: u(0), uSky: u(five()), uSun: u(new THREE.Color()), uMist: air.mist, uDisc: u(new THREE.Vector3(0.43, 0.5, 6)), uStars: u(0), uMoon: u(0), uLight: u(new THREE.Color()), uShade: u(new THREE.Color()), uCloudy: u(1), tClouds: u(null), tNow: u(null), tNext: u(null), uFade: u(0), uFlash: u(0) };
+const uniforms = { uTime: air.time, uTurn: u(0), uSky: u(five()), uSun: u(new THREE.Color()), uMist: air.mist, uDisc: u(new THREE.Vector3(0.43, 0.5, 6)), uStars: u(0), uMoon: u(0), uLight: u(new THREE.Color()), uShade: u(new THREE.Color()), uCloudy: u(1), tClouds: u(null), tNow: u(null), tNext: u(null), uFade: u(0), uFlash: u(0), uBow: u(new THREE.Vector3(0.5, 0, 0)), uFall: u(new THREE.Vector4(0, 0, 1, 0)) };
 const material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms,
   vertexShader: `varying vec2 vUv; void main(){ vUv = vec2(uv.x, (uv.y * ${TALL + BELOW}. - ${BELOW}.) / ${TALL}.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-  fragmentShader: `varying vec2 vUv; uniform sampler2D tClouds, tNow, tNext; uniform vec3 uSky[5], uSun, uMist, uLight, uShade, uDisc; uniform float uTime, uTurn, uStars, uMoon, uFade, uCloudy, uFlash;
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tClouds, tNow, tNext; uniform vec3 uSky[5], uSun, uMist, uLight, uShade, uDisc, uBow; uniform vec4 uFall; uniform float uTime, uTurn, uStars, uMoon, uFade, uCloudy, uFlash;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main(){
       float across = vUv.x * 2. + .5 + uTurn, y = 1. - vUv.y;
@@ -29,6 +29,10 @@ const material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: fa
       if (uDisc.z > 0.) { float disc = smoothstep(uDisc.z, uDisc.z - .7, far); vec3 face = uSun * 1.1 + .12;
         if (uMoon > .5) { float spots = smoothstep(1.6, .9, length(d - vec2(-1.8, 1.4))) + smoothstep(2., 1.1, length(d - vec2(1.7, -.9))) + smoothstep(1.1, .5, length(d - vec2(-.6, -2.4))); face = vec3(.92, .96, .88) - spots * vec3(.16, .13, .08); }
         c = mix(c, face, disc); glow = max(glow, disc * (uMoon > .5 ? .55 : .8)); }
+      if (uFall.w > 0.) { vec2 p = vec2((.5 - fract(vUv.x * 2. + .5)) * ${HALF.toFixed(1)}, vUv.y * ${TALL}.) - uFall.xy, way = normalize(vec2(uFall.z, -.42)); float head = uFall.w * 78., along = dot(p, way), tail = smoothstep(head - 34., head, along) * step(along, head);
+        float star = tail * smoothstep(.12 + .75 * tail, 0., abs(dot(p, vec2(-way.y, way.x)))) * smoothstep(1., .6, uFall.w); c += star * vec3(1., .97, .85) * 1.4; glow += star; }
+      if (uBow.y > 0.) { vec2 q = vec2((fract(across - uBow.x + .5) - .5) * ${HALF.toFixed(1)}, vUv.y * ${TALL}. + 40.); if (uBow.z > 0.) q = (floor(q / uBow.z) + .5) * uBow.z;
+        float h = (78. - length(q)) / 11.; if (uBow.z > 0.) h = (floor(h * 5.) + .5) / 5.; vec3 hue = clamp(abs(mod(h * 4.9 + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); c = mix(c, hue * .84 + .16, smoothstep(0., .1, h) * smoothstep(1., .9, h) * smoothstep(.02, .15, vUv.y) * uBow.y * .74); }
       float drift = uTime * .0016; vec4 a = texture2D(tClouds, vec2(across * .5 + drift, vUv.y * .92 + .06)), b = texture2D(tClouds, vec2(across + drift * 2.1 + .37, vUv.y * 1.25 - .3));
       float near = pow(max(0., 1. - far / 120.), 2.); vec3 lit = mix(uLight, uMist * 1.08, near * .6);
       a.a *= smoothstep(.2, .34, vUv.y) * uCloudy; b.a *= smoothstep(.12, .3, vUv.y) * smoothstep(1., .82, vUv.y) * uCloudy;
@@ -54,7 +58,16 @@ export function mixSky(t, step, part) {
 /* Målar nästa himmel i förväg när webbläsaren har tid, så att spelet inte hackar till vid nästa nivå */
 export const prepareSky = name => { if (!horizons[name]) (globalThis.requestIdleCallback ?? (fn => setTimeout(fn, 900)))(() => horizonOf(name)); };
 /* bend = hur mycket vägen svänger just nu. dist = meter sedan förra bilden. */
-export function turnSky(dt, bend, dist) { turning += bend * dist * 0.55; uniforms.uTurn.value = (turning * 0.32) % 1; uniforms.uFlash.value *= 1 - damp(9, dt); }
+export function turnSky(dt, bend, dist) {
+  turning += bend * dist * 0.55; uniforms.uTurn.value = (turning * 0.32) % 1; uniforms.uFlash.value *= 1 - damp(9, dt);
+  const fall = uniforms.uFall.value, arc = uniforms.uBow.value; if (fall.w > 0 && (fall.w += dt / 0.95) >= 1) fall.w = 0;
+  arc.y = Math.abs(bow - arc.y) < 0.004 ? bow : arc.y + (bow - arc.y) * damp(0.9, dt);
+}
+let bow = 0;
 export const lightning = (power = 1) => { uniforms.uFlash.value = power; };
+/* Ett stjärnfall: x = meter åt höger, y = meter upp på himlen, way = 1 åt höger eller -1 åt vänster */
+export const fallingStar = (x, y, way = 1) => uniforms.uFall.value.set(x, y, way, 0.001);
+/* Regnbågen rakt fram på himlen, tonas in och ut. Den hamnar bakom moln och berg. block = byggd av rutor så många meter stora. now = utan att tona. */
+export function rainbow(on, { block = 0, now = false } = {}) { const arc = uniforms.uBow.value; if (on && arc.y < 0.05) { arc.x = 0.5 + uniforms.uTurn.value; arc.z = block; } bow = on ? 1 : 0; if (now) arc.y = bow; }
 /* Riktningen till solen på himlen, för diset */
 export const glare = new THREE.Vector3(30.5, 42, -136.6).normalize();

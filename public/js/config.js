@@ -57,6 +57,10 @@ export const CONFIG = {
     vinter: { speed: [14, 19], gap: [1.8, 1.4], count: [8, 12] }, djungel: { speed: [8, 10], gap: [1.6, 1.35], count: [4, 6] }, godis: { speed: [8, 10], gap: [1.4, 1.15], count: [11, 15] },
     spel: { speed: [7.5, 9.5], gap: [1.6, 1.25], count: [11, 15] }, musik: { speed: [11, 13], gap: [1.24, 1.08] } },
 
+  /* Livet runt banan, bara för ögat: flockar som sitter på vägen och lyfter när någon kommer, och skådespel i världen.
+     first = sekunder till det första i rundan, every = sekunder mellan dem. Tiden går bara när inget annat pågår. */
+  liv: { flock: { first: 7, every: [13, 24] }, show: { first: 17, every: [30, 48] }, weather: { first: 32, every: [40, 65] } },
+
   /* Jakten: något kommer bakifrån. Banan är fri och man springer på stället i run sekunder.
      Varje rörelse ger försprång (push), och jägaren tar in hela tiden (drag). I loggen ger spelarna ungefär en rörelse i sekunden,
      och det räcker precis för att komma undan (safe). Ingen kan förlora. Nivåns klocka står still under tiden.

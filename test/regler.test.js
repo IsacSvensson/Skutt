@@ -155,7 +155,8 @@ test('dubbelhindret och tunneln ger alltid tid nog', () => {
   assert.ok(mixes > 500 && tunnels > 500); for (let i = 0; i < 3000; i++) { const r = new Planner().next(m.at(10)); assert.ok(!r.then && !r.hold); }
 });
 test('bossen: ett hjärta per omgång, en final, och alla kommer vidare', () => {
-  const c = CONFIG.boss, play = (level, perSec, body = {}, world = 'vinter') => { const f = new Fight(level, world), d = modeFrom('fjall').at((level - 1) * CONFIG.climb.levelTime); let t = 0, owed = 0, rows = 0, clear = 0, e; const states = [];
+  // Alla matcher får samma slump, så att det bara är spelaren som skiljer dem åt
+  const c = CONFIG.boss, play = (level, perSec, body = {}, world = 'vinter') => { let r = 7; const f = new Fight(level, world, () => (r = r * 16807 % 2147483647) / 2147483647), d = modeFrom('fjall').at((level - 1) * CONFIG.climb.levelTime); let t = 0, owed = 0, rows = 0, clear = 0, e; const states = [];
     while (t < 300) { t += 0.05; if (f.state === 'kast' && f.left > 0 && t > clear) { clear = t + f.gap(f.launch(), d); rows++; } e = f.update(0.05, t > clear, body); if (e) states.push(e); if (f.tired) { owed += perSec * 0.05; while (owed >= 1) { owed--; f.hit(); } } if (e === 'slut') break; } return { f, t, rows, states }; };
   const eager = { hand: 0, hop: 0 }, strong = play(5, 4, eager); assert.ok(strong.f.won && strong.f.round === c.bars && strong.f.hits === c.bars * c.hits); assert.equal(strong.rows, c.bars * c.attacks); assert.ok(strong.t < 50, String(strong.t));
   assert.deepEqual(strong.states, ['kast', 'trott', 'kast', 'trott', 'kast', 'trott', 'final', 'kasta', 'flyger', 'ut', 'slut']);

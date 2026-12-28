@@ -87,9 +87,9 @@ export function spray({ x = 0, y = 0, z = 0, n = 10, shape = 'prick', color = '#
    En låda full av partiklar som flyttas runt av grafikkortet. Kostar ingenting för processorn. */
 export function makeWeather(n = 1100) {
   const g = quad(), seed = new Float32Array(n * 4).map(() => Math.random()); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = n;
-  const u = { tAtlas: { value: atlas }, uTime: air.time, uWay: air.way, uBend: air.bend, uLight: light, uColor: { value: new THREE.Color('#ffffff') }, uColor2: { value: new THREE.Color('#ffffff') }, uSprite: { value: new THREE.Vector2(0, 0) }, uSize: { value: 0.08 }, uAmount: { value: 0.5 }, uFall: { value: 1.4 }, uSwing: { value: 0.5 }, uGust: { value: new THREE.Vector2(0, 0) }, uAt: { value: new THREE.Vector2(0, 0) }, uStreak: { value: 0 }, uAlpha: { value: 0.9 }, uGlow: { value: 0 }, uSink: { value: 0 } };
+  const u = { tAtlas: { value: atlas }, uTime: air.time, uWay: air.way, uBend: air.bend, uLight: light, uColor: { value: new THREE.Color('#ffffff') }, uColor2: { value: new THREE.Color('#ffffff') }, uSprite: { value: new THREE.Vector2(0, 0) }, uSize: { value: 0.08 }, uAmount: { value: 0.5 }, uFall: { value: 1.4 }, uSwing: { value: 0.5 }, uGust: { value: new THREE.Vector2(0, 0) }, uAt: { value: new THREE.Vector2(0, 0) }, uStreak: { value: 0 }, uAlpha: { value: 0.9 }, uGlow: { value: 0 }, uMany: { value: 0 }, uSink: { value: 0 } };
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
-    vertexShader: `attribute vec4 aSeed; uniform float uTime, uWay, uSize, uAmount, uSwing, uStreak, uSink; uniform vec2 uBend, uAt, uSprite, uGust; varying vec2 vUv; varying float vA, vMix; ${CORNER}
+    vertexShader: `attribute vec4 aSeed; uniform float uTime, uWay, uSize, uAmount, uSwing, uStreak, uSink, uMany; uniform vec2 uBend, uAt, uSprite, uGust; uniform vec3 uColor, uColor2; varying vec2 vUv; varying float vA; varying vec3 vTone; ${CORNER}
       void main() {
         if (aSeed.w > uAmount) { gl_Position = vec4(3., 3., 3., 1.); return; }
         const vec3 BOX = vec3(38., 15., 46.); float own = .7 + aSeed.w / max(.001, uAmount) * .6;
@@ -98,9 +98,9 @@ export function makeWeather(n = 1100) {
         vec4 mvPosition = viewMatrix * vec4(p, 1.); vec2 c = position.xy;
         vec3 v = (viewMatrix * vec4(uGust.x, -uGust.y, 0., 0.)).xyz; if (uStreak > 0.) { vec2 d = normalize(v.xy + vec2(1e-4)); c.y *= 1. + uStreak; c = vec2(d.y, -d.x) * c.x + d * c.y; } else c = place(c, uTime * (own - 1.) * 3. + aSeed.x * 6.3);
         mvPosition.xy += c * uSize * own; vA = smoothstep(.5, 3., -mvPosition.z) * smoothstep(38., 24., -mvPosition.z) * smoothstep(0., 1.2, p.y); ${BEND}
-        gl_Position = projectionMatrix * mvPosition; vUv = sheet(fract(aSeed.x * 37.) < .5 ? uSprite.x : uSprite.y, position.xy); vMix = step(.5, fract(aSeed.y * 53.));
+        gl_Position = projectionMatrix * mvPosition; vUv = sheet(fract(aSeed.x * 37.) < .5 ? uSprite.x : uSprite.y, position.xy); float h = fract(aSeed.y * 53.); vTone = mix(mix(uColor, uColor2, step(.5, h)), .56 + .44 * cos(6.2832 * (h + vec3(0., .33, .67))), uMany);
       }`,
-    fragmentShader: 'uniform sampler2D tAtlas; uniform vec3 uColor, uColor2, uLight; uniform float uAlpha, uGlow; varying vec2 vUv; varying float vA, vMix; void main() { vec4 s = texture2D(tAtlas, vUv); float a = s.a * vA * uAlpha; if (a < .01) discard; gl_FragColor = vec4(mix(uColor, uColor2, vMix) * s.rgb * mix(uLight, vec3(1.3), uGlow), a); }' });
+    fragmentShader: 'uniform sampler2D tAtlas; uniform vec3 uLight; uniform float uAlpha, uGlow; varying vec2 vUv; varying float vA; varying vec3 vTone; void main() { vec4 s = texture2D(tAtlas, vUv); float a = s.a * vA * uAlpha; if (a < .01) discard; gl_FragColor = vec4(vTone * s.rgb * mix(uLight, vec3(1.3), uGlow), a); }' });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; let sink = 0; const at = u.uAt.value, gust = u.uGust.value;
   return { mesh, u,
     /* fall = hur fort det faller, wind = sidvind, back = medvind bakåt. Räknas ihop över tiden, så att inget hoppar när vinden ändras. */

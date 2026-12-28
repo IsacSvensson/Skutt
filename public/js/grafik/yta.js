@@ -13,9 +13,11 @@ export const air = {
   toSun: { value: new THREE.Vector3(0.2, 0.3, -0.93).normalize() }, mist: colour('#ffd9b0'), haze: { value: 0.35 },   // toSun = mot solen på himlen, där diset glöder. Ljuset på figurerna kommer från andra hållet (se ritare.js).
   glitter: { value: 0 },
   gap: { value: new THREE.Vector4(0, 0, 0, 0) },               // hål i marken: x från, x till, z från, z till. Inget hål när x från = x till.
+  path: { value: new THREE.Vector4(0, 0, 0, 0) },              // en väg där det som växer dyker ned och ger plats, till exempel för godiståget. Samma ordning som gap.
+  cheer: { value: 0 },                                         // 0 till 1 = så mycket djuren vid vägen hejar
   mask: { value: 1 },                                          // 1 = bildens fjärde kanal är glöd (se bild.js), 0 = vanlig genomskinlighet
 };
-const shared = { uBend: air.bend, uTime: air.time, uWind: air.wind, uWay: air.way, uRim: air.rim, uSky: air.sky, uHorizon: air.horizon, uGround: air.ground, uToSun: air.toSun, uMist: air.mist, uHaze: air.haze, uGlitter: air.glitter, uGap: air.gap, uMask: air.mask };
+const shared = { uBend: air.bend, uTime: air.time, uWind: air.wind, uWay: air.way, uRim: air.rim, uSky: air.sky, uHorizon: air.horizon, uGround: air.ground, uToSun: air.toSun, uMist: air.mist, uHaze: air.haze, uGlitter: air.glitter, uGap: air.gap, uPath: air.path, uCheer: air.cheer, uMask: air.mask };
 
 /* ---------- Ändringar som gäller alla material ---------- */
 const chunk = THREE.ShaderChunk;
@@ -73,11 +75,14 @@ chunk.fog_fragment = `#ifdef USE_FOG
 THREE.Material.prototype.onBeforeCompile = function (s) { if (!this.isShaderMaterial) Object.assign(s.uniforms, shared); };
 
 /* Det som står på marken försvinner där marken är borta. Platsen är foten på varje kopia, eller sakens egen mittpunkt. */
-const ROOTED = { head: 'uniform vec4 uGap;\n', body: `if (uGap.y > uGap.x) { vec4 foot = vec4(0., 0., 0., 1.);
+const FOOT = `vec4 foot = vec4(0., 0., 0., 1.);
   #ifdef USE_INSTANCING
     foot = instanceMatrix * foot;
   #endif
-  foot = modelMatrix * foot; if (foot.x > uGap.x && foot.x < uGap.y && foot.z > uGap.z && foot.z < uGap.w) gl_Position = vec4(3., 3., 3., 1.); }` };
+  foot = modelMatrix * foot;`;
+const ROOTED = { head: 'uniform vec4 uGap, uPath;\n',
+  duck: `if (uPath.y > uPath.x) { ${FOOT} transformed *= 1. - smoothstep(uPath.x - 1., uPath.x, foot.x) * smoothstep(uPath.y + 1., uPath.y, foot.x) * smoothstep(uPath.z, uPath.z + 7., foot.z) * smoothstep(uPath.w, uPath.w - 5., foot.z); }`,
+  body: `if (uGap.y > uGap.x) { ${FOOT} if (foot.x > uGap.x && foot.x < uGap.y && foot.z > uGap.z && foot.z < uGap.w) gl_Position = vec4(3., 3., 3., 1.); }` };
 /* Ljussken och annat som ritas som punkter: varje punkt är sin egen fot */
 export function rootPoints(m) {
   m.onBeforeCompile = s => { Object.assign(s.uniforms, shared); s.vertexShader = ROOTED.head + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec4 foot = modelMatrix * vec4(position, 1.); if (foot.x > uGap.x && foot.x < uGap.y && foot.z > uGap.z && foot.z < uGap.w) gl_Position = vec4(3., 3., 3., 1.); }'); };
@@ -85,21 +90,23 @@ export function rootPoints(m) {
 }
 
 /* ---------- Spelets egna material ---------- */
-/* sway = svajar i vinden, flap = vingslag (båda kräver instanser). gloss = lägsta blankhet, för ytor utan hörnfärger.
+/* sway = svajar i vinden, flap = vingslag, wings = vingar som kan fällas ihop (aWing: 0 = hopfällda, 1 = flyger), hop = hejar med spelaren (alla kräver instanser). gloss = lägsta blankhet, för ytor utan hörnfärger.
    glitter = hur mycket snö och socker gnistrar. fade = kan tonas bort med m.userData.fade.value, utan att bli genomskinlig på riktigt.
    glow = hela saken glöder lite, som stjärnorna. hole = marken själv, som klipps bort där air.gap är öppet. rooted = står på marken och försvinner om den är borta.
    paint = egen målning på ytan: { key, uniforms, pars, vertex, fragment, functions } (se ansikte.js och vatten.js). */
-export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, fade = false, wet = 0, glow = 0, hole = false, rooted = false, paint = null, ...rest } = {}) {
+export function makeMatte({ sway = false, flap = false, wings = false, hop = false, gloss = 0, glitter = 0, fade = false, wet = 0, glow = 0, hole = false, rooted = false, paint = null, ...rest } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest }), own = { uGloss: { value: gloss }, uGlint: { value: glitter }, uFade: { value: 1 }, uWet: { value: wet }, uOwnGlow: { value: glow } };
   m.userData.fade = own.uFade; m.userData.gloss = own.uGloss; m.userData.wet = own.uWet; m.userData.glint = own.uGlint; m.userData.glow = own.uOwnGlow;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, shared, own, paint?.uniforms);
     if (paint?.vertex) s.vertexShader = s.vertexShader.replace('void main() {', `${paint.pars ?? ''}\nvoid main() {\n${paint.vertex}`);
-    if (sway || flap) s.vertexShader = 'uniform float uTime, uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    if (sway || flap || wings || hop) s.vertexShader = `uniform float uTime, uWind, uCheer;\n${wings ? 'attribute float aWing;\n' : ''}` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float phase = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .4;
       ${sway ? `float lean = position.y * position.y * .0045 * uWind; transformed.x += (sin(uTime * (1. + uWind * .5) + phase) + .35 * sin(uTime * 2.7 + phase * 3.) + .4 * (uWind - 1.)) * lean; transformed.z += cos(uTime * 1.1 + phase) * lean * .6;`
+        : hop ? `if (uCheer > .01) { float up = abs(sin(uTime * 7.2 + phase * 2.3)); transformed.y *= 1. + uCheer * .16 * (up - .45); transformed.y += uCheer * up * .42; }`
+        : wings ? `float span = max(0., abs(position.x) - .1); transformed.x -= sign(position.x) * span * .84 * (1. - aWing); transformed.z += span * .5 * (1. - aWing); transformed.y += span * (aWing * (.15 + .85 * sin(uTime * 24. + phase * 9.)) - .12 * (1. - aWing));`
         : `float span = abs(position.x), beat = uTime * (8. + .6 * sin(phase * 5.)) + phase * 9., rest = smoothstep(-.35, .5, sin(uTime * .7 + phase * 3.)); transformed.y += span * mix(.22, sin(beat) * .6, rest) + max(0., span - .5) * mix(-.2, sin(beat - .9) * .7, rest);`}`);
-    if (rooted) s.vertexShader = ROOTED.head + s.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>\n${ROOTED.body}`);
+    if (rooted) s.vertexShader = ROOTED.head + s.vertexShader.replace('#include <project_vertex>', `${ROOTED.duck}\n#include <project_vertex>`).replace('#include <fog_vertex>', `#include <fog_vertex>\n${ROOTED.body}`);
     if (hole || paint?.flat) s.vertexShader = 'varying vec2 vFlat;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvFlat = (modelMatrix * vec4(transformed, 1.)).xz;');
     s.fragmentShader = `uniform vec3 uRim, uSky, uHorizon, uGround; uniform float uGloss, uGlint, uGlitter, uFade, uWay, uTime, uWet, uOwnGlow;\nfloat glowing = 0.;\n#define GLOW glowing\n${hole || paint?.flat ? 'varying vec2 vFlat;' : ''}${hole ? 'uniform vec4 uGap;' : ''}\n${paint?.pars ?? ''}\n${paint?.functions ?? ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `
@@ -133,7 +140,7 @@ export function makeMatte({ sway = false, flap = false, gloss = 0, glitter = 0, 
         glowing = max(glowing, uOwnGlow);
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `matte${sway}${flap}${fade}${wet > 0}${hole}${rooted}${paint?.key ?? ''}`;
+  m.customProgramCacheKey = () => `matte${sway}${flap}${wings}${hop}${fade}${wet > 0}${hole}${rooted}${paint?.key ?? ''}`;
   return m;
 }
 

@@ -14,7 +14,7 @@ import { renderer, scene, camera, hemi, sun, aimSun, bild, kvalitet } from './gr
 import { THREE, V3, Color, Matrix4, Mesh, Group, build, blank, matte, rooted, box, ball, blob, cyl, dot, glowDot, canvasTexture, tiled, scatter, detailOf } from './grafik/bygg.js';
 import { spray, systems, clearParticles } from './grafik/partiklar.js';
 import { startSky, mixSky, turnSky, prepareSky, glare } from './grafik/kupol.js';
-import { weatherFor, moveWeather, setWeather } from './grafik/vader.js';
+import { weather, weatherFor, moveWeather, setWeather } from './grafik/vader.js';
 
 await document.fonts.load('104px "Lilita One"').catch(() => {});   // skylten DUCKA! ritas med typsnittet
 scene.add(...systems); air.toSun.value.copy(glare);
@@ -72,11 +72,15 @@ function moveWorld(dist, dt) {
   // Långa mjuka svängar. De är så svaga nära figuren att filerna alltid går att läsa av.
   air.bend.value.x = calmMotion.matches ? 0 : 0.00034 * Math.sin(way * Math.PI / 150) + 0.0002 * Math.sin(way * Math.PI / 60 + 1);
   turnSky(dt, air.bend.value.x, dist); moveWeather(dt);
+  const own = ENV[env.name].road, look = road.material.userData; look.wet.value = Math.max(own.wet, weather.wet); look.gloss.value = Math.max(own.gloss, 0.62 * weather.wet);     // vägen blir blöt när det regnar och torkar efteråt
   if (now.water) now.water.offset.y = (air.time.value * 0.45) % 1;
   for (const c of chunks) { const u = c.userData[env.name].userData; u.tick(air.time.value); u.far(-c.position.z - CHUNK); }
   const tex = road.material.map; tex.offset.y = (tex.offset.y + dist / 7.6) % 1;
   for (const g of chunks) { g.position.z += dist; if (g.position.z > 60) g.position.z -= CHUNK * chunks.length; }
 }
+
+/* Markens höjd bredvid banan där den är just nu, för djur och tåg som rör sig genom världen */
+const groundAt = (x, z) => { for (const c of chunks) { const at = z - c.position.z; if (at >= 0 && at < CHUNK) return c.userData[env.name].userData.y(x, at); } return 0; };
 
 /* ---------- Hinder ---------- */
 /* type:  low = hoppa, high = ducka, block = kliv åt sidan
@@ -95,7 +99,7 @@ const ENV = {
   djungel: { make: makeJungle, path: paintStones, sign: paintSign, under: '#5d9a45', gloss: 0.12, glitter: 0, road: { gloss: 0.08, glint: 0, wet: 0 }, ground: { gloss: 0, glint: 0 }, dust: { puff: PUFF, bits: { ...BITS, shape: 'lov', size: [0.1, 0.07], gravity: 5 } } },
   godis: { make: makeCandy, path: paintBiscuit, sign: paintCandySign, under: '#f7b6d2', gloss: 0.42, glitter: 0.7, road: { gloss: 0.3, glint: 0.4, wet: 0 }, ground: { gloss: 0.12, glint: 1 }, dust: { puff: PUFF, bits: { ...BITS, shape: ['strossel', 'prick'] } } },
   spel: { make: makeGame, path: paintPixels, sign: paintGameSign, under: '#5cb548', gloss: 0.3, glitter: 0, road: { gloss: 0.3, glint: 0, wet: 0 }, ground: { gloss: 0.05, glint: 0 }, dust: { puff: { ...PUFF, shape: 'ruta', size: [0.16, 0.05], gravity: 7, spin: 0 }, bits: { ...BITS, shape: 'ruta', spin: 0 } } },
-  musik: { make: makeMusic, path: paintStreet, sign: paintMusicSign, under: '#3d5a56', gloss: 0.26, glitter: 0, road: { gloss: 0.55, glint: 0, wet: 0.5 }, ground: { gloss: 0.04, glint: 0 }, dust: { puff: PUFF, bits: { ...BITS, shape: 'not', size: [0.12, 0.07], gravity: 3 } } },
+  musik: { make: makeMusic, path: paintStreet, sign: paintMusicSign, under: '#4d9a94', gloss: 0.26, glitter: 0, road: { gloss: 0.55, glint: 0, wet: 0.5 }, ground: { gloss: 0.04, glint: 0 }, dust: { puff: PUFF, bits: { ...BITS, shape: 'not', size: [0.12, 0.07], gravity: 3 } } },
 };
 /* En miljö byggs första gången den väljs */
 function makeWorld(name) {
@@ -136,4 +140,4 @@ function takeObstacle(kind) {
 const setFade = (o, v) => { for (const f of o.userData.fade) f.value = v; o.visible = v > 0.02; };
 const giveBack = o => { setFade(o, 1); o.visible = false; pool[o.userData.kind].push(o); };
 
-export { air, dot, canvasTexture, chunks, makeMatte, env, setMiljo, THREE, V3, Color, Matrix4, Mesh, Group, renderer, scene, camera, sun, build, blank, matte, box, ball, blob, cyl, burst, moveWorld, setTheme, themeFor, updateTheme, borrow, kinds, byType, takeObstacle, giveBack, setFade, setWeather, worlds, bild, kvalitet };
+export { air, dot, canvasTexture, chunks, makeMatte, env, setMiljo, THREE, V3, Color, Matrix4, Mesh, Group, renderer, scene, camera, sun, build, blank, matte, box, ball, blob, cyl, burst, moveWorld, groundAt, setTheme, themeFor, updateTheme, borrow, kinds, byType, takeObstacle, giveBack, setFade, setWeather, worlds, bild, kvalitet };
