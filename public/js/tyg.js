@@ -1,7 +1,7 @@
 /* Ett tygband som fladdrar i fartvinden, till exempel halsduken. En kedja av punkter i världens mått som drar i varandra. */
 import { THREE, V3, Mesh, Color, makeMatte } from './world.js';
 
-const cloth = makeMatte({ gloss: 0.05 }), a = V3(), b = V3(), side = V3(), face = V3(), hold = V3();
+const cloth = makeMatte({ gloss: 0.05 }), a = V3(), b = V3(), side = V3(), face = V3(), hold = V3(0.75, 0.66, 0), CORNER = [-1, 1, 1, -1], RISE = [-1, -1, 1, 1];      // bandets fyra kanter, i sidled och i höjdled
 export class Strip {
   constructor({ n = 12, step = 0.062, width = 0.062, thick = 0.014 } = {}) {
     Object.assign(this, { n, step, width, thick }); this.at = Array.from({ length: n + 1 }, () => V3()); this.old = this.at.map(p => p.clone()); this.fresh = true; this.t = 0;
@@ -32,12 +32,13 @@ export class Strip {
     this.write();
   }
   write() {
-    const { at, n, width, thick } = this, g = this.mesh.geometry, P = g.attributes.position, N = g.attributes.normal; let v = 0;
-    const ring = i => {
-      a.subVectors(at[Math.min(n, i + 1)], at[Math.max(0, i - 1)]).normalize(); hold.set(0.75, 0.66, 0); side.crossVectors(a, hold).normalize(); face.crossVectors(side, a).normalize();
-      const w = width * (0.72 + 0.28 * Math.min(1, i / 3)), c = at[i];
-      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { b.copy(c).addScaledVector(side, x * w).addScaledVector(face, y * thick); P.setXYZ(v, b.x, b.y, b.z); b.set(0, 0, 0).addScaledVector(side, x * 0.35).addScaledVector(face, y).normalize(); N.setXYZ(v++, b.x, b.y, b.z); }
-    };
-    for (let i = 0; i < n; i++) { ring(i); ring(i + 1); } P.needsUpdate = N.needsUpdate = true;
+    const { n } = this, g = this.mesh.geometry, P = g.attributes.position, N = g.attributes.normal;
+    for (let i = 0; i < n; i++) { this.ring(P, N, i * 8, i); this.ring(P, N, i * 8 + 4, i + 1); } P.needsUpdate = N.needsUpdate = true;
+  }
+  /* Fyra hörn runt punkt nummer i, från hörn v */
+  ring(P, N, v, i) {
+    const { at, n, width, thick } = this; a.subVectors(at[Math.min(n, i + 1)], at[Math.max(0, i - 1)]).normalize(); side.crossVectors(a, hold).normalize(); face.crossVectors(side, a).normalize();
+    const w = width * (0.72 + 0.28 * Math.min(1, i / 3));
+    for (let k = 0; k < 4; k++, v++) { const x = CORNER[k], y = RISE[k]; b.copy(at[i]).addScaledVector(side, x * w).addScaledVector(face, y * thick); P.setXYZ(v, b.x, b.y, b.z); b.set(0, 0, 0).addScaledVector(side, x * 0.35).addScaledVector(face, y).normalize(); N.setXYZ(v, b.x, b.y, b.z); }
   }
 }

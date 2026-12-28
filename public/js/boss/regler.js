@@ -2,7 +2,7 @@
    state: in = den kommer, kast = den anfaller, trott = den är yr och spelaren kastar tillbaka, final = spelaren laddar den stora bollen, ut = det är över.
    Ingen kan fastna: den som inte gör något får se bossen springa sin väg, och bollen i finalen flyger till slut av sig själv. */
 import { CONFIG } from '../config.js';
-import { freeLane } from '../rules.js';
+import { Stages, freeLane } from '../rules.js';
 
 /* type = så klarar man anfallet: low = hoppa, high = ducka, block = kliv åt sidan. falls = kommer från himlen, med en skugga först.
    roll = bossen själv rullar genom banan, så att nästa anfall får vänta. */
@@ -30,9 +30,9 @@ export function attacks(world, phase, count, random = Math.random) {
   return Array.from({ length: count }, (_, i) => { const a = list[i % list.length]; return { ...a, ...ATTACKS[world][a.kind], tight: a.tight && i < count - 1 }; });
 }
 
-export class Fight {
+export class Fight extends Stages {
   constructor(level, world = 'vinter', random = Math.random) {
-    const c = CONFIG.boss; Object.assign(this, { level, world, random, rank: Math.max(1, Math.round(level / c.every)), full: c.bars * c.hits, hp: c.bars * c.hits, state: 'in', t: 0, time: 0, round: 0, hits: 0, won: null, plan: [], lane: 1, step: null, s: 0, charge: 0 });
+    super('in'); const c = CONFIG.boss; Object.assign(this, { level, world, random, rank: Math.max(1, Math.round(level / c.every)), full: c.bars * c.hits, hp: c.bars * c.hits, time: 0, round: 0, hits: 0, won: null, plan: [], lane: 1, step: null, s: 0, charge: 0 });
   }
   get attacks() { const c = CONFIG.boss; return Math.min(c.maxAttacks, c.attacks + c.moreAttacks * (this.rank - 1)); }
   get tired() { return this.state === 'trott'; }
@@ -53,7 +53,7 @@ export class Fight {
   gap(a, d) { const c = CONFIG.boss, next = this.plan[0]; return a.roll ? c.rollGap : a.tight ? Math.max(a.type === 'block' || next?.type === 'block' ? c.tightLane : c.tight, d.comboGap) : Math.max(c.minGap, d.gap * c.pace); }
 
   go(state) {
-    this.state = state; this.t = 0; if (state === 'kast') { this.round++; this.plan = attacks(this.world, this.phase, this.attacks, this.random); }
+    super.go(state); if (state === 'kast') { this.round++; this.plan = attacks(this.world, this.phase, this.attacks, this.random); }
     if (state === 'trott') this.floor = Math.max(0, this.hp - CONFIG.boss.hits); if (state === 'final') this.stage('ladda'); return state;
   }
   stage(step) { this.step = step; this.s = 0; return step; }

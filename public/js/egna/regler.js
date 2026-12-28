@@ -3,6 +3,7 @@
    Ingen kan förlora: den som missar ett moment får bara inga poäng för det. Filen vet inget om bilden eller ljudet, så allt testas i Node. */
 import { CONFIG } from '../config.js';
 import { clamp, mix } from '../util.js';
+import { Stages } from '../rules.js';
 
 /* Hur svår banan är: 0 på nivån där händelserna börjar, 1 när den är som svårast */
 export const hardness = level => clamp((level - CONFIG.events.from) / CONFIG.egen.rise, 0, 1);
@@ -97,10 +98,10 @@ export const MEDALS = [[0.85, 'guld'], [0.6, 'silver'], [0, 'brons']];
 
 /* En egen bana från början till slut. state: vanta = de sista hindren passerar, in = banan börjar, kor = nu gäller det, ut = medaljen delas ut.
    now = sekunder sedan startlinjen. Det räknas i meter, så att allt på banan följer marken även när farten ändras. */
-export class Track {
+export class Track extends Stages {
   constructor(level, world) {
-    const k = hardness(level), c = CONFIG.egen[world];
-    Object.assign(this, { level, world, k, speed: mix(...c.speed, k), state: 'vanta', t: 0, now: -CONFIG.egen.intro, got: 0, total: 0, items: [], length: 0, beats: 0, first: 0 });
+    super(); const k = hardness(level), c = CONFIG.egen[world];
+    Object.assign(this, { level, world, k, speed: mix(...c.speed, k), now: -CONFIG.egen.intro, got: 0, total: 0, items: [], length: 0, beats: 0, first: 0 });
   }
   get on() { return this.state !== 'vanta'; }
   get running() { return this.state === 'kor'; }
@@ -110,7 +111,6 @@ export class Track {
   /* Nästa moment som spelaren ska göra något åt */
   get next() { return this.items.find(i => i.hit === undefined && i.need !== 'fri') ?? null; }
   get soloing() { return this.running && !!this.solo && this.now >= this.solo[0] && this.now < this.solo[1]; }
-  go(state) { this.state = state; this.t = 0; return state; }
   /* Lägger ut banan med början i filen där spelaren står */
   fill(lane, random = Math.random) {
     const c = CONFIG.egen[this.world], plan = PLANS[this.world]({ k: this.k, gap: mix(...c.gap, this.k), count: Math.round(mix(...(c.count ?? [0, 0]), this.k)), lane, random });

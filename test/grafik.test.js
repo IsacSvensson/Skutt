@@ -20,6 +20,10 @@ test('en nivå som misslyckas provas allt mer sällan', () => {
   assert.ok(tries >= 2 && tries <= 5, `${tries} försök på en halvtimme`);
 });
 test('en gömd flik räknas inte som en långsam dator', () => { const k = new Kvalitet(); for (let i = 0; i < 50; i++) { k.frame(30, false); run(k, 60, 1, false); } assert.equal(k.level, TOP); });
+test('enstaka stopp sänker inte kvaliteten, men det gör många långsamma bilder', () => {
+  const mixed = every => { const k = new Kvalitet(); for (let i = 0; i < 1200; i++) k.frame(i % every === 0 ? 0.18 : 1 / 60, false); return k.level; };
+  assert.equal(mixed(16), TOP); assert.ok(mixed(4) < TOP);
+});
 test('en låst nivå rörs inte', () => { const k = new Kvalitet(); k.locked = true; run(k, 8, 30, false); assert.equal(k.level, TOP); });
 
 test('alla världar har teman med kompletta ljus och himlar', () => {

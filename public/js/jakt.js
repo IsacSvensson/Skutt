@@ -5,6 +5,7 @@ import { CONFIG } from './config.js';
 import { env, THREE, Mesh, Group, scene, build, matte, burst } from './world.js';
 import { lump, limb, rbox, turned, swirl, swirlBall, striped, fade, spin, curve, onto } from './former.js';
 import { drum, amp, vinyl, bus, busWheel } from './musik.js';
+import { many } from './grafik/mangd.js';
 import { ring } from './effekter.js';
 import { sound } from './sound.js';
 
@@ -13,8 +14,8 @@ const add = (to, parts, shade = 'form') => { const m = new Mesh(build(parts, sha
 
 /* En hög våg tvärs över hela dalen. Lagren gungar, klumpar rullar över krönet och saker virvlar med. */
 function wave({ layers, lumps, low, high, things }) {
-  const root = new Group(), rows = layers.map(l => add(root, l)), n = 46, geo = build([[lumps, fade(low, high, -0.8, 0.7)]], 'form'), im = new THREE.InstancedMesh(geo, matte, n), o = new THREE.Object3D();
-  im.frustumCulled = false; root.add(im);
+  const root = new Group(), rows = layers.map(l => add(root, l)), n = 46, geo = build([[lumps, fade(low, high, -0.8, 0.7)]], 'form'), im = many(geo, n, { shadow: false }), o = new THREE.Object3D();
+  im.count = n; root.add(im);
   const loose = Array.from({ length: 10 }, (_, i) => { const m = add(root, things[i % things.length]); m.userData = { x: (i - 4.5) * 2.5 + rnd(i) * 1.6, a: i * 2.4, s: 0.85 + rnd(i, 3) * 0.4 }; return m; });
   return { root, near: 6.4, far: 19, dust: 15, draw(t, dt, sink) {
     rows.forEach((m, i) => { m.position.set(Math.sin(t * 1.9 + i * 2) * 0.7, Math.sin(t * 3.4 + i * 1.7) * 0.32 * (1 - sink), 0); });

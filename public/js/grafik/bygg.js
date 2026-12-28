@@ -9,7 +9,9 @@ export const { Vector3, Quaternion, Matrix4, Color, Mesh, Group } = THREE;
 export const V3 = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 export const box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(1, 20, 14), blob = new THREE.IcosahedronGeometry(1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
 const bead = new THREE.SphereGeometry(1, 10, 7);
-export const matte = makeMatte(), rooted = makeMatte({ rooted: true }), leafy = makeMatte({ sway: true, rooted: true }), merry = makeMatte({ hop: true, rooted: true });   // rooted = omgivningen, som försvinner där marken öppnar sig. merry = djur och figurer som hejar.
+export const matte = makeMatte(), rooted = makeMatte({ rooted: true });   // rooted = omgivningen, som försvinner där marken öppnar sig
+/* Kopior har egna material. När kopior och vanliga modeller delar material letar three.js upp rätt program på nytt varje gång det växlar, flera gånger per bild. Av samma skäl har alla kopior en färg, även de vita. */
+const strewn = makeMatte({ rooted: true }), leafy = makeMatte({ sway: true, rooted: true }), merry = makeMatte({ hop: true, rooted: true });         // merry = djur och figurer som hejar
 
 /* Samma färg, men med egen blankhet: 0 = matt, 0.3 = läder och plast, 0.6 = lack och godis, 1 = is, krom och glas */
 export const blank = (color, gloss) => (typeof color === 'object' && !color.isColor ? { ...color, gloss } : { a: color, gloss });
@@ -50,8 +52,8 @@ export const dot = canvasTexture(64, 64, (c) => { const g = c.createRadialGradie
 /* Strör ut kopior med ett enda ritanrop. sway = svajar i vinden, hop = hoppar när det går bra för spelaren, tint = hur mycket färgen varierar mellan kopiorna. */
 const place = new THREE.Object3D();
 export const scatter = (geo, n, fn, { sway = false, hop = false, tint = 0 } = {}) => {
-  const im = new THREE.InstancedMesh(geo, sway ? leafy : hop ? merry : rooted, n), c = new Color(), r = () => 1 + (Math.random() - 0.6) * tint * 2;
-  for (let i = 0; i < n; i++) { fn(place, i); place.updateMatrix(); im.setMatrixAt(i, place.matrix); if (tint) { const all = r(); im.setColorAt(i, c.setRGB(all * r(), all, all * r())); } }
+  const im = new THREE.InstancedMesh(geo, sway ? leafy : hop ? merry : strewn, n), c = new Color(), r = () => 1 + (Math.random() - 0.6) * tint * 2;
+  for (let i = 0; i < n; i++) { fn(place, i); place.updateMatrix(); im.setMatrixAt(i, place.matrix); const all = r(); im.setColorAt(i, c.setRGB(all * r(), all, all * r())); }
   return im;
 };
 

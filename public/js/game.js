@@ -46,13 +46,13 @@ export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, l
 
 /* Stjärnor tas genom att stå i rätt fil, eller med handen uppsträckt på rätt sida. Magneten drar dem till sig från alla filer. */
 function moveStars(dist, dt) {
-  const g = game, p = player, c = CONFIG.gifts.magnet, wide = p.grow > 1.5 ? 9 : 1.1; let opened = false;     // jätten når över hela vägen
+  const g = game, p = player, c = CONFIG.gifts.magnet, wide = p.grow > 1.5 ? 9 : 1.1, raised = Math.max(p.handAt[0], p.handAt[1]); let opened = false;     // jätten når över hela vägen
   for (const s of g.stars) {
     s.z += dist; if (!s.gift && !s.find && !s.done && (s.pull || (g.magnet && s.z > -c.reach))) s.pull = Math.min(1, (s.pull ?? 0) + dt / c.pull); if (s.extra) s.wait -= dt;
     const k = (s.pull ?? 0) ** 2, fall = s.extra ? clamp(1 + s.wait / 0.7, 0, 1) ** 2 * 15 : 0, x = CONFIG.laneX[s.lane] + s.side * 0.75, y = (s.side ? 2.45 : s.find ? 1.2 : s.gift ? 1.3 + 0.12 * Math.sin(g.time * 2.6) : 1.05) + p.fly * 3.4 + fall;
     s.mesh.position.set(mix(x, p.x, k), mix(y, p.y + 1.2 * p.grow, k), mix(s.z, 0, k)); if (!s.gift) { s.turn = (s.turn ?? s.n * 0.6) + dist * (s.find ? 0.14 : 0.25); s.mesh.rotation.y = s.turn - 0.42 * Math.sin(s.turn * 2); }   // vänder snabbt när kanten är mot kameran
     if (s.done || (s.z < -0.3 && s.pull !== 1)) continue;
-    const inLane = s.pull === 1 || Math.abs(p.x - CONFIG.laneX[s.lane]) < wide, hand = s.pull === 1 || p.grow > 1.5 || !g.byCamera || g.time - Math.max(...p.handAt) < CONFIG.stars.handTime;   // vilken hand som helst duger
+    const inLane = s.pull === 1 || Math.abs(p.x - CONFIG.laneX[s.lane]) < wide, hand = s.pull === 1 || p.grow > 1.5 || !g.byCamera || g.time - raised < CONFIG.stars.handTime;   // vilken hand som helst duger
     if (inLane && s.gift) { s.done = opened = true; s.mesh.visible = false; }
     else if (inLane && s.find) {
       s.done = true; s.mesh.visible = false; g.finds = g.finds.filter(f => f !== s.find); g.tally.finds.push([g.level, s.find]); g.score += CONFIG.finds.points;
@@ -62,7 +62,7 @@ function moveStars(dist, dt) {
       const c = CONFIG.stars; g.score += s.side ? c.handPoints : c.points; sound.star(s.side ? 7 : s.n * 2); burst(s.pull ? p.x : x, s.mesh.position.y, 0, s.side ? 16 : 6, ['#ffd166', '#fff3c4'], 3);
       if (!g.power) addEnergy(s.side ? c.handEnergy : 1);
       on.star(s); on.score();
-    } else if (s.z > g.speed * 0.15) { s.done = true; missed(s); if (s.find) s.mesh.visible = false; if (s.side && g.byCamera && g.tally.handMiss.length < 20) g.tally.handMiss.push([inLane ? 1 : 0, +Math.min(9, g.time - Math.max(...p.handAt)).toFixed(1)]); }                    // passerad
+    } else if (s.z > g.speed * 0.15) { s.done = true; missed(s); if (s.find) s.mesh.visible = false; if (s.side && g.byCamera && g.tally.handMiss.length < 20) g.tally.handMiss.push([inLane ? 1 : 0, +Math.min(9, g.time - raised).toFixed(1)]); }                    // passerad
   }
   while (g.stars[0]?.z > 8) giveStar(g.stars.shift().mesh);
   if (opened) openGift();

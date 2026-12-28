@@ -99,15 +99,20 @@ export function withRide(d, boost) {
   return { ...d, speed, gap: Math.max(Math.min(d.gap, c.minGap), d.gap * k), comboGap: Math.max(Math.min(d.comboGap, c.minCombo), d.comboGap * k) };
 }
 
+/* Grunden för reglerna i en scen: ett läge i taget, och tiden sedan det började */
+export class Stages {
+  constructor(state = 'vanta') { this.state = state; this.t = 0; }
+  go(state) { this.state = state; this.t = 0; return state; }
+}
+
 /* Jakten: spelaren springer på stället för att hålla försprånget lead (0 = precis bakom, 1 = långt efter).
    state: vanta = de sista hindren passerar, in = jägaren kommer, spring = nu springer man, ut = jägaren ger upp */
-export class Chase {
-  constructor(level, kind, heat = 0) { Object.assign(this, { level, kind, heat, state: 'vanta', t: 0, time: 0, lead: CONFIG.chase.start, steps: 0, won: null }); }
+export class Chase extends Stages {
+  constructor(level, kind, heat = 0) { super(); Object.assign(this, { level, kind, heat, time: 0, lead: CONFIG.chase.start, steps: 0, won: null }); }
   get running() { return this.state === 'spring'; }
   get turned() { return this.state !== 'vanta'; }      // kameran visar figuren framifrån
   get rushing() { const r = CONFIG.chase.rush; return this.running && this.heat > 0 && r.at.some(a => this.t >= a && this.t < a + r.time); }
   get nextHeat() { const h = CONFIG.chase.heat; return this.won === null ? this.heat : !this.won ? Math.max(0, this.heat - 1) : this.lead > h.easy ? Math.min(h.max, this.heat + 1) : this.heat; }
-  go(state) { this.state = state; this.t = 0; return state; }
   step() { if (!this.running) return false; this.steps++; this.lead += CONFIG.chase.push * (1 - this.lead); return true; }
   /* clear = banan är fri. Svarar med det nya läget när det ändras, 'slut' när allt är över. */
   update(dt, clear) {
@@ -119,12 +124,10 @@ export class Chase {
   }
 }
 
-/* Bestämmer vad som händer på varje nivå mellan bossarna, så att två rundor inte blir likadana.
-   kinds = det som är valt i menyn, last = det som kom först i förra rundan, start = det som ska komma först, till exempel världens egen bana när världen är ny */
-/* Vägskälet. n = antal portar. Man väljer genom att stå på ena sidan, och kan ändra sig ända tills portarna är nära. Den som står i mitten får en av dem. */
-export class Crossing {
-  constructor(n, random = Math.random) { Object.assign(this, { n, random, state: 'vanta', t: 0, pick: null, closed: false }); }
-  go(state) { this.state = state; this.t = 0; return state; }
+/* Vägskälet. n = antal portar. Man väljer genom att stå på ena sidan, och kan ändra sig ända tills portarna är nära. Den som står i mitten får en av dem.
+   state: vanta = de sista hindren passerar, in = portarna kommer närmare */
+export class Crossing extends Stages {
+  constructor(n, random = Math.random) { super(); Object.assign(this, { n, random, pick: null, closed: false }); }
   /* ready = banan är fri, eller sedan: figuren är framme. eta = sekunder kvar till portarna. */
   update(dt, ready, lane, eta) {
     this.t += dt; if (this.state === 'vanta') return ready ? this.go('in') : null;
@@ -132,6 +135,9 @@ export class Crossing {
     return ready ? 'slut' : this.pick !== before ? 'valt' : null;
   }
 }
+
+/* Bestämmer vad som händer på varje nivå mellan bossarna, så att två rundor inte blir likadana.
+   kinds = det som är valt i menyn, last = det som kom först i förra rundan, start = det som ska komma först, till exempel världens egen bana när världen är ny */
 export class Events {
   constructor(kinds, bosses = true, last = '', random = Math.random, start = null) { Object.assign(this, { kinds, bosses, last, random, start, past: [], other: null }); }
   /* Vad som händer på nivån, eller null. other = det andra man kan välja, om det blir ett vägskäl. */
@@ -166,11 +172,10 @@ export function bonusPlan(lane, heart = false, random = Math.random) {
 }
 
 /* Bonusbanan: state vanta = de sista hindren passerar, in = porten syns, samla = nu samlar man, ut = resultatet visas */
-export class Bonus {
-  constructor(level) { Object.assign(this, { level, state: 'vanta', t: 0, got: 0, total: 0, items: [], groups: [], length: 0, kinds: { rad: [0, 0], hopp: [0, 0], hand: [0, 0] } }); }
+export class Bonus extends Stages {
+  constructor(level) { super(); Object.assign(this, { level, got: 0, total: 0, items: [], groups: [], length: 0, kinds: { rad: [0, 0], hopp: [0, 0], hand: [0, 0] } }); }
   get running() { return this.state === 'samla'; }
   get share() { return this.total ? this.got / this.total : 0; }
-  go(state) { this.state = state; this.t = 0; return state; }
   fill(plan) { this.length = plan.length; this.groups = plan.groups; this.items = plan.groups.flatMap((q, g) => q.items.map(i => Object.assign(i, { g }))); this.total = this.items.filter(i => i.kind !== 'hjarta').length; for (const i of this.items) if (!i.free) this.kinds[i.kind][1]++; }
   take(item) { item.taken = 0; if (item.kind === 'hjarta') return; this.got++; if (!item.free) this.kinds[item.kind][0]++; }
   update(dt, clear) {

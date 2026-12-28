@@ -94,7 +94,7 @@ const MADE = {
     // Gelétoppar i alla färger som dallrar fram. Raden färgas kopia för kopia.
     gelevag: () => {
       const geo = build([[lump([[0, 0.28, 0, 0.42], [0, 0.62, 0, 0.31], [0, 0.84, 0, 0.17]], { k: 0.28, detail: 6 }), { ...fade('#8f7f92', '#ffffff', 0, 0.85), gloss: 1 }], ...spin(7, (a, i) => [[ball, blank(WHITE, 0.4), [Math.cos(a) * 0.37, 0.24 + 0.13 * (i % 3), Math.sin(a) * 0.37], O, [0.045, 0.045, 0.045], 1.25]])], 'ingen');
-      return { geo, make: own => { const m = many(geo, N, { material: own, colour: true }), c = new THREE.Color(); for (let i = 0; i < N; i++) m.setColorAt(i, c.set(['#ff1f82', '#ff8a00', '#ffc800', '#12b84f', '#0a93ee', '#7a45ff'][i % 6])); return [m]; },
+      return { geo, make: own => { const m = many(geo, N, { material: own }), c = new THREE.Color(); for (let i = 0; i < N; i++) m.setColorAt(i, c.set(['#ff1f82', '#ff8a00', '#ffc800', '#12b84f', '#0a93ee', '#7a45ff'][i % 6])); return [m]; },
         play(o, r, dt) {
           const q = fly(o, r); if (!q) return; pose(o.children[0], N, q, (a, i) => { const k = Math.sin(q.t * 13 - Math.abs(across(i)) * 2.1), h = (1 + 0.3 * k) * q.up; a.position.set(across(i), 0, -0.04 * across(i) ** 2); a.rotation.set(0.14 * Math.cos(q.t * 13 - i), 0, 0.12 * Math.sin(q.t * 11 + i * 1.7)); a.scale.set(1.12 - 0.14 * k, Math.max(0.02, h), 1.12 - 0.14 * k); });
           if (!r.done) drip(o, dt, 0.06, () => spray({ x: side(), y: 0.7, z: q.z + 0.2, n: 1, shape: ['droppe', 'strossel'], color: MIX, area: 0.2, speed: 1, up: [1.5, 3.2], size: [0.13, 0.08], life: 0.6, gravity: 8, spin: 6 }));

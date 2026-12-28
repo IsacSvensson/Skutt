@@ -331,4 +331,4 @@ body:not([data-lage=spel]) .iSpel{display:none}
 @keyframes atV{from{transform:translateX(4px)}to{transform:translateX(-5px)}}
 @keyframes atH{from{transform:translateX(-4px)}to{transform:translateX(5px)}}
 @keyframes upp{from{transform:translate(-50%,0) scale(.6)}25%{transform:translate(-50%,-30px) scale(1.2)}to{transform:translate(-50%,-120px) scale(1);opacity:0}}
-@media(prefers-reduced-motion:reduce){#fx b{animation-duration:1.4s;animation-name:tona}button,.varldar span{transition:none}@keyframes tona{from{transform:translate(-50%,-30px)}to{transform:translate(-50%,-30px);opacity:0}}}
+@media(prefers-reduced-motion:reduce){#fx b{animation-duration:1.4s;animation-name:tona}button,.varldar span{transition:none}.laddar i{animation:none}@keyframes tona{from{transform:translate(-50%,-30px)}to{transform:translate(-50%,-30px);opacity:0}}}

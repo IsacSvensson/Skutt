@@ -35,7 +35,7 @@ export const WEATHER = {
 };
 const THEME = { djungelnatt: 'eldflugor', guldstaden: 'guldstoft', lakritsnatt: 'sockersno', lavahimmel: 'aska', ovader: 'regn', regnkvall: 'regn', scenljus: 'scengnistor' };
 
-const w = makeWeather(1100); scene.add(w.mesh); const now = { ...BASE }, NUMBERS = ['size', 'amount', 'fall', 'swing', 'wind', 'back', 'streak', 'glow', 'alpha', 'many', 'wet', 'veil', 'sway'], c = new Color();
+const w = makeWeather(1100); scene.add(w.mesh); const now = { ...BASE }, NUMBERS = ['size', 'amount', 'fall', 'swing', 'wind', 'back', 'streak', 'glow', 'alpha', 'many', 'wet', 'veil', 'sway'];
 let base = 'vinter', extra = null, shown = null;
 /* name = vädret just nu, own = det som hör till temat */
 export const weather = { get name() { return extra ?? base; }, get own() { return base; }, get gust() { return now.sway; }, get wind() { return now.wind; }, get wet() { return now.wet; } };
@@ -45,10 +45,11 @@ export function weatherFor(world, theme) { base = THEME[theme] ?? world; }
 export function setWeather(name) { extra = name; }
 /* Extra vind i träden, till exempel när den stora bollen rullar förbi */
 let push = 0; export const gustBy = v => { push = v; };
+const full = Object.fromEntries(Object.entries(WEATHER).map(([k, v]) => { const f = { ...BASE, ...v }; f.tone = f.color.map(x => new Color(x)); return [k, f]; }));      // färdiga inställningar, så att inget skapas varje bild
 export function moveWeather(dt, jump = false) {
-  const name = weather.name, want = { ...BASE, ...WEATHER[name] }, k = jump ? 1 : damp(1.4, dt), u = w.u;
+  const name = weather.name, want = full[name], k = jump ? 1 : damp(1.4, dt), u = w.u;
   for (const n of NUMBERS) now[n] += (want[n] - now[n]) * k;
-  u.uColor.value.lerp(c.set(want.color[0]), k); u.uColor2.value.lerp(c.set(want.color[1]), k);
+  u.uColor.value.lerp(want.tone[0], k); u.uColor2.value.lerp(want.tone[1], k);
   if (shown !== name && (jump || shown === null || now.amount > want.amount * 0.6)) { shown = name; u.uSprite.value.set(spriteOf(want.shape[0]), spriteOf(want.shape[1])); }
   u.uSize.value = now.size; u.uAmount.value = now.amount; u.uSwing.value = now.swing; u.uStreak.value = now.streak < 0.15 ? 0 : now.streak; u.uGlow.value = now.glow; u.uAlpha.value = now.alpha; u.uMany.value = now.many;
   w.move(dt, now); scene.fog.near = 34 - 16 * now.veil; scene.fog.far = 122 - 34 * now.veil; air.wind.value += (now.sway + push - air.wind.value) * damp(2, dt);

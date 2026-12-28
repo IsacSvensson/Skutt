@@ -28,3 +28,9 @@ export function endScene() {
   const s = game.scene; if (!s) return; const row = s.log(); if (row) game.tally?.[row[0]].push(row[1]);
   game.scene = null; Object.assign(player, freeBody()); s.hide(); s.tell('slut');
 }
+/* Nödutgången: går något sönder i en scen avslutas den, och löpningen fortsätter. Ett programfel ska aldrig stoppa barnets runda. */
+export function dropScene() {
+  const s = game.scene; if (!s) return false;
+  try { endScene(); } catch (e) { console.error(e); game.scene = null; Object.assign(player, freeBody()); }
+  clearAhead(0, 2, { speed: cruise() }); return true;
+}

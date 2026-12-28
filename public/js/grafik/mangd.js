@@ -1,10 +1,11 @@
 /* Många likadana saker i ett enda ritanrop, och hur de ställs på plats. */
 import { matte, THREE } from './bygg.js';
+import { makeMatte } from './yta.js';
 
-const o = new THREE.Object3D(), tint = new THREE.Color();
-/* Kopior av en form i ett enda ritanrop. colour = kopiorna kan färgas var för sig. */
-export function many(geo, max, { material = matte, colour = false, shadow = true } = {}) {
-  const m = new THREE.InstancedMesh(geo, material, max); m.castShadow = shadow; m.frustumCulled = false; m.count = 0; if (colour) for (let i = 0; i < max; i++) m.setColorAt(i, tint.set('#ffffff')); return m;
+const o = new THREE.Object3D(), tint = new THREE.Color(), crowd = makeMatte(), dark = new THREE.MeshDepthMaterial();      // egna material för kopior, se bygg.js
+/* Kopior av en form i ett enda ritanrop. De kan färgas var för sig och är vita från början. */
+export function many(geo, max, { material = matte, shadow = true } = {}) {
+  const m = new THREE.InstancedMesh(geo, material === matte ? crowd : material, max); m.castShadow = shadow; m.customDepthMaterial = dark; m.frustumCulled = false; m.count = 0; m.setColorAt(0, tint.set('#ffffff')); return m;
 }
 /* Ställer en kopia på plats. s = skala, ett tal eller [x, y, z]. */
 export function put(m, i, x, y, z, { rx = 0, ry = 0, rz = 0, s = 1, color } = {}) {

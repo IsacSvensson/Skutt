@@ -59,27 +59,29 @@ function moveClouds(dt, fly) {
 }
 
 /* ---------- Skärvor av hinder som går sönder, i hindrets egna färger ---------- */
-const N = 70, chips = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), makeMatte(), N), bits = Array.from({ length: N }, () => ({ y: -99, s: 0 })); let bitAt = 0;
+const N = 70, chips = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), makeMatte(), N), bits = Array.from({ length: N }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, s: 0, r: 0, spin: 0 })); let bitAt = 0;
 { const n = chips.geometry.attributes.position.count; chips.geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array(n * 3).fill(1), 3)); for (let i = 0; i < N; i++) chips.setColorAt(i, new Color('#fff')); }
-chips.frustumCulled = false; scene.add(chips);
+chips.frustumCulled = chips.visible = false; scene.add(chips);
 export function shatter(o, n = 14, power = 6, forward = 0, size = 1) {
   const colors = kinds[o.userData.kind].geo.attributes.color, wide = kinds[o.userData.kind].type === 'block' ? 1.3 : 6;
   for (let i = 0; i < n; i++, bitAt = (bitAt + 1) % N) {
     Object.assign(bits[bitAt], { x: o.position.x + (Math.random() - 0.5) * wide, y: 0.3 + Math.random() * 1.6, z: o.position.z, vx: (Math.random() - 0.5) * power * 1.5, vy: (0.5 + Math.random()) * power, vz: -Math.random() * power - forward, s: (0.07 + Math.random() * 0.12) * size, r: Math.random() * 6, spin: 4 + Math.random() * 9 });
     const k = Math.floor(Math.random() * colors.count); chips.setColorAt(bitAt, tone.setRGB(colors.getX(k), colors.getY(k), colors.getZ(k)));
   }
-  chips.instanceColor.needsUpdate = true;
+  chips.instanceColor.needsUpdate = chips.visible = true;
 }
 function moveBits(dt, dist) {
-  bits.forEach((b, i) => {
+  if (!chips.visible) return; let left = 0;
+  for (let i = 0; i < N; i++) {
+    const b = bits[i];
     if (b.s > 0) {
       b.vy -= 15 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt + dist * 0.6; b.r += b.spin * dt;
       if (b.y < b.s && b.vy < 0) { b.vy *= -0.4; b.vx *= 0.6; b.y = b.s; b.s -= 0.04; }                   // studsar och krymper bort
-      b.s -= dt * 0.05; if (b.s < 0.03 || b.z > 2.5) b.s = 0;
+      b.s -= dt * 0.05; if (b.s < 0.03 || b.z > 2.5) b.s = 0; else left++;
     }
-    at.position.set(b.x ?? 0, b.s > 0 ? b.y : -99, b.z ?? 0); at.rotation.set(b.r ?? 0, b.r ?? 0, 0); at.scale.setScalar(Math.max(0.001, b.s)); at.updateMatrix(); chips.setMatrixAt(i, at.matrix);
-  });
-  chips.instanceMatrix.needsUpdate = true;
+    at.position.set(b.x, b.s > 0 ? b.y : -99, b.z); at.rotation.set(b.r, b.r, 0); at.scale.setScalar(Math.max(0.001, b.s)); at.updateMatrix(); chips.setMatrixAt(i, at.matrix);
+  }
+  chips.instanceMatrix.needsUpdate = true; chips.visible = left > 0;
 }
 
 /* Konfetti som singlar ned runt figuren */

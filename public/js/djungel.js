@@ -101,7 +101,7 @@ export function makeJungle({ build, matte, scatter, ground, halo, canvasTexture,
   water.wrapS = water.wrapT = THREE.RepeatWrapping;
   const stream = makeMatte({ vertexColors: false, map: water, emissive: '#2a6f88', emissiveIntensity: 0.35, gloss: 0.8 });
   const beam = canvasTexture(64, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#000'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, w, h); const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,.2)'); v.addColorStop(1, '#000'); c.fillStyle = v; c.fillRect(0, 0, w, h); });
-  const rays = new THREE.MeshBasicMaterial({ map: beam, color: '#ffe9a8', transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), ray = new THREE.PlaneGeometry(2.6, 15).translate(0, 7, 0);
+  const rays = new THREE.MeshBasicMaterial({ map: beam, color: '#ffe9a8', transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }), ray = new THREE.PlaneGeometry(2.6, 15).translate(0, 7, 0);
   // Vattnet buktar ut över kanten och faller. En egen form, eftersom bilden behöver koordinater.
   const fall = (() => { const g = new THREE.PlaneGeometry(3.2, 1, 6, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), t = 0.5 - p.getY(i), a = Math.min(1, t / 0.18); p.setXYZ(i, x * (1 + t * 0.12), 7.7 - 0.6 * a * a - Math.max(0, t - 0.18) * 8.8, -1.4 + 3.3 * Math.sin(a * P / 2) + 0.35 * (1 - (x / 1.6) ** 2)); } g.computeVertexNormals(); return g; })();
 

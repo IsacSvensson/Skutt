@@ -86,7 +86,7 @@ export function icon(id, known = true) {
 }
 
 /* ---------- Saken på banan: snurrar i en ljusring med en ljuspelare, så att den syns långt bort ---------- */
-const shine = new THREE.MeshBasicMaterial({ color: '#fff2b0', transparent: true, opacity: 0.8, depthWrite: false }), beam = new THREE.MeshBasicMaterial({ color: '#ffd45a', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+const shine = new THREE.MeshBasicMaterial({ color: '#fff2b0', transparent: true, opacity: 0.8, depthWrite: false }), beam = new THREE.MeshBasicMaterial({ color: '#ffd45a', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false });
 /* Ljuspelaren är tätast vid marken och tonar ut uppåt */
 function pillar() { const g = new THREE.CylinderGeometry(0.62, 0.8, 5, 20, 4, true), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) c.push(1, 1, 1, 0.55 * (0.5 - p.getY(i) / 5) ** 1.5); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); return g; }
 let prize = null;

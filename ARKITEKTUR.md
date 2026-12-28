@@ -47,7 +47,9 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 
 ## Scener
 
-Bossen, jakten, bonusbanan, vägskälet och de egna banorna är scener. Spelet känner bara till gränssnittet i `scener/scen.js`: om vanliga hinder får komma, vad signalen visar, hur kameran står, när det är slut och vilken scen som tar vid. En ny scen är en ny klass i en egen fil och en rad i `scener/scener.js`.
+Bossen, jakten, bonusbanan, vägskälet och de egna banorna är scener. Spelet känner bara till gränssnittet i `scener/scen.js`: om vanliga hinder får komma, vad signalen visar, hur kameran står, när det är slut och vilken scen som tar vid. En ny scen är en ny klass i en egen fil och en rad i `scener/scener.js`. Reglerna för scenen ärver från `Stages` i `rules.js`, som håller reda på vilket läge den är i.
+
+Går något sönder i en scen avslutas den och löpningen fortsätter (`dropScene`). Felet skrivs i konsolen, så webbtesterna hittar det.
 
 En egen bana ärver från `OwnTrack` i `egna/bana.js`. Reglerna är en lista med moment i `egna/regler.js`, med en tid och en rörelse var. Loggen, medaljen, signalerna och poängen följer med.
 

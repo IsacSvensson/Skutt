@@ -12,7 +12,10 @@ const SHOTS = {
   meny: shot(-2.34, 7.5, 1.9, undefined, { near: 2.6 }), klader: shot(-Math.PI, 4.3, 1.35, [0, 0.98, 0]), ovning: shot(0, 6.8, 2.9, [0, 1.4, 0]), slut: shot(-2.75, 5.4, 1.5, [0, 1.2, 0], { soft: 0.55 }),
   spel: shot(0, 6.4, 3.7, [0, 1.15, -7]), jatte: shot(0, 11.4, 5.2, [0, 3.5, -6], { soft: 0.4 }), bakat: shot(-2.985, 7.1, 2.5, [0, 2.2, 7], { soft: 0.36 }),
 };
-export const view = { ang: -2.34, rad: 7.5, h: 1.9, shift: 0, look: V3(0, 1.15, 0), fov: 0, roll: 0, near: 2.6, sx: 0, sy: 0, face: 1, speed: { ang: 0, rad: 0, h: 0, shift: 0, x: 0, y: 0, z: 0, fov: 0, roll: 0, near: 0 } };
+export const view = { ang: -2.34, rad: 7.5, h: 1.9, shift: 0, look: V3(0, 1.15, 0), fov: 0, roll: 0, near: 2.6, inside: 0, sx: 0, sy: 0, face: 1, speed: { ang: 0, rad: 0, h: 0, shift: 0, x: 0, y: 0, z: 0, fov: 0, roll: 0, near: 0, inside: 0 } };
+/* Håller kameran innanför vägkanten när den svänger runt figuren, så att inga stolpar eller träd kommer i vägen */
+const KERB = 4, within = x => x / (1 + (x / KERB) ** 4) ** 0.25;
+let turn = -1;      // vilken sida kameran svänger runt på när den visar det som kommer bakifrån
 
 /* Kritiskt dämpad fjäder: mjuk start, mjukt stopp och aldrig förbi målet */
 function ease(o, key, to, v, vk, soft, dt) {
@@ -26,7 +29,8 @@ export function updateCamera(dt) {
   const name = playing ? (scene?.front ? 'bakat' : player.grow > 1.3 && !scene ? 'jatte' : 'spel') : ui.mode === 'kalibrering' && calibration.practice ? 'ovning' : ui.mode === 'ny' ? 'klader' : ui.mode === 'slut' ? 'slut' : 'meny', s = scene?.view ?? SHOTS[name], v = view.speed; clock += dt;
   // Smal skärm: kameran backar så att alla filer får plats
   const far = playing ? clamp(1.15 / aspect, 1, 1.7) : name === 'klader' && narrow ? 1.5 : 1, own = !!scene?.view, soft = calm ? 0.06 : s.soft;
-  ease(view, 'ang', s.ang + (name === 'slut' && !calm ? 0.35 * Math.sin(clock * 0.35) : 0), v, 'ang', soft * 1.15, dt); ease(view, 'rad', s.rad * mix(1, far, s.stay ?? 1), v, 'rad', soft, dt); ease(view, 'h', s.h * mix(1, far, 0.6), v, 'h', soft, dt);
+  if (name === 'bakat' && Math.abs(view.ang) < 0.3) turn = player.lane === 0 ? 1 : -1;
+  ease(view, 'ang', (name === 'bakat' ? s.ang * -turn : s.ang) + (name === 'slut' && !calm ? 0.35 * Math.sin(clock * 0.35) : 0), v, 'ang', soft * 1.15, dt); ease(view, 'rad', s.rad * mix(1, far, s.stay ?? 1), v, 'rad', soft, dt); ease(view, 'h', s.h * mix(1, far, 0.6), v, 'h', soft, dt);
   const follow = own ? s.follow ?? 0.32 : name === 'spel' || name === 'jatte' ? 0.34 : 0; ease(view, 'shift', s.shift + player.x * follow, v, 'shift', 0.2, dt);
   ease(view.look, 'x', s.look.x + player.x * Math.min(1, follow * 1.35), v, 'x', 0.17, dt); ease(view.look, 'y', s.look.y, v, 'y', soft, dt); ease(view.look, 'z', s.look.z, v, 'z', soft, dt);
   view.face += ((playing && Math.abs(view.ang) < 1.7 || name === 'ovning' ? 0 : 1) - view.face) * damp(3, dt); if (view.face < 0.002) view.face = 0; updateTheme(0, view.face);   // i menyn lyser solen på ansiktet, i spelet på ryggen
@@ -40,7 +44,8 @@ export function updateCamera(dt) {
   ease(view, 'roll', s.roll - live * clamp(player.vx * 0.0045, -0.05, 0.05), v, 'roll', 0.14, dt);
   ease(view, 'fov', s.fov + live * (clamp((game.speed - 12) * 0.32, 0, 4.5) + Math.min(9, game.ride?.boost ?? 0) + game.punch * 6), v, 'fov', 0.16, dt);
 
-  const px = view.shift + Math.sin(view.ang) * view.rad, pz = Math.cos(view.ang) * view.rad, lift = player.fly;
+  ease(view, 'inside', playing && !own ? 1 : 0, v, 'inside', 0.3, dt);
+  const out = Math.sin(view.ang) * view.rad, px = view.shift + mix(out, within(out), view.inside), pz = Math.cos(view.ang) * view.rad, lift = player.fly;
   rise += (player.y * (own ? s.lift ?? 0 : name === 'jatte' ? 0.4 : 0.07) - rise) * (calm ? 1 : damp(own ? 7 : 40, dt));
   camera.position.set(px + noise(clock, 1) * a * 0.2, view.h + lift * 2.2 + rise + live * dip + noise(clock, 2) * a * 0.2, pz + noise(clock, 3) * a * 0.12);   // följer med upp när figuren flyger
   camera.up.set(Math.sin(view.roll + noise(clock, 4) * a * 0.02), Math.cos(view.roll), 0); camera.lookAt(view.look.x, view.look.y + lift * 1.6 + (own ? rise : 0) + live * dip * 0.5, view.look.z);
@@ -50,4 +55,4 @@ export function updateCamera(dt) {
   rush += ((live ? Math.max(scene?.rush ?? 0, clamp((game.speed - 17) / 17, 0, 0.85)) + game.punch * 0.45 : 0) - rush) * damp(5, dt); bild.look.speed.value = rush < 0.02 ? 0 : rush;
 }
 /* En ny runda: kameran börjar framför figuren och svänger runt bakom ryggen */
-export function sweepIn() { if (calmMotion.matches) return; Object.assign(view, { ang: -2.5, rad: 4.6, h: 1.25, shift: player.x, near: 0.1 }); view.look.set(player.x, 1.1, 0); for (const k in view.speed) view.speed[k] = 0; }
+export function sweepIn() { if (calmMotion.matches) return; Object.assign(view, { ang: -2.5, rad: 4.6, h: 1.25, shift: player.x, near: 0.1, inside: 1 }); view.look.set(player.x, 1.1, 0); for (const k in view.speed) view.speed[k] = 0; }

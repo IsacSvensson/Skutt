@@ -37,7 +37,7 @@ const KINDS = {
 const made = {}, blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.75, 0.75).rotateX(-P / 2), new THREE.MeshBasicMaterial({ map: dot, color: '#0c2338', transparent: true, opacity: 0.4, depthWrite: false }), N); blob.frustumCulled = false; blob.visible = false; scene.add(blob);
 const birds = Array.from({ length: N }, () => ({ state: '' })); let now = null, landed = 0;
 function make(name) {
-  const K = KINDS[name], geo = build(K.parts(), 'form'), m = many(geo, N, { material: makeMatte({ wings: true, side: THREE.DoubleSide }), colour: true, shadow: false }), wings = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); geo.setAttribute('aWing', wings);
+  const K = KINDS[name], geo = build(K.parts(), 'form'), m = many(geo, N, { material: makeMatte({ wings: true, side: THREE.DoubleSide }), shadow: false }), wings = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); geo.setAttribute('aWing', wings);
   if (K.tint) for (let i = 0; i < N; i++) m.setColorAt(i, new THREE.Color(K.tint[i % K.tint.length])); m.visible = false; scene.add(m); return { m, wings, K };
 }
 /* Bygger flocken i förväg, så att spelet inte hackar till */

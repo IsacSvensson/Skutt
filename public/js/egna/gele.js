@@ -49,8 +49,8 @@ function make() {
   // En studsande pil visar vilken gelé som står på tur
   const arrow = build([...[-1, 1].map(s => [rbox(0.62, 0.24, 0.16, 0.06), '#ffffff', [s * 0.21, 0, -0.03], [0, 0, s * 0.72], [1.1, 1.35, 1]]), ...[-1, 1].map(s => [rbox(0.58, 0.18, 0.2, 0.05), '#18b35b', [s * 0.2, 0, 0], [0, 0, s * 0.72], I, 1.28])], 'ingen');
   const treat = build([[starShape[0], '#ffe06a', O, O, [0.2, 0.2, 0.2], 1.6], [starShape[0], '#fff6d0', [0, 0, 0.005], O, [0.12, 0.12, 0.22], 1.8]], 'ingen'), { bears } = worlds.godis.extra;
-  return { dome: many(dome, 20, { colour: true }), gold: many(gold, 6), ravine: new Ravine({ side, end, max: 24 }), water: new Mesh(waterShape(12.9, 170), makeWater({ deep: '#ef6a16', light: '#ffae3a', foam: '#fffaf0', flow: 1.3, bank: 6.3, fizz: 0.9 })),
-    donut: many(donut, 16, { colour: true, shadow: false }), slice: many(slice, 12, { shadow: false }), straw: many(straw, 12, { shadow: false }), foam: new Mesh(foam, matte), arrow: new Mesh(arrow, matte), treats: new Treats(treat), crowd: [0, 2].map(i => new Crowd(bears[i], 16, 0.28)) };
+  return { dome: many(dome, 20), gold: many(gold, 6), ravine: new Ravine({ side, end, max: 24 }), water: new Mesh(waterShape(12.9, 170), makeWater({ deep: '#ef6a16', light: '#ffae3a', foam: '#fffaf0', flow: 1.3, bank: 6.3, fizz: 0.9 })),
+    donut: many(donut, 16, { shadow: false }), slice: many(slice, 12, { shadow: false }), straw: many(straw, 12, { shadow: false }), foam: new Mesh(foam, matte), arrow: new Mesh(arrow, matte), treats: new Treats(treat), crowd: [0, 2].map(i => new Crowd(bears[i], 16, 0.28)) };
 }
 
 export class Gele extends OwnTrack {

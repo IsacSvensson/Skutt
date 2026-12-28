@@ -83,8 +83,10 @@ test('loggen förklarar varför ett hinder missades', () => {
   assert.ok(JSON.stringify(make('low', bump(0.3, 0.2)).curve).length < 1200);
 });
 
+/* Samma slumptal varje gång. Annars slår gränserna fel av ren otur någon gång på tusentals körningar. */
+const seeded = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 test('banan drar inte åt något håll', () => {
-  for (const key of ['fjall', 'tid-90-lagom', 'tid-90-snabbt']) { const m = modeFrom(key), p = new Planner(), n = [0, 0, 0]; let lane = 1, total = 0;
+  for (const [i, key] of ['fjall', 'tid-90-lagom', 'tid-90-snabbt'].entries()) { const m = modeFrom(key), p = new Planner(seeded(97 + i)), n = [0, 0, 0]; let lane = 1, total = 0;
     for (let i = 0; i < 30000; i++) { const r = p.next(m.at(i % 400)); if (r.type === 'block') { if (r.blocked.includes(lane)) lane = freeLane(r.blocked, lane, r.prefer); n[lane]++; total++; } if (r.star && !r.star.side) lane = r.star.lane; }
     const share = n.map(v => v / total); console.log(`   ${key}: vänster ${Math.round(share[0] * 100)} %, höger ${Math.round(share[2] * 100)} %`); assert.ok(Math.abs(share[0] - share[2]) < 0.03); assert.ok(share[2] > 0.2); }
 });

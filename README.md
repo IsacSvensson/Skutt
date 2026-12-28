@@ -114,7 +114,7 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 
 **Bossar.** Världens boss kommer på nivå 5, 10, 15 och så vidare, och varje boss slåss på sitt eget sätt. Frostjätten fryser filer och fäller istappar. Gorillakungen slår i marken, och man hoppar i takt. Geléjätten skickar små geléer som studsar. Vulkanosaurien sprutar eld och rullar ihop sig. Rockjätten spelar bas, som man hoppar över, och diskant, som man duckar under. Efter varje omgång blir bossen yr i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast. Kampen har tre faser som blir svårare. I finalen håller man händerna uppe så att den stora bollen laddas, och ett hopp slungar i väg den. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Nivåns klocka står still under kampen. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
 
-**Världens egen bana.** I varje värld finns en bana som bara finns där. Den ger brons, silver eller guld, och den bästa medaljen syns på världens bild i menyn.
+**Världens egen bana.** I varje värld finns en bana som bara finns där. Den ger brons, silver eller guld, och den bästa medaljen syns på världens bild i menyn. Kryssa ur *Äventyr* i menyn för att spela utan.
 
 | Värld | Bana | Vad man gör |
 |---|---|---|
@@ -172,12 +172,12 @@ node test/webb/spel.mjs
 node test/webb/musik.mjs
 node test/webb/nara.mjs
 node test/webb/kamera.mjs
-node test/webb/boss.mjs               # MILJO=djungel, godis eller spel byter miljö
+node test/webb/boss.mjs               # MILJO= byter värld
 node test/webb/hinder.mjs
 node test/webb/fall.mjs
 node test/webb/nytt.mjs
 node test/webb/samling.mjs
-node test/webb/bonus.mjs              # MILJO= byter miljö
+node test/webb/bonus.mjs              # MILJO= byter värld
 node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med flera
 node test/webb/egen.mjs               # MILJO= byter värld
 node test/webb/gavor.mjs              # frågebubblorna och vägskälen, MILJO= byter värld

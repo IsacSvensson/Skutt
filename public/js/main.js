@@ -20,6 +20,7 @@ import './ui/samling.js';
 import './ui/topplista.js';
 import './ui/styrning.js';
 import { updateCamera, view } from './kamera.js';
+import { dropScene } from './scener/scener.js';
 import { prepare, prepared } from './forbered.js';
 
 /* I omklädningsrummet och på resultatskärmen står banan still men lever, och figuren visar upp sig framför kameran.
@@ -31,15 +32,20 @@ function rest(dt, t) {
   if (done && (party -= dt) < 0) { party = t < 3 ? 0.35 : round.record ? 0.9 : 4; confetti(player.x, t < 3 ? 22 : 9); }
 }
 
-/* Det som hör till världen byggs i förväg när den har valts, men aldrig mitt i en runda */
+/* Det som hör till världen byggs i förväg när den har valts, men aldrig mitt i en runda eller en övning */
 let built = '';
-function buildAhead() { if (env.name === built) return; built = env.name; prepare(() => ui.mode !== 'spel' || round.counting > 0).catch(e => console.error(e)); }
+function buildAhead() { if (env.name === built) return; built = env.name; prepare(() => (ui.mode !== 'spel' || round.counting > 0) && !calibration.practice).catch(e => console.error(e)); }
 
 /* ---------- Spelloopen ---------- */
 const STEP = 0.02;                       // simuleringen räknas i små steg, så att den blir likadan på en långsam dator
 const loop = { held: false, tick };      // held = någon annan driver spelet framåt med tick(), till exempel när skärmbilder tas
 let last = performance.now();
 function frame(now) { requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0.001, 0.25); last = now; if (!loop.held) tick(dt, now); }
+/* För rundan framåt: först reglerna i små steg, sedan allt som syns */
+function advance(dt, playing) {
+  for (let n = Math.ceil(dt / STEP), i = 0; i < n && running(); i++) step(dt / n);
+  const dist = game.dist; show(dt); updateEffects(dt, game, player, dist, playing && round.counting <= 0 ? nextCue() : null); updateLife(dt, game, player, dist); updatePal(dt, player, game);
+}
 /* En bild: läs av spelaren, för spelet framåt, uppdatera gränssnittet och rita */
 function tick(real, now = performance.now(), visible = true) {
   const playing = ui.mode === 'spel', still = ui.mode === 'paus' || game.waiting;
@@ -52,7 +58,7 @@ function tick(real, now = performance.now(), visible = true) {
   if (playing && running()) { round.frames++; round.playTime += real; }
   if (game.slowLeft > 0 && (game.slowLeft -= real) <= 0) game.pace = 1;
   const dt = real * game.pace;
-  if (running()) { for (let n = Math.ceil(dt / STEP), i = 0; i < n && running(); i++) step(dt / n); const dist = game.dist; show(dt); updateEffects(dt, game, player, dist, playing && round.counting <= 0 ? nextCue() : null); updateLife(dt, game, player, dist); updatePal(dt, player, game); }
+  if (running()) { try { advance(dt, playing); } catch (e) { console.error(e); if (!dropScene()) throw e; } }
   else if (!still) rest(real, (now - ui.since) / 1000);
   if (ui.mode === 'spel') updateHud(); moveAmbience(real, playing && !lost ? (game.scene ? 0.45 : 1) : 0);
   updateCamera(real); if (visible) draw(dt); if (!loop.held) { kvalitet.frame(real, ui.mode !== 'spel'); buildAhead(); }

@@ -56,7 +56,7 @@ export const POSES = {
   /* Gester när figuren står still. k = hur långt gesten har kommit, 0 till 1. */
   vinka: { arm: (o, c) => (c.s > 0 ? set(o, 2.6, 0.35, 1.1, 0.35 + 0.95 * sin(c.t * 11)) : set(o, 0.1, 0.3, 0.42, 0.2)), body: (o, c) => set(o, -0.03, -0.09, 0, 0, 0, 0.17, 0) },
   stracka: { leg: (o, c) => set(o, 0, 0, 0.12, -0.5 * smooth(0.2, 0.5, c.k)), arm: (o, c) => set(o, 3.0, 0.12, 0.3, -0.25), body: (o, c) => set(o, -0.14, 0.13 * sin(c.k * TAU), 0, -0.3, 0, 0, 0) },
-  jubel: { leg: (o, c) => { const h = Math.abs(sin(c.t * 7)); set(o, 0.35 * h, 0.7 * h, 0.14, -0.7 * h); }, arm: (o, c) => set(o, 2.7, 0.3 + 0.35 * sin(c.t * 14), 0.85, 0.25), body: (o, c) => set(o, -0.05, 0.06 * sin(c.t * 7), 0, -0.14, 0, 0.08 * sin(c.t * 7), 0.11 * Math.abs(sin(c.t * 7))) },
+  jubel: { leg: (o, c) => { const h = Math.abs(sin(c.t * 7)); set(o, 0.35 * h, 0.7 * h, 0.14, -0.7 * h); }, arm: (o, c) => set(o, 2.7, 0.38 + 0.36 * sin(c.t * 14), 0.85, 0.25), body: (o, c) => set(o, -0.05, 0.06 * sin(c.t * 7), 0, -0.14, 0, 0.08 * sin(c.t * 7), 0.11 * Math.abs(sin(c.t * 7))) },
   dansa: {
     leg: (o, c) => { const b = Math.abs(sin(c.t * 5.2)), k = Math.max(0, sin(c.t * 5.2) * c.s); set(o, 0.2 + 0.5 * k, 0.4 + 0.9 * k + 0.18 * b, 0.2, -0.5 * k); },
     arm: (o, c) => { const k = sin(c.t * 5.2 + (c.s > 0 ? 0 : PI)); set(o, 1.2 + 0.7 * k, 1.5, 0.75, 0.5 * k * c.s); },
