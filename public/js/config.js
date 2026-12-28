@@ -76,7 +76,7 @@ export const CONFIG = {
      För variationens skull turas jägarna om.
      Varje spelare har sin egen hetta (heat): den ökar när man kommer undan lätt och minskar när det var nära. Från hetta 1 spurtar jägaren två gånger (rush). */
   chase: { heat: { step: 0.04, max: 5, easy: 0.72 }, rush: { at: [3.5, 8], time: 1.8, times: 2.6 }, intro: 2.6, run: 14, outro: 2.2, push: 0.2, drag: 0.075, start: 0.45, safe: 0.45, points: 50, stepPoints: 2, energy: 3,
-    names: { lavin: 'Lavinen', boll: 'Jättesnöbollen', sten: 'Jättestenen', karamell: 'Karamellfloden', godisboll: 'Jättekaramellen', dino: 'Dinosaurien', tornado: 'Tornadon', buss: 'Turnébussen', trumma: 'Jättetrumman' } },
+    names: { lavin: 'Lavinen', boll: 'Jättesnöbollen', sten: 'Jättestenen', karamell: 'Karamellfloden', godisboll: 'Jättekaramellen', dino: 'Dinosaurien', tornado: 'Tornadon', buss: 'Turnébussen', trumma: 'Jättetrumman', bulldogg: 'Superbulldoggen', sopmaskin: 'Sopmaskinen' } },
 
   // Miljöerna följer samma regler. themes = himlar som byts varannan nivå i Fjälltoppen, start = himlen i menyn och tidsrundan
   miljo: {
@@ -85,6 +85,7 @@ export const CONFIG = {
     godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell', boss: 'Geléjätten', chase: ['karamell', 'godisboll'], bonus: 'Godisregnet', own: 'Geléhoppet', glow: 'regnbage' },
     spel: { themes: ['pixelhimmel', 'lavahimmel', 'neonnatt', 'ovader'], start: 'pixelhimmel', dust: ['#ffffff', '#ffd24a', '#ff8a2e', '#8f7a88'], ball: 'Jättemeteor', boss: 'Vulkanosaurien', chase: ['dino', 'tornado'], bonus: 'Myntregnet', own: '2D-läget', glow: 'neonnatt' },
     musik: { themes: ['blatimmen', 'regnkvall', 'dimma', 'scenljus'], start: 'blatimmen', dust: ['#ffffff', '#f2b32c', '#ff6f9c', '#b9b2a4'], ball: 'Jättediskokula', boss: 'Rockjätten', chase: ['buss', 'trumma'], bonus: 'Notregnet', own: 'Taktbanan', glow: 'scenljus' },
+    skate: { themes: ['strand', 'flamingokvall', 'strandnatt', 'neonstrand'], start: 'strand', dust: ['#ffffff', '#ffd9a0', '#ff8f6b', '#7fdfe0'], ball: 'Jättehjul', boss: 'Betongtrollet', chase: ['bulldogg', 'sopmaskin'], bonus: 'Hjulregnet', own: 'Skateparken', glow: 'neonstrand' },
   },
 
   // Stjärnor laddar superkraften. De ligger mellan hindren när det finns tid att ta dem.
@@ -97,6 +98,7 @@ export const CONFIG = {
     godis: { pal: 'enhorning', palName: 'Enhörningen', things: { muffin: 'Muffinsen', glass: 'Glassen', munk: 'Munken', klubba: 'Klubban', pepparkaka: 'Pepparkaksgubben' } },
     spel: { pal: 'dino', palName: 'Dinosaurien', things: { kassett: 'Spelkassetten', pixelsvard: 'Pixelsvärdet', pixelhjarta: 'Pixelhjärtat', dinoagg: 'Dinosaurieägget', kontroll: 'Handkontrollen' } },
     musik: { pal: 'igelkott', palName: 'Punkigelkotten', things: { horlurar: 'Hörlurarna', skiva: 'Skivan', trumpet: 'Trumpeten', maracas: 'Maracasen', mikrofon: 'Mikrofonen' } },
+    skate: { pal: 'flamingo', palName: 'Flamingon', things: { keps: 'Kepsen', sko: 'Gympaskon', bandspelare: 'Bergsprängaren', solglasogon: 'Solglasögonen', sprayburk: 'Sprayburken' } },
   } },
   // Superkrafter. time = sekunder, hold = så länge ställningen ska hållas
   // knee, foot, wrist = så mycket högre det ena benet (eller handen) ska vara för att räknas som ett steg, i kroppslängder
@@ -107,6 +109,20 @@ export const CONFIG = {
   // Färdmedel: farten ökar hela tiden tills man kör in i ett hinder. accel = m/s varje sekund, vanligt är 0,03.
   // Hindren kommer tätare, men aldrig tätare än minGap och minCombo sekunder, så att det går att hinna landa.
   ride: { kinds: ['skateboard', 'hoverboard', 'kickbike', 'cykel', 'inlines'], accel: 0.5, maxSpeed: 50, minGap: 1.0, minCombo: 0.85 },
+  /* Balansen i skateboardvärlden. Mått är andelar av kroppslängden.
+     Ett ben: foot och knee = så mycket högre den ena foten eller det ena knät ska vara, keep = så stor del av det som räcker när balansen har börjat, hold = sekunder innan den räknas,
+     grace = så länge foten får nudda golvet. seen och hidden = hur väl en fot syns när den räknas som synlig eller dold.
+     lean = så mycket axlarna ska luta utanför höfterna. */
+  balance: { foot: 0.085, knee: 0.065, keep: 0.6, hold: 0.45, grace: 0.55, seen: 0.35, hidden: 0.2, lean: 0.06, shift: 0.16 },
+  /* Skateboarden: ramper och räcken kommer mellan hindren, och manualen (stå på ett ben) är världens färdmedel.
+     first = sekunder till den första i rundan, every = sekunder mellan dem, cue = så länge i förväg pilen visas, room = sekunder från hindret före till rampen, after = sekunder fri bana efteråt.
+     ramp: length, height och wide i meter. Kanten kastar upp figuren height meter till på time sekunder. Ett hopp på kanten (inom sharp sekunder) ger ett trick och ett högre hopp.
+     rail: length i sekunder, [på nivå 1, tio nivåer senare]. push = sekunder tills man ramlar av om man inte lutar emot, back = sekunder att räta upp sig, rest = paus mellan lutningarna.
+     manual: max = längsta tiden, keys = tiden utan kamera, tick = sekunder mellan poängen, points = första poängen, sedan ett mer varje sekund. */
+  tricks: { first: 6, every: [11, 19], cue: 2, room: 1.1, after: 1.3, reach: 0.95,
+    ramp: { length: 3.4, height: 1.05, wide: 2.15, up: 1.75, time: 1.2, trick: 2.5, trickTime: 1.4, sharp: 0.32, points: 5, trickPoints: 15 },
+    rail: { length: [3.4, 5], height: 0.62, wedge: 1.5, push: [2.6, 1.7], back: 0.55, rest: [0.75, 0.45], points: 2, tick: 0.4, save: 10, done: 20 },
+    manual: { max: 12, keys: 5, tick: 0.5, points: 2, cheer: [3, 6, 9] } },
   countIn: 3,                          // nedräkning efter paus, omkalibrering och "Kliv in i bild"
 
   // Rörelsetolkning. Alla mått är andelar av kroppslängden (axel till ankel).

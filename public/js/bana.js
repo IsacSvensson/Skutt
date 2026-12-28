@@ -89,14 +89,35 @@ export function paintStreet(c, w, h, laneX) {
   dividers(c, h, X, '#2b2d3d', '#ffe08a', 12);
 }
 
+/* Skateboard: slät betong med fogar, målade figurer och svarta streck efter hjulen */
+export function paintConcrete(c, w, h, laneX) {
+  const { X, unit } = scale(w); c.fillStyle = '#b3abc4'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) patch(c, h, R() * w, R() * h, 50 + R() * 110, i % 2 ? 'rgba(206,198,220,0.5)' : 'rgba(142,132,166,0.3)', 1.3);
+  for (let i = 0; i < 1500; i++) { c.fillStyle = ['rgba(255,255,255,.2)', 'rgba(84,72,112,.16)'][i % 2]; c.fillRect(R() * w, R() * h, 2 + R() * 2, 2 + R() * 2); }
+  // Fogarna mellan plattorna
+  for (let i = 0; i < 4; i++) for (const [d, col] of [[0, 'rgba(92,80,122,.5)'], [6, 'rgba(255,255,255,.32)']]) { c.fillStyle = col; c.fillRect(0, i * h / 4 + d, w, 5); }
+  // Spår efter hjul, i svepande par
+  c.lineCap = 'round'; for (const [l, y, bend] of [[0, 0.3, 40], [1, 0.62, -50], [2, 0.86, 34], [1, 0.12, 30]]) for (const d of [-13, 13]) wrapY(h, y * h, 200, Y => { c.strokeStyle = 'rgba(70,58,98,.24)'; c.lineWidth = 7; c.beginPath(); c.moveTo(X(laneX[l]) + d - bend, Y - 130); c.quadraticCurveTo(X(laneX[l]) + d + bend, Y, X(laneX[l]) + d - bend * 0.4, Y + 130); c.stroke(); });
+  // Målade figurer: stjärna, blixt och glad mun
+  c.globalAlpha = 0.82; { const x = X(laneX[0]), Y = h * 0.66; c.fillStyle = '#ffd25a'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * P * 2 - P / 2, r = i % 2 ? 27 : 60; c.lineTo(x + Math.cos(a) * r, Y + Math.sin(a) * r); } c.closePath(); c.fill(); }
+  { const x = X(laneX[2]), Y = h * 0.4; c.fillStyle = '#ff7a62'; c.beginPath(); for (const [a, b] of [[14, -74], [-44, 12], [-6, 12], [-16, 74], [44, -16], [6, -16]]) c.lineTo(x + a, Y + b); c.closePath(); c.fill(); }
+  { const x = X(laneX[1]), Y = h * 0.88; c.strokeStyle = c.fillStyle = '#3cc4c8'; c.lineWidth = 11; c.beginPath(); c.arc(x, Y, 52, 0, 7); c.stroke(); for (const s of [-1, 1]) { c.beginPath(); c.ellipse(x + s * 18, Y - 14, 7, 11, 0, 0, 7); c.fill(); } c.beginPath(); c.arc(x, Y + 2, 27, 0.25, P - 0.25); c.stroke(); } c.globalAlpha = 1;
+  edges(c, w, h, 'rgba(222,196,160,0.95)', unit * 0.14);
+  // Kantstenen är målad i korall och vitt
+  for (const s of [0, 1]) { const W = unit * 0.26, x = s ? w - W - unit * 0.07 : unit * 0.07, n = 10; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#fffaf2' : ['#ff6a4d', '#1fb8bd'][s]; c.fillRect(x, i * h / n, W, h / n + 1); } c.fillStyle = 'rgba(74,58,104,.35)'; c.fillRect(s ? x - 4 : x + W, 0, 5, h); }
+  dividers(c, h, X, '#6b5f86', '#fff4d8', 12);
+}
+
 /* Markens yta bredvid banan. Ljus, eftersom färgerna ligger i marken och multipliceras. */
 export function paintGround(c, w, h, name) {
   c.fillStyle = '#f4f4f4'; c.fillRect(0, 0, w, h);
   const wrap = (x, y, r, fn) => { for (const a of [-w, 0, w]) for (const b of [-h, 0, h]) if (x + a + r > 0 && x + a - r < w && y + b + r > 0 && y + b - r < h) fn(x + a, y + b); };
   const soft = (x, y, r, col) => wrap(x, y, r, (X, Y) => { const g = c.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(X - r, Y - r, r * 2, r * 2); });
-  for (let i = 0; i < 44; i++) soft(R() * w, R() * h, 26 + R() * 60, i % 2 ? 'rgba(255,255,255,0.8)' : name === 'vinter' ? 'rgba(196,216,238,0.45)' : name === 'godis' ? 'rgba(255,205,226,0.45)' : name === 'spel' ? 'rgba(206,226,190,0.4)' : 'rgba(196,220,170,0.6)');
+  for (let i = 0; i < 44; i++) soft(R() * w, R() * h, 26 + R() * 60, i % 2 ? 'rgba(255,255,255,0.8)' : name === 'vinter' ? 'rgba(196,216,238,0.45)' : name === 'godis' ? 'rgba(255,205,226,0.45)' : name === 'spel' ? 'rgba(206,226,190,0.4)' : name === 'skate' ? 'rgba(236,204,160,0.45)' : 'rgba(196,220,170,0.6)');
   if (name === 'djungel' || name === 'musik') for (let i = 0; i < 620; i++) { const x = R() * w, y = R() * h, a = (R() - 0.5) * 0.9, l = 5 + R() * 8; wrap(x, y, l, (X, Y) => { c.strokeStyle = i % 2 ? 'rgba(255,255,225,.6)' : 'rgba(130,170,100,.55)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y + l * 0.5); c.lineTo(X + a * l, Y - l * 0.5); c.stroke(); }); }
   else if (name === 'godis') for (let i = 0; i < 70; i++) { const x = R() * w, y = R() * h, a = R() * 3; wrap(x, y, 9, (X, Y) => { c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = ['#ff7fae', '#7fdcf2', '#ffe06e', '#b19bff', '#92e8b4'][i % 5]; c.beginPath(); c.roundRect(-7, -2.4, 14, 5, 2.5); c.fill(); c.restore(); }); }
+  // Sand: små vågor efter vinden och ljusa korn
+  else if (name === 'skate') { for (let i = 0; i < 90; i++) { const x = R() * w, y = R() * h, W = 26 + R() * 40; wrap(x, y, W, (X, Y) => { c.strokeStyle = i % 2 ? 'rgba(255,255,255,.55)' : 'rgba(206,164,112,.32)'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(X - W, Y); c.quadraticCurveTo(X, Y - 9, X + W, Y + 2); c.stroke(); }); } for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.7)' : 'rgba(190,146,96,.35)'; c.fillRect(R() * w, R() * h, 2.4, 2.4); } }
   else if (name === 'spel') { const s = 16; for (let i = 0; i < 520; i++) { c.fillStyle = ['rgba(255,255,230,.55)', 'rgba(150,196,120,.42)', 'rgba(255,255,255,.4)', 'rgba(120,170,100,.32)'][i % 4]; c.fillRect(Math.floor(R() * w / s) * s, Math.floor(R() * h / s) * s, s, s); } }
   else for (let i = 0; i < 300; i++) { c.fillStyle = i % 3 ? 'rgba(255,255,255,.95)' : 'rgba(175,203,232,.55)'; c.beginPath(); c.arc(R() * w, R() * h, 0.8 + R() * 1.4, 0, 7); c.fill(); }
 }

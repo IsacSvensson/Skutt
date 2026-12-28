@@ -102,4 +102,5 @@ export function clearAhead(from, next, { speed = game.speed, keep = false } = {}
   g.rows = g.rows.filter(x => !ahead(x));
   const free = keep ? (next - 0.6) * speed : 0; for (const x of g.stars.filter(x => ahead(x) && -x.z >= free)) { x.gone = true; missed(x); giveStar(x.mesh); } g.stars = g.stars.filter(x => !x.gone);
   Object.assign(g.planner, { lane: player.lane, maybe: [player.lane], force: null }); g.nextZ = -speed * next;
+  const t = !g.scene && !g.power && !g.ride && g.tricks.findLast(t => !t.done && !t.gone); if (t) g.nextZ = Math.min(g.nextZ, t.z - t.room);      // inget hinder mitt i ett räcke
 }

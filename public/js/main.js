@@ -13,13 +13,15 @@ import { player, game, jump, setLane, step, show, nextCue, powerReady, usePower,
 import { bigText, showError, ui } from './ui/skarm.js';
 import { people, showPlayers } from './ui/spelare.js';
 import { chooseMiljo, goMenu } from './ui/meny.js';
-import { calibration, powers, runner } from './ui/kalibrering.js';
+import { calibration, oneLeg, powers, runner } from './ui/kalibrering.js';
 import { countDown, countIn, round, running } from './ui/runda.js';
 import { updateHud } from './ui/hud.js';
 import './ui/samling.js';
 import './ui/topplista.js';
 import './ui/styrning.js';
 import { updateCamera, view } from './kamera.js';
+import { sound } from './sound.js';
+import { restBoard, wheelSound } from './bradan/brada.js';
 import { dropScene } from './scener/scener.js';
 import { prepare, prepared } from './forbered.js';
 
@@ -28,7 +30,7 @@ import { prepare, prepared } from './forbered.js';
 const RESTING = { x: 0, y: 0, vx: 0, air: 0, duck: 0, stumble: 0, cadence: 5, auto: true, idle: true, turn: 0, gesture: undefined }; let party = 0;
 function rest(dt, t) {
   const done = ui.mode === 'slut'; moveWorld(0, dt); updateEffects(dt, game, player, 0, null); restLife(dt, !done ? 0.2 : round.record ? 1 : 0.6); updatePal(dt, player, game, done ? 'vila' : 'dold');
-  RESTING.x = player.x; RESTING.turn = done ? 0.32 : 0.35 * Math.sin(t * 0.7) + Math.PI * 2 * smooth(0, 1, clamp((t % 14 - 9) / 4, 0, 1)); RESTING.gesture = done && t < 2.6 ? 'jubel' : undefined; updateAvatar(dt, RESTING);
+  RESTING.x = player.x; RESTING.turn = done ? 0.32 : 0.35 * Math.sin(t * 0.7) + Math.PI * 2 * smooth(0, 1, clamp((t % 14 - 9) / 4, 0, 1)); RESTING.gesture = done && t < 2.6 ? 'jubel' : undefined; updateAvatar(dt, RESTING); restBoard(RESTING);
   if (done && (party -= dt) < 0) { party = t < 3 ? 0.35 : round.record ? 0.9 : 4; confetti(player.x, t < 3 ? 22 : 9); }
 }
 
@@ -60,7 +62,7 @@ function tick(real, now = performance.now(), visible = true) {
   const dt = real * game.pace;
   if (running()) { try { advance(dt, playing); } catch (e) { console.error(e); if (!dropScene()) throw e; } }
   else if (!still) rest(real, (now - ui.since) / 1000);
-  if (ui.mode === 'spel') updateHud(); moveAmbience(real, playing && !lost ? (game.scene ? 0.45 : 1) : 0);
+  if (ui.mode === 'spel') updateHud(); moveAmbience(real, playing && !lost ? (game.scene ? 0.45 : 1) : 0); sound.roll(...(playing && !lost ? wheelSound() : [0, 300]));
   updateCamera(real); if (visible) draw(dt); if (!loop.held) { kvalitet.frame(real, ui.mode !== 'spel'); buildAhead(); }
 }
 
@@ -69,4 +71,4 @@ requestAnimationFrame(frame);
 showPlayers().finally(() => requestAnimationFrame(() => requestAnimationFrame(() => { delete document.body.dataset.byter; })));      // banan tonas fram när allt är på plats
 
 // Handtag för felsökning och tester, till exempel snospurten.reader.rise i konsolen
-window.snospurten = { env, loop, prepared, kvalitet, bild, setWeather, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss: runStep, runStep, get counting() { return round.counting; }, get who() { return people.who; } };
+window.snospurten = { env, loop, prepared, kvalitet, bild, setWeather, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, oneLeg, usePower, powerReady, hitBoss: runStep, runStep, get counting() { return round.counting; }, get who() { return people.who; } };

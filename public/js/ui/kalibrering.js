@@ -3,16 +3,17 @@ import { CONFIG } from '../config.js';
 import { $, clamp, store } from '../util.js';
 import { api } from '../api.js';
 import { sound, voice } from '../sound.js';
-import { StandStill, Practice, PRACTICE_STEPS, PowerReader, RunMeter } from '../reader.js';
+import { StandStill, Practice, PRACTICE_STEPS, PowerReader, RunMeter, OneLeg } from '../reader.js';
 import { reader, on as camera, loadTracker, openCamera, closeCamera, listCameras, currentCamera } from '../tracker.js';
 import { setAvatarPose } from '../avatar.js';
 import { player, game, jump, setLane, resetRound, powerReady, usePower, runStep } from '../game.js';
+import { skating } from '../bradan/brada.js';
 import { bigText, flashText, setMode, show, showError, ui } from './skarm.js';
 import { people } from './spelare.js';
 import { goMenu } from './meny.js';
 import { countIn, round, settleBody, startRound } from './runda.js';
 
-export const powers = new PowerReader(), runner = new RunMeter();   // runner = löpningen på stället, i jakten och när bossen är yr
+export const powers = new PowerReader(), runner = new RunMeter(), oneLeg = new OneLeg();   // runner = löpningen på stället, i jakten och när bossen är yr
 
 let redo = false;
 let startId = 0; // gör att Avbryt under laddningen verkligen avbryter
@@ -116,12 +117,18 @@ camera.seen = (m, dt, move, world) => {
 function play(m, dt, move) {
   m.hands.forEach((up, i) => { if (up) player.handAt[i] = game.time; });
   if (game.scene?.running && runner.add(m, dt)) runStep();
-  if (powerReady()) { const name = powers.update(m, dt, move.laneChanged || move.ducking); if (name && usePower(name)) endTry(name); else if (name) { powers.held = 0; powers.steps = []; } }
+  if (powerReady()) { const name = powers.update(m, dt, move.laneChanged || move.ducking, skating()); if (name && usePower(name)) endTry(name); else if (name) { powers.held = 0; powers.steps = []; } }
   if (reader.close && performance.now() - toldAt > CONFIG.pose.CLOSE_EVERY * 1000) { toldAt = performance.now(); round.tooClose++; flashText('Backa lite!'); voice.say('Backa lite'); }
   if (move.jumped) jump();
-  if (move.laneChanged) setLane(move.lane);
+  const held = !!game.grind; if (skating()) balance(m, dt, held); if (move.laneChanged || (slid && !held)) setLane(move.lane); slid = held;       // efter räcket står figuren där barnet står
   player.duckCam = move.ducking;
   game.recorder?.sample(game.time, reader.rise, reader.offset, move.lane);
+}
+/* Balansen i skateboardvärlden: vilket ben som är lyft, och hur mycket barnet lutar. Den som tar ett steg åt sidan i stället för att luta sig får det också räknat, en stund. */
+let slid = false, shift = 0;
+function balance(m, dt, sliding) {
+  const p = player; p.legOn = oneLeg.add(m, dt); if (oneLeg.side) p.leg = oneLeg.side; if (!sliding) shift = reader.offset; else shift += (reader.offset - shift) * dt * 0.9;
+  const step = (reader.offset - shift) / CONFIG.balance.shift; p.lean = Math.abs(step) > Math.abs(reader.lean) ? step : reader.lean;
 }
 camera.lost = dt => { if (ui.mode === 'kalibrering') calibration.lost(); updateHandsUp(false, dt); };
 camera.unplugged = () => { if (['spel', 'paus', 'kalibrering'].includes(ui.mode)) { goMenu(); showError('menyFel', 'Kameran kopplades ifrån. Anslut den och starta igen.'); } };

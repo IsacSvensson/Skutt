@@ -10,12 +10,13 @@ import { flockHere, hideFlock, landFlock, moveFlock } from './flock.js';
 import { clearSky, endWeather, moveSky, passing, startWeather } from './himlen.js';
 import { Director } from './regler.js';
 import { elefanter } from './elefanter.js';
+import { flamingogang } from './flamingogang.js';
 import { fyrverkeri } from './fyrverkeri.js';
 import { klossbygge } from './klossbygge.js';
 import { slade } from './slade.js';
 import { tag } from './tag.js';
 
-const SHOWS = { vinter: { slade }, djungel: { elefanter }, godis: { tag }, spel: { klossbygge }, musik: { fyrverkeri } }, made = {};
+const SHOWS = { vinter: { slade }, djungel: { elefanter }, godis: { tag }, spel: { klossbygge }, musik: { fyrverkeri }, skate: { flamingogang } }, made = {};
 let director = new Director(), round = null, act = null, joy = 0, spin = 0, world = '';
 
 /* Bygger världens skådespel i förväg och svarar med det som ska synas */
@@ -35,7 +36,7 @@ export function updateLife(dt, game, player, dist) {
   if (player.spin > spin) joy = 1; spin = player.spin; joy = Math.max(0, joy - dt / 2.6);
   cheer(game.auto ? 0.22 : clamp(Math.max(joy * 1.6, game.streak / 22, game.scene ? 0.35 : 0), 0, 1), dt);
 
-  const calm = !game.auto && !game.scene && !game.power && !game.ride && !game.bossDue, next = director.update(dt, { calm, show: !!act, flock: flockHere(), weather: !!passing() });
+  const calm = !game.auto && !game.scene && !game.power && !game.ride && !game.grind && !game.bossDue, next = director.update(dt, { calm, show: !!act, flock: flockHere(), weather: !!passing() });
   if (next === 'show') startShow(); else if (next === 'weather') startWeather(); else if (next === 'flock' && !landFlock(game)) director.flock = 1.5;       // trångt just nu, försök snart igen
   if (game.scene) endWeather(); moveSky(dt, { calm, loud: !game.auto });
   moveFlock(dt, dist, game, player, !!game.scene || !!game.power);

@@ -48,7 +48,7 @@ function wear(name, leg, arm = leg, bodyK = leg) {
 }
 
 /* Hur figuren står på varje färdmedel. deck = höjd över marken, bar = händerna håller i ett styre */
-const RIDES = { skateboard: { deck: 0.24, cadence: 1.6 }, hoverboard: { deck: 0.46, cadence: 1.2 }, kickbike: { deck: 0.24, cadence: 5, bar: true }, cykel: { deck: 0.38, cadence: 7, bar: true }, inlines: { deck: 0.13, cadence: 4.2 } };
+const RIDES = { rulla: { deck: 0.218, cadence: 1.6 }, skateboard: { deck: 0.24, cadence: 1.6 }, hoverboard: { deck: 0.46, cadence: 1.2 }, kickbike: { deck: 0.24, cadence: 5, bar: true }, cykel: { deck: 0.38, cadence: 7, bar: true }, inlines: { deck: 0.13, cadence: 4.2 } };
 /* Sådant som bara syns ibland: inlines, skidor med stavar, och medaljen man får efter världens egen bana */
 const hang = (part, list, shade = 'form') => { const m = new Mesh(build(list, shade), matte); m.visible = false; m.castShadow = true; parts[part].add(m); return m; };
 const GEAR = { inlines: [], skidor: [] }, medals = {};
@@ -127,7 +127,7 @@ export function updateAvatar(dt, p) {
   tall = clamp(tall, 0.62, 1.22); const big = p.size ?? 1, wide = big / Math.sqrt(tall), tilt = p.tilt ?? 0; avatar.scale.set(wide, tall * big, wide);
   yaw += (clamp(-p.vx * 0.055, -0.45, 0.45) * (1 - fly) - yaw) * damp(14, dt);
   avatar.position.set(p.x, p.y + deck + 0.8 * big * (1 - Math.cos(tilt)), 0.8 * big * Math.sin(tilt));                       // en volt snurrar runt magen, inte runt fötterna
-  avatar.rotation.set(-tilt - 0.35 * p.stumble * Math.sin(p.stumble * 9), twirl(p.spin) + (p.turn ?? 0) + yaw, clamp(-p.vx * 0.04, -0.27, 0.27) + 0.25 * p.stumble * Math.sin(p.stumble * 14));
+  avatar.rotation.set(-tilt - 0.35 * p.stumble * Math.sin(p.stumble * 9), twirl(p.spin) + (p.turn ?? 0) + yaw, (p.roll ?? 0) + clamp(-p.vx * 0.04, -0.27, 0.27) + 0.25 * p.stumble * Math.sin(p.stumble * 14));
 
   // 5. Huvudet och blicken
   const face = attention(dt, p); s.look += (face.yaw - s.look) * damp(7, dt); s.nodding = (s.nodding ?? 0) + (face.pitch - (s.nodding ?? 0)) * damp(7, dt);

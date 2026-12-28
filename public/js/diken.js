@@ -89,6 +89,20 @@ const DITCHES = {
       size: 0.66,
     },
   },
+  skate: {
+    // En badanka med solglasögon som surfar i en skatepool
+    pool: {
+      water: { deep: '#0f86c4', light: '#4fd4ea', foam: '#ffffff', wall: '#e8f6fa', lip: '#ff8f6b', depth: 0.24, flow: 0.1, cells: 1.4, lines: 0.85, froth: 0.4 }, splash: ['#ffffff', '#8fe6f4', '#3cc0dc'],
+      // Kaklad kant, i stycken som sitter lite löst
+      bank: () => [...banks(12, (x, z, i, low) => [[rbox(0.6, 0.2, 0.36, 0.07), { a: i % 2 ? '#fffaf2' : ['#ff6a4d', '#1fb8bd'][(i >> 1) % 2], gloss: 0.5 }, [x, 0.05 * low, z], [0, 0, (hash(i) - 0.5) * 0.05]]]), ...both(a => [[limb([[a * 3.2, 0.02, -EDGE - 0.05], [a * 3.2, 0.72, -EDGE - 0.02], [a * 3.2, 0.78, -EDGE + 0.26], [a * 3.2, 0.1, -EDGE + 0.4]], 0.04, 7), { a: '#d5dde6', gloss: 0.9 }], [limb([[a * 2.8, 0.02, -EDGE - 0.05], [a * 2.8, 0.72, -EDGE - 0.02], [a * 2.8, 0.78, -EDGE + 0.26], [a * 2.8, 0.1, -EDGE + 0.4]], 0.04, 7), { a: '#d5dde6', gloss: 0.9 }]])],
+      drift: () => [[new THREE.TorusGeometry(0.34, 0.13, 10, 24), { a: '#ff5fa2', gloss: 0.6 }, [-2.75, 0.06, 0.3], [P / 2, 0, 0]], ...[0, 1, 2, 3].map(i => [ball, WHITE, [-2.75 + 0.34 * Math.cos(i * P / 2), 0.09, 0.3 + 0.34 * Math.sin(i * P / 2)], O, [0.1, 0.14, 0.1]]), [ball, { a: '#ffc62e', gloss: 0.6 }, [2.75, 0.2, 0.3], O, [0.3, 0.3, 0.3]], ...[[0, 0.3], [1.05, 0], [2.1, 0.4]].map(([a, b]) => [new THREE.TorusGeometry(0.29, 0.03, 6, 22), WHITE, [2.75, 0.2, 0.3], [a, b, 0]])],
+      guest: [() => [[lump([[0, 0.22, -0.06, 0.36], [0, 0.24, -0.34, 0.24], [0, 0.26, 0.16, 0.28]], { k: 0.2, detail: 6 }), { ...fade('#ffb01e', '#ffdf4a', -0.1, 0.6), gloss: 0.55 }], [turned([[0.1, 0], [0.001, 0.22]], { sides: 8 }), '#ffc92e', [0, 0.38, -0.5], [-0.7, 0, 0]], [lump([[0, 0.72, 0.14, 0.27], [0, 0.62, 0.12, 0.24]], { k: 0.12, detail: 6 }), { ...fade('#ffc02a', '#ffe45c', 0.4, 1), gloss: 0.55 }], [lump([[0, 0.68, 0.42, 0.1], [0, 0.67, 0.52, 0.07]], { k: 0.08, detail: 4 }), '#ff6a2e', O, O, [1.35, 1, 1]],
+        ...both(a => [[lump([[a * 0.3, 0.3, -0.04, 0.14], [a * 0.33, 0.32, -0.24, 0.1]], { k: 0.12, detail: 4 }), '#ffb01e'], [rbox(0.21, 0.15, 0.06, 0.05), { a: INK, gloss: 0.95 }, [a * 0.125, 0.8, 0.37], [0, a * 0.24, 0]], [rbox(0.06, 0.03, 0.02, 0.008), WHITE, [a * 0.125 - 0.04, 0.835, 0.4 + 0.012], [0, a * 0.24, 0.3], I, 1.4]]), [rbox(0.1, 0.03, 0.05, 0.01), INK, [0, 0.82, 0.4]]],
+      () => [[lump([[0, 0, -0.5, 0.24], [0, 0, 0, 0.36], [0, 0.02, 0.5, 0.24], [0, 0.1, 0.78, 0.1]], { k: 0.3, detail: 6 }), { a: '#ff6a4d', gloss: 0.6 }, O, O, [1.1, 0.2, 1]], [rbox(0.1, 0.03, 1.2, 0.01), WHITE, [0, 0.07, 0]]]],
+      live([duck, board], q, x) { const up = along(q), rock = 0.05 * Math.sin(q.t * 2.2), y = 0.04 + 0.03 * Math.sin(q.t * 1.7), a = facing(q, x); board.position.set(x, y + 0.03, 0.05); board.rotation.set(rock - 0.2 * Math.min(1, up), a, rock * 1.4); duck.position.set(x, y + 0.02 + up * 0.8, 0.05); duck.rotation.set(-0.22 * Math.min(1, up), a, 0.12 * Math.sin(q.t * 2.6) + (up > 0.05 ? 0.25 * Math.sin(q.t * 15) : 0)); },
+      size: 0.52,
+    },
+  },
 };
 
 const SHAPE = trenchShape();

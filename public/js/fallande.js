@@ -4,6 +4,7 @@ import * as THREE from '/vendor/three/three.module.js';
 import { lump, limb, blade, rbox, turned, spin, dusted, fade, eyes, onto } from './former.js';
 import { meteorParts } from './tvspel.js';
 import { mirrorBall, amp } from './musik.js';
+import { cone } from './skate.js';
 
 const O = [0, 0, 0], I = [1, 1, 1], P = Math.PI, INK = '#22212e', WHITE = '#ffffff';
 const ball = new THREE.SphereGeometry(1, 16, 11), dot = new THREE.IcosahedronGeometry(1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 18);
@@ -38,6 +39,10 @@ const PARTS = {
   musik: {
     hogtalarlada: () => [...onto(amp(1.75, 2.2, '#33313f', '#cdb489', 1, 1), [0.06, 0.02, 0], [0, 0, 0.1]), ...onto(gape(0, 0, 0.32, 0.19), [-0.12, 1.78, 0.55], [0, 0, 0.1]), ...[-0.5, 0.5].map(x => [limb([[x, 2.3, 0], [x + 0.1, 2.62, 0.1], [x + 0.36, 2.5, 0.2]], [0.045, 0.045, 0.03], 6), '#c6cedb']), ...crumbs(['#f2b32c', '#54516a', '#cdb489'])],
     diskokula: () => [...onto(mirrorBall(1.02, 7), [0, 1.02, 0], [0.2, 0.4, 0.15]), [cyl, '#c6cedb', [-0.16, 2.06, 0.18], [0.2, 0, 0.15], [0.22, 0.18, 0.22], 1.1], [limb([[-0.18, 2.12, 0.2], [-0.1, 2.5, 0.1], [0.25, 2.55, 0], [0.4, 2.3, 0.1]], 0.035, 6), INK], ...gape(1.25, 0.98, 0.3, 0.18, '#3a2f6a'), ...crumbs(['#f4f7ff', '#ffd9ec', '#a9ecf2', '#ffe9b0'], 1.02, 0.12)],
+  },
+  skate: {
+    jattekon: () => [...onto(cone(), [0, 0, 0], [0, 0.2, 0.05], [1.95, 2.35, 1.95]), ...gape(1.3, 0.34, 0.24, 0.17, '#7a1e10'), ...crumbs(['#ff7a2e', WHITE, '#b3abc4'], 1.05, 0.14)],
+    basketboll: () => [[ball, { a: '#ff8a34', gloss: 0.25 }, [0, 1.02, 0], O, [1.02, 1.02, 1.02]], ...[[0, 0.3, 0], [P / 2, 0, 0], [0, P / 2 + 0.3, 0]].map(r => [new THREE.TorusGeometry(1.015, 0.035, 6, 40), '#5a2a1c', [0, 1.02, 0], r]), ...gape(1.3, 0.94, 0.3, 0.19, '#5a2a1c'), ...crumbs(['#b3abc4', '#cfc4b8', '#ff8a34'], 1.02, 0.15)],
   },
 };
 export const fallersFor = (name, build) => Object.fromEntries(Object.entries(PARTS[name]).map(([id, parts]) => [id, { type: 'block', move: 'faller', alive: true, geo: build(parts()) }]));

@@ -13,7 +13,7 @@ export function paintHorizon(c, w, h, t) {
   // Diset lägger sig bara över det som redan är målat
   const haze = (from, to, a = 1) => { const q = c.createLinearGradient(0, from, 0, to), k = rgb(t.sky[4]).join(); q.addColorStop(0, `rgba(${k},0)`); q.addColorStop(1, `rgba(${k},${a})`); c.globalCompositeOperation = 'source-atop'; c.fillStyle = q; c.fillRect(0, from, w, h - from); c.globalCompositeOperation = 'source-over'; };
   if (t.low) soft(w * 0.43, h * 0.86, 430, t.low, 0.45);
-  (t.jungle ? paintJungle : t.candy ? paintCandy : t.game ? paintGame : t.music ? paintTown : paintMountains)({ c, w, h, t, wrap, haze, soft });
+  (t.jungle ? paintJungle : t.candy ? paintCandy : t.game ? paintGame : t.music ? paintTown : t.sea ? paintSeafront : paintMountains)({ c, w, h, t, wrap, haze, soft });
 }
 
 /* Molnen målas en gång i gråskala: ljust = ovansidan, mörkt = undersidan. Färgen läggs på av temat. */
@@ -156,3 +156,28 @@ function paintTown({ c, w, h, t, wrap, haze, soft }) {
   for (const [at, H, far, W] of [[0.965, 26, 0.26, 24], [1.005, 34, 0.08, 32]]) for (let i = 0; i * W < w; i++) { const x = i * W, y = h * at - 7 * Math.sin(x / w * P * 6), wall = tone(['#b0604c', '#a55443', '#bb6e56', '#c9a98c'][Math.floor(R() * 4)], far); c.fillStyle = wall; c.fillRect(x, y - H, W + 0.5, H + 40); c.fillStyle = tone('#525a72', far); c.beginPath(); c.moveTo(x - 1, y - H); c.lineTo(x + 3, y - H - W * 0.34); c.lineTo(x + W - 2, y - H - W * 0.34); c.lineTo(x + W + 1, y - H); c.fill(); c.fillStyle = tone('#8f4a3a', far); c.fillRect(x + W * 0.68, y - H - W * 0.56, W * 0.2, W * 0.36); windows(x + 2, y - H + 2, W - 4, H - 4, 2, 2, 0.62); }
   haze(h * 0.93, h, 0.8);
 }
+
+/* Skateboardvärldens horisont: havet med segelbåtar och öar, och strandstaden med palmer, hotell och bergochdalbana */
+function paintSeafront({ c, w, h, t, wrap, haze, soft }) {
+  const night = t.stars > 0.5, tone = (col, far) => blend(night ? blend2(col, t.neon ? '#4a1a80' : '#14305c', 0.6) : t.low ? blend2(col, '#b8508c', 0.3) : col, t.sky[3], far), sea = h * 0.875, lamps = ['#ffe39a', '#ff9cc8', '#8cf0f4'];
+  // Öarna längst bort
+  for (const [x, W, H, k] of [[0.08, 190, 34, 0], [0.3, 250, 52, 1], [0.62, 160, 30, 0], [0.86, 270, 46, 1]]) wrap(x * w, W, X => { c.fillStyle = blend(t.ridge[k], t.sky[3], 0.45); c.beginPath(); c.moveTo(X - W, sea + 4); c.bezierCurveTo(X - W * 0.6, sea - H * 0.5, X - W * 0.35, sea - H * 1.25, X, sea - H); c.bezierCurveTo(X + W * 0.3, sea - H * 0.75, X + W * 0.5, sea - H * 0.2, X + W, sea + 4); c.fill(); });
+  // Havet, ljusast vid horisonten, med glitter
+  { const q = c.createLinearGradient(0, sea, 0, h); q.addColorStop(0, tone('#4fd0d8', 0.3)); q.addColorStop(1, tone('#1fa8bc', 0.1)); c.fillStyle = q; c.fillRect(0, sea, w, h - sea); }
+  for (let i = 0; i < 260; i++) { const y = sea + 3 + (h - sea) * R() ** 1.3, k = (y - sea) / (h - sea), W = 5 + 26 * k * R(), x = R() * w; c.fillStyle = `rgba(255,255,255,${0.2 + 0.35 * R()})`; wrap(x, W, X => c.fillRect(X, y, W, 1.4 + 1.6 * k)); }
+  // Segelbåtar
+  for (const [x, s, k] of [[0.06, 1, '#ff6a4d'], [0.2, 0.7, '#ffffff'], [0.47, 1.15, '#ffc62e'], [0.7, 0.75, '#ff8fb8'], [0.93, 0.9, '#ffffff']]) wrap(x * w, 40, X => { const Y = sea + 6 + 9 * s; c.fillStyle = tone('#ffffff', 0.05); c.beginPath(); c.moveTo(X - 13 * s, Y); c.lineTo(X + 15 * s, Y); c.lineTo(X + 10 * s, Y + 6 * s); c.lineTo(X - 9 * s, Y + 6 * s); c.fill(); c.fillStyle = tone(k, 0.08); c.beginPath(); c.moveTo(X, Y - 2); c.lineTo(X, Y - 36 * s); c.quadraticCurveTo(X + 17 * s, Y - 14 * s, X + 15 * s, Y - 2); c.fill(); c.beginPath(); c.moveTo(X - 2, Y - 2); c.lineTo(X - 2, Y - 28 * s); c.lineTo(X - 12 * s, Y - 2); c.fill(); });
+  const windows = (x, y, W, H, n, m) => { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if (!night || R() < 0.62) { c.fillStyle = night ? lamps[Math.floor(R() * (t.neon ? 3 : 1.3))] : tone('#5fb8d0', 0.25); c.fillRect(x + (i + 0.26) * W / n, y + (j + 0.25) * H / m, W / n * 0.48, H / m * 0.5); } };
+  // Staden ligger på två uddar, så att havet syns emellan
+  const palm = (X, Y, H, far) => { c.strokeStyle = tone('#8a6244', far); c.lineWidth = H * 0.05; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y); c.quadraticCurveTo(X + H * 0.02, Y - H * 0.6, X + H * 0.1, Y - H); c.stroke(); c.strokeStyle = tone('#2f9a56', far); c.lineWidth = H * 0.055; for (let i = 0; i < 7; i++) { const a = -P * 1.12 + i / 6 * P * 1.24, L = H * 0.4; c.beginPath(); c.moveTo(X + H * 0.1, Y - H); c.quadraticCurveTo(X + H * 0.1 + Math.cos(a) * L * 0.7, Y - H + Math.sin(a) * L * 0.6 - H * 0.05, X + H * 0.1 + Math.cos(a) * L, Y - H + Math.sin(a) * L * 0.5 + H * 0.12); c.stroke(); } };
+  for (const [from, to] of [[0.1, 0.42], [0.55, 0.9]]) {
+    const x0 = from * w, W = (to - from) * w, base = h * 0.945; c.fillStyle = tone('#f0d09a', 0.2); c.beginPath(); c.moveTo(x0 - 60, h); c.quadraticCurveTo(x0 + 10, base - 10, x0 + 70, base - 8); c.lineTo(x0 + W - 70, base - 8); c.quadraticCurveTo(x0 + W - 10, base - 10, x0 + W + 60, h); c.fill();
+    for (let i = 0; i < 13; i++) { const H = 34 + 74 * Math.sin((i + 0.6) / 13 * P) * (0.5 + 0.5 * R()), B = W * 0.052, x = x0 + 60 + i / 13 * (W - 130), col = ['#ff9f86', '#fff0d2', '#7fd8d0', '#ffd66e', '#c8a8f4', '#ffb4cc'][Math.floor(R() * 6)]; c.fillStyle = tone(col, 0.32); c.beginPath(); c.roundRect(x, base - H - 6, B, H + 8, i % 3 ? 4 : [B / 2, B / 2, 0, 0]); c.fill(); c.fillStyle = tone('#5a4a80', 0.35); c.globalAlpha = 0.22; c.fillRect(x + B * 0.74, base - H + 12, B * 0.26, H - 14); c.globalAlpha = 1; windows(x + 3, base - H + 10, B - 8, H - 18, 3, Math.max(2, Math.round(H / 13))); }
+    for (let i = 0; i < 9; i++) palm(x0 + 30 + i / 8 * (W - 60) + R() * 14, base + 4, 30 + R() * 20, 0.16);
+  }
+  // Bergochdalbanan och pariserhjulet på piren
+  { const Y = h * 0.945, X0 = w * 0.36, rail = i => Y - 34 - 40 * Math.abs(Math.sin(i * 0.52)) * (1 - i / 26); c.strokeStyle = tone('#ffffff', 0.12); c.lineWidth = 1.8; for (let i = 0; i <= 20; i++) { c.beginPath(); c.moveTo(X0 + i * 9, Y); c.lineTo(X0 + i * 9, rail(i)); c.stroke(); } c.strokeStyle = tone('#ff6a4d', 0.05); c.lineWidth = 5; c.beginPath(); for (let i = 0; i <= 40; i++) c.lineTo(X0 + i * 4.5, rail(i / 2)); c.stroke(); c.fillStyle = tone('#c98f5a', 0.15); c.fillRect(X0 - 12, Y, 330, 8); for (let i = 0; i < 17; i++) c.fillRect(X0 - 8 + i * 20, Y, 4, h); }
+  { const X = w * 0.36 + 258, r = 46, Y = h * 0.945 - r - 8; c.strokeStyle = tone('#ffffff', 0.05); c.lineWidth = 4; c.beginPath(); c.arc(X, Y, r, 0, 7); c.stroke(); c.lineWidth = 1.6; for (let i = 0; i < 12; i++) { const a = i / 12 * P * 2; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); c.stroke(); c.fillStyle = night ? lamps[i % 3] : ['#ff6a4d', '#ffc62e', '#1fb8bd', '#7a56e8'][i % 4]; c.beginPath(); c.arc(X + Math.cos(a) * r, Y + Math.sin(a) * r, 5, 0, 7); c.fill(); } c.lineWidth = 5; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(X, Y); c.lineTo(X + s * 26, h * 0.945); c.stroke(); } if (night) soft(X, Y, 90, t.neon ? '255,110,200' : '255,226,150', 0.3); }
+  haze(h * 0.93, h, 0.85);
+}
+const blend2 = (a, b, t) => '#' + rgb(a).map((v, i) => Math.round(mix(v, rgb(b)[i], t)).toString(16).padStart(2, '0')).join('');
