@@ -5,7 +5,7 @@
 
    Allt som ändrar hela bilden ligger i look. Värdena sätts av temat (set) eller kortvarigt av spelet (till exempel look.pixel).
    pixel = rutornas storlek i 720-delar av bildens höjd, så att de blir lika stora på alla skärmar. Över 1 blir också färgerna färre. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const DOWN = `varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uPx; uniform float uMasked;

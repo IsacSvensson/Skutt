@@ -1,6 +1,6 @@
 /* Marken bredvid banan: vallar, kullar och dalsidor. Höjden upprepar sig var 200:e meter,
    så att de fem sektionerna går ihop utan skarv när de flyttas fram. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.module.js';
 import { clamp, mix, smooth } from './util.js';
 
 const LENGTH = 40, W = Math.PI * 2 / 200, EDGE = 3.72, WIDE = 46, COLS = 22, R = Math.random;

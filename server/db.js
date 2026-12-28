@@ -45,6 +45,9 @@ function cleanLimits(v) {
   return JSON.stringify({ jump: num(v.jump, 0.03, 0.3, 'jump'), duck: num(v.duck, 0.05, 0.4, 'duck'), lane: num(v.lane, 0.08, 0.5, 'lane') });
 }
 
+/* Spelarens svårighet i Fjälltoppen (se public/js/svarighet.js): top = där hjärtana brukar ta slut, rounds = antal rundor den bygger på */
+const cleanSkill = v => orNull(v, s => JSON.stringify({ top: num(s.top, -10, 40, 'skill'), rounds: int(s.rounds, 1, 1e6, 'skill') }));
+
 /* Det spelaren har samlat på sig: fynden, följeslagaren och medaljerna. Allt läggs ihop med det som redan finns, så att två datorer aldrig skriver över varandra. */
 const ID = /^[a-z]{1,20}$/, RANKS = ['brons', 'silver', 'guld'], savedOf = text => ({ found: [], pal: null, medals: {}, ...(text && JSON.parse(text)) });
 function cleanSaved(b, old) {
@@ -70,9 +73,11 @@ export function openDatabase(dir) {
   if (!db.prepare('PRAGMA table_info(profiles)').all().some(c => c.name === 'look')) db.exec('ALTER TABLE profiles ADD COLUMN look TEXT');
   // Samlingen kom i version 3.5
   if (!db.prepare('PRAGMA table_info(profiles)').all().some(c => c.name === 'saved')) db.exec('ALTER TABLE profiles ADD COLUMN saved TEXT');
+  // Den egna svårigheten kom i version 4.2
+  if (!db.prepare('PRAGMA table_info(profiles)').all().some(c => c.name === 'skill')) db.exec('ALTER TABLE profiles ADD COLUMN skill TEXT');
   const q = {}; // förberedda frågor återanvänds
   const sql = text => (q[text] ??= db.prepare(text));
-  const profileRow = r => ({ id: r.id, name: r.name, jacket: r.jacket, hat: r.hat, ...lookOf(r.look), limits: r.limits ? JSON.parse(r.limits) : null, ...savedOf(r.saved) });
+  const profileRow = r => ({ id: r.id, name: r.name, jacket: r.jacket, hat: r.hat, ...lookOf(r.look), limits: r.limits ? JSON.parse(r.limits) : null, skill: r.skill ? JSON.parse(r.skill) : null, ...savedOf(r.saved) });
   const needProfile = id => sql('SELECT * FROM profiles WHERE id = ?').get(id) ?? (() => { throw new ApiError(404, 'Spelaren finns inte.'); })();
 
   return {
@@ -92,9 +97,9 @@ export function openDatabase(dir) {
     changeProfile(id, b) {
       const old = needProfile(id), name = 'name' in b ? cleanName(b.name) : old.name;
       if (this.profiles().some(p => p.id !== id && p.name.toLowerCase() === name.toLowerCase())) throw new ApiError(409, 'Det finns redan en spelare med det namnet.');
-      sql('UPDATE profiles SET name = ?, jacket = ?, hat = ?, look = ?, limits = ?, saved = ? WHERE id = ?').run(name,
+      sql('UPDATE profiles SET name = ?, jacket = ?, hat = ?, look = ?, limits = ?, saved = ?, skill = ? WHERE id = ?').run(name,
         'jacket' in b ? match(b.jacket, COLOR, 'jacka') : old.jacket, 'hat' in b ? match(b.hat, COLOR, 'mössa') : old.hat, cleanLook(b, lookOf(old.look)),
-        'limits' in b ? cleanLimits(b.limits) : old.limits, cleanSaved(b, savedOf(old.saved)), id);
+        'limits' in b ? cleanLimits(b.limits) : old.limits, cleanSaved(b, savedOf(old.saved)), 'skill' in b ? cleanSkill(b.skill) : old.skill, id);
       return profileRow(needProfile(id));
     },
     removeProfile(id) { needProfile(id); sql('DELETE FROM profiles WHERE id = ?').run(id); return { ok: true }; },

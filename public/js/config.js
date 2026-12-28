@@ -1,6 +1,7 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
+const vendor = file => new URL('../vendor/' + file, import.meta.url).href;      // räknas från den här filen, så att spelet kan ligga i en undermapp
 export const CONFIG = {
-  version: '4.1.0',
+  version: '4.2.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -8,17 +9,28 @@ export const CONFIG = {
   // Tidsrundan: jämnt tempo. gap = sekunder mellan hindren
   tempo: { lugnt: { speed: 9, gap: 3.0 }, lagom: { speed: 12, gap: 2.3 }, snabbt: { speed: 15, gap: 1.8 } },
 
-  // Fjälltoppen: svårare för varje nivå. Värdena räknas från nivå 1 och stannar vid sin gräns.
+  /* Fjälltoppen: svårare och svårare. start = värdet vid svårighet 1, step = ändringen för varje steg. Värdet stannar vid limit, och åt det lätta hållet vid easy (annars vid start).
+     Nivån som syns ökar var levelTime sekund för alla. Hur svårt det är bestäms av adaptive. */
   climb: {
-    levelTime: 30, hearts: 3, heartEvery: 10,     // tio klarade i rad ger ett hjärta tillbaka
-    speed: { start: 8, step: 0.9, limit: 16 },
-    gap: { start: 3.3, step: -0.22, limit: 1.45 },  // aldrig tätare, så att man hinner landa
-    cue: { start: 2.4, step: -0.13, limit: 1.2 },   // så länge i förväg visas signalen
+    levelTime: 30, hearts: 3,
+    heartEvery: { start: 6, step: 0.4, limit: 12, easy: 3 },  // så många klarade i rad ger ett hjärta tillbaka
+    guard: { start: 1.8, step: -1, limit: 1.8, easy: 9 },     // så många sekunder är man skyddad efter en krock. Längre för de minsta, så att två missar i rad inte kostar två hjärtan
+    speed: { start: 8, step: 0.9, limit: 20, easy: 6 },
+    gap: { start: 3.3, step: -0.22, limit: 1.2, easy: 4.5 },  // aldrig tätare, så att man hinner landa
+    cue: { start: 2.4, step: -0.13, limit: 1, easy: 3 },      // så länge i förväg visas signalen
     twoLanes: { start: 0.1, step: 0.12, limit: 0.85 }, // andel blockader som täcker två filer
-    comboFrom: 3, combo: { start: 0, step: 0.1, limit: 0.4 }, comboGap: { start: 1.6, step: -0.06, limit: 1.15 },
+    comboFrom: 3, combo: { start: 0, step: 0.1, limit: 0.4 }, comboGap: { start: 1.6, step: -0.06, limit: 1, easy: 1.9 },
     holdFrom: 2, hold: { start: 0.12, step: 0.04, limit: 0.32 },  // andel av duckhindren som är tunnlar
-    mixFrom: 5, mix: { start: 0.06, step: 0.025, limit: 0.2 },    // kliv åt sidan och hoppa eller ducka i samma hinder
+    mixFrom: 5, mix: { start: 0.06, step: 0.025, limit: 0.35, easy: 0 },    // kliv åt sidan och hoppa eller ducka i samma hinder
   },
+
+  /* Svårigheten i Fjälltoppen anpassas efter spelarens tidigare rundor, så att hjärtana räcker ungefär goal sekunder för alla (se svarighet.js).
+     rise = så många steg svårare det blir från starten till målet, after = steg per minut efter målet. Då kommer inga nya hjärtan heller.
+     ease = steg lättare när bara ett hjärta är kvar, slide = så många steg i sekunden får svårigheten ändras. weight = så mycket den senaste rundan betyder,
+     jump = längsta ändringen som räknas från en enda runda, range = lägsta och högsta värdet för en spelare.
+     search = första rundan, som letar upp en lagom nivå: clear för varje klarat hinder och miss för varje missat. margin läggs till efteråt, enough = sekunder som räcker även om man slutar i förtid. */
+  adaptive: { goal: 900, rise: 8, after: 1.5, ease: 2, slide: 0.8, weight: 0.3, jump: 3, range: [-6, 24],
+    search: { start: -2, perMinute: 0.3, clear: 0.08, miss: 1.2, margin: 1, enough: 240 } },
 
   // Tunneln: så många sekunder man ska hålla sig nere. Dubbelhindret får minst mixGap sekunder på sig.
   tunnel: { hold: 0.9, arches: 4 }, mixGap: 2.1,
@@ -148,6 +160,6 @@ export const CONFIG = {
 
   hit: { EARLY: 0.4, LATE: 0.18 },     // tidsmarginal runt hindret, väger upp kamerans fördröjning
   jump: { HEIGHT: 1.55, TIME: 0.78 },
-  mediapipe: { bundle: '/vendor/mediapipe/vision_bundle.mjs', loader: '/vendor/mediapipe/vision_wasm_internal.js',
-    wasm: '/vendor/mediapipe/vision_wasm_internal.wasm', model: '/vendor/mediapipe/pose_landmarker_lite.task' },
+  mediapipe: { bundle: vendor('mediapipe/vision_bundle.mjs'), loader: vendor('mediapipe/vision_wasm_internal.js'),
+    wasm: vendor('mediapipe/vision_wasm_internal.wasm'), model: vendor('mediapipe/pose_landmarker_lite.task') },
 };

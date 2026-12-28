@@ -10,7 +10,7 @@ import { poof, ring } from '../effekter.js';
 import { lay, many } from '../grafik/mangd.js';
 import { spray } from '../grafik/partiklar.js';
 import { takeStar } from '../krafter.js';
-import { addScore, cheer, game, on, player, punch, shake } from '../spel/lage.js';
+import { addScore, cheer, difficulty, game, on, player, punch, shake } from '../spel/lage.js';
 import { clearAhead } from '../spel/hinder.js';
 import { boardParts, DECK, railGeos, rampParts } from './foremal.js';
 import { arc, Balance, Manual, railHeight, slope, Spots } from './regler.js';
@@ -26,7 +26,7 @@ export function resetTricks() { for (const s of game.tricks ?? []) hide(s); Obje
 export const trickDue = time => !!game.spots && !busy() && !game.demo && game.spots.due(time) && !game.tricks.some(s => s.z < 0);
 /* Lägger ut det i en fil nära spelaren. z = platsen där hindret skulle ha stått. Svarar med hur många meter det tar i anspråk. */
 export function addTrick(z, time, speed) {
-  const g = game, kind = g.spots.take(time), lane = g.auto ? player.lane : pick([0, 1, 2].filter(l => Math.abs(l - g.planner.lane) <= 1)), room = C.room * speed, hard = g.mode.climb ? hardness(g.level) : 0.3, s = { kind, lane, z: z - room, done: false, on: false, hard };
+  const g = game, kind = g.spots.take(time), lane = g.auto ? player.lane : pick([0, 1, 2].filter(l => Math.abs(l - g.planner.lane) <= 1)), room = C.room * speed, hard = g.mode.climb ? hardness(difficulty().hard) : 0.3, s = { kind, lane, z: z - room, done: false, on: false, hard };
   s.length = kind === 'ramp' ? C.ramp.length : Math.round(mix(...C.rail.length, hard) * speed); show(s); g.tricks.push(s); Object.assign(g.planner, { lane, maybe: [lane], force: null });
   const star = (at, up) => { g.stars.push({ lane, side: 0, up, mesh: takeStar(false), z: s.z - at, done: false, n: 0 }); g.tally.starsTotal++; };
   if (kind === 'ramp') { const air = g.auto ? 0 : C.ramp.time * speed; s.room = s.length + air + C.after * speed; if (air) [0.18, 0.34, 0.5, 0.66, 0.82].forEach(k => star(s.length + air * k, arc(k, { HEIGHT: C.ramp.up, from: C.ramp.height }) + 0.95)); return room + s.room; }

@@ -5,8 +5,8 @@ import { CONFIG } from '../config.js';
 import { clamp, mix } from '../util.js';
 import { Stages } from '../rules.js';
 
-/* Hur svår banan är: 0 på nivån där händelserna börjar, 1 när den är som svårast */
-export const hardness = level => clamp((level - CONFIG.events.from) / CONFIG.egen.rise, 0, 1);
+/* Hur svår banan är: 0 vid svårigheten där händelserna börjar, 1 när den är som svårast */
+export const hardness = hard => clamp((hard - CONFIG.events.from) / CONFIG.egen.rise, 0, 1);
 
 /* Går mellan filerna, ett steg i taget. Står aldrig kvar två gånger i rad. */
 function walker(lane, random) {
@@ -115,8 +115,8 @@ export const MEDALS = [[0.85, 'guld'], [0.6, 'silver'], [0, 'brons']];
 /* En egen bana från början till slut. state: vanta = de sista hindren passerar, in = banan börjar, kor = nu gäller det, ut = medaljen delas ut.
    now = sekunder sedan startlinjen. Det räknas i meter, så att allt på banan följer marken även när farten ändras. */
 export class Track extends Stages {
-  constructor(level, world) {
-    super(); const k = hardness(level), c = CONFIG.egen[world];
+  constructor(level, world, hard = level) {
+    super(); const k = hardness(hard), c = CONFIG.egen[world];
     Object.assign(this, { level, world, k, speed: mix(...c.speed, k), now: -CONFIG.egen.intro, got: 0, total: 0, items: [], length: 0, beats: 0, first: 0 });
   }
   get on() { return this.state !== 'vanta'; }

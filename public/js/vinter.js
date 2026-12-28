@@ -1,5 +1,5 @@
 /* Vintern: hindren och fem sträckor med by, fruset vattenfall, sjö, skidlift och väderkvarn. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.module.js';
 import { lump, limb, sag, rbox, tier, tierSnow, turned, pond, spin, dusted, fade } from './former.js';
 import { makeSite } from './mark.js';
 

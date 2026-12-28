@@ -65,7 +65,7 @@ test('övningen fastnar aldrig', () => { const r = calibrated(1), p = new Practi
 
 test('Fjälltoppen blir svårare men aldrig omöjlig', () => {
   const m = modeFrom('fjall'); let last = m.at(0); assert.equal(last.level, 1);
-  for (let t = 0; t < 1800; t += 30) { const d = m.at(t); assert.ok(d.speed >= last.speed && d.gap <= last.gap && d.cue <= last.cue); assert.ok(d.gap >= 1.45 && d.speed <= 16 && d.cue >= 1.2 && (!d.combo || d.comboGap >= 1.15)); last = d; }
+  for (let t = 0; t < 1800; t += 30) { const d = m.at(t); assert.ok(d.speed >= last.speed && d.gap <= last.gap && d.cue <= last.cue); assert.ok(d.gap >= 1.2 && d.speed <= 20 && d.cue >= 1 && d.cue <= d.gap && (!d.combo || d.comboGap >= 1)); last = d; }
   assert.equal(m.at(59).combo, 0); assert.ok(m.at(61).combo > 0);
 });
 test('banan är alltid möjlig att klara', () => {
@@ -151,7 +151,7 @@ test('dubbelhindret och tunneln ger alltid tid nog', () => {
   for (let i = 0; i < 30000; i++) {
     const from = [...p.maybe], r = p.next(m.at(i % 900));
     if (r.then) { mixes++; assert.equal(r.blocked.length, 2); assert.ok(last.gapAfter >= CONFIG.mixGap); const free = [0, 1, 2].find(l => !r.blocked.includes(l)); assert.ok(from.every(l => Math.abs(l - free) <= 1)); if (!r.star) assert.equal(p.lane, free); }
-    if (r.hold) { tunnels++; assert.equal(r.type, 'high'); assert.ok(r.gapAfter >= 1.45 + r.hold - 1e-9); }
+    if (r.hold) { tunnels++; assert.equal(r.type, 'high'); assert.ok(r.gapAfter >= CONFIG.climb.gap.limit + r.hold - 1e-9); }
     last = r;
   }
   assert.ok(mixes > 500 && tunnels > 500); for (let i = 0; i < 3000; i++) { const r = new Planner().next(m.at(10)); assert.ok(!r.then && !r.hold); }

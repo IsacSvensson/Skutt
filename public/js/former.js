@@ -1,6 +1,6 @@
 /* Mjuka former som miljöerna byggs av: klumpar, grenar, blad, rundade block och granvåningar.
    Allt räknas fram när spelet startar. Attributet "ao" är mörkare i skrymslen och bakas in av build i world.js. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.module.js';
 import { clamp, mix } from './util.js';
 
 const P = Math.PI;

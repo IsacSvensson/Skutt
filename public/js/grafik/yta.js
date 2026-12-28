@@ -3,7 +3,7 @@
 
    Alla material delar samma uniformer (air). Ett temabyte ändrar därför hela världen på en gång.
    Hörnens färg har fyra värden: rött, grönt, blått och yta. Yta 0 till 1 = hur blank delen är. Yta under 0 = delen lyser. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 
 const colour = hex => ({ value: new THREE.Color(hex) });
 export const air = {

@@ -14,6 +14,7 @@ export const player = { lane: 1, x: 0, vx: 0, airT: -1, y: 0, duck: 0, duckKey: 
 // grow = hur stor jätten är just nu, 1 = som vanligt. lift = underlagets höjd, leap = ett eget hopp från en ramp. lean = lutningen, + = höger. leg = benet som är lyft, legOn = står på ett ben. Se bradan/.
 export const game = { mode: null, planner: null, recorder: null, auto: true, byCamera: false, rows: [], time: 0, left: 0, speed: 12, nextZ: 0, level: 1, dist: 0,
   score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, punch: 0, demo: false, stars: [], energy: 0, power: null, ride: null, tally: null, clock: 0,
+  curve: null, sprint: false,                                  // spelarens egen svårighet i Fjälltoppen, se svarighet.js. sprint = målet är passerat
   bosses: false, bossDue: 0, events: new Events([]), eventDue: null, heat: 0, met: new Set(), finds: [], findAt: 0, pace: 1, slowLeft: 0,
   tricks: [], spots: null, grind: null,                        // ramperna och räckena i skateboardvärlden, se bradan/
   gifts: null, magnet: null, shield: false,                    // frågebubblorna och det som var i dem, se gavor/
@@ -22,8 +23,10 @@ export const game = { mode: null, planner: null, recorder: null, auto: true, byC
 /* Kopplas till gränssnittet i ui/hud.js och ui/runda.js. say = stor text en kort stund. scene = något har hänt i scenen. */
 export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, scene() {}, say() {}, news() {}, find() {}, medal() {}, nice() {}, gift() {} };
 
+/* Svårigheten just nu, eller om ahead sekunder. Nivån står still under en scen, men kurvan för spelaren räknas i hela speltiden. */
+export const difficulty = (ahead = 0) => game.mode.at(game.clock + ahead, game.curve?.at(game.time + ahead));
 /* Den vanliga farten på den här nivån, utan färdmedel. Scener som ställer ut saker räknar med den, för efter ett färdmedel är game.speed hög en stund till. */
-export const steady = () => game.mode.at(game.clock).speed;
+export const steady = () => difficulty().speed;
 /* Farten som hinder sätts ut för. Efter en scen kan figuren stå stilla, men springer snart i vanlig fart igen. */
 export const cruise = () => Math.max(game.speed, steady());
 export function addScore(points) { game.score += points; on.score(); }
@@ -32,8 +35,9 @@ export function addEnergy(n) {
   const g = game, full = CONFIG.stars.full; if (g.energy >= full) return;
   g.energy = Math.min(full, g.energy + n); if (g.energy >= full) { g.readyAt = g.time; g.calmAt = 0; sound.ready(); on.ready(); } on.score();
 }
-/* Ett hjärta tillbaka, om något saknas */
-export function heal() { if (game.hearts >= game.mode.hearts) return false; game.hearts++; on.heart(); on.score(); return true; }
+/* Ett hjärta tillbaka, om något saknas. I slutspurten kommer inga fler. */
+export const canHeal = () => game.hearts < game.mode.hearts && !(game.curve && game.time >= CONFIG.adaptive.goal);
+export function heal() { if (!canHeal()) return false; game.hearts++; on.heart(); on.score(); return true; }
 export function cheer() { if (!calmMotion.matches) player.spin = 1; }
 export const shake = v => { game.shake = Math.max(game.shake, v); };
 /* Bilden rycker framåt ett ögonblick, när något stort händer */

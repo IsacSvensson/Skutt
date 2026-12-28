@@ -1,6 +1,6 @@
 /* TV-spelsvärlden: hindren och fem sträckor med klossby, byggklossborg, dinodal, katastrofzon och jätterum.
    Reglerna är desamma som i de andra miljöerna. Alla figurer är egna, i samma anda som spelen och leksakerna. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.module.js';
 import { lump, limb, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, onto, eyes } from './former.js';
 import { makeSite } from './mark.js';
 import { makeMatte } from './grafik/yta.js';

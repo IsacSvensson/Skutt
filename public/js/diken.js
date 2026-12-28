@@ -1,7 +1,7 @@
 /* Dikena tvärs över banan, ett i varje värld: vaken, floden, chokladfloden, lavasprickan och lerpölen.
    Gropen är en platt ruta som ser djup ut (makeTrench i grafik/vatten.js). I varje dike bor någon som följer spelaren med blicken och hoppar med.
    Den håller till mellan två filer, så att ingen springer in i den. Den närmaste kanten är låg, så att man ser ned i gropen på långt håll. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.module.js';
 import { clamp, smooth } from './util.js';
 import { lump, limb, blade, rbox, turned, spin, fade, dusted, eyes, beady, onto, curve, swirlBall, striped } from './former.js';
 import { makeTrench, trenchShape } from './grafik/vatten.js';

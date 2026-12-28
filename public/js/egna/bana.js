@@ -7,7 +7,7 @@ import { sound } from '../sound.js';
 import { air, burst, env, Group, scene } from '../world.js';
 import { shot } from '../grafik/tagning.js';
 import { confetti, ring } from '../effekter.js';
-import { addEnergy, addScore, cheer, game, on, player, punch } from '../spel/lage.js';
+import { addEnergy, addScore, cheer, difficulty, game, on, player, punch } from '../spel/lage.js';
 import { clearAhead } from '../spel/hinder.js';
 import { Scene } from '../scener/scen.js';
 import { Track } from './regler.js';
@@ -17,7 +17,7 @@ const PRIZE = shot(-2.72, 4.5, 1.35, [0, 1.02, 0], { soft: 0.5, follow: 1 });
 
 export class OwnTrack extends Scene {
   look = 'egen'; label = 'Klarat';
-  constructor(level) { super('egen', level, new Track(level, env.name)); this.root = new Group(); this.root.visible = false; scene.add(this.root); }
+  constructor(level) { super('egen', level, new Track(level, env.name, difficulty().hard)); this.root = new Group(); this.root.visible = false; scene.add(this.root); }
 
   /* ---------- Det som varje värld gör på sitt sätt ---------- */
   build() {}                                   // ställer ut allt på banan, i this.root

@@ -1,6 +1,6 @@
 /* Musikvärlden: brittisk indierock i moll, med radhusgata, skivaffär, lerig festival, replokal och arena.
    Alla skyltar, instrument och figurer är egna. Högtalare och publik rör sig i en jämn takt. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.module.js';
 import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, curve, onto, eyes } from './former.js';
 import { makeSite } from './mark.js';
 import { makeBeam } from './grafik/yta.js';

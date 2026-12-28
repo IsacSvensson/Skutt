@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Snöspurten</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="/ikon.svg">
-<link rel="stylesheet" href="/css/spel.css">
+<link rel="icon" href="ikon.svg">
+<link rel="stylesheet" href="css/spel.css">
 </head>
 <body data-lage="vem" data-varld="vinter" data-byter>
 
@@ -95,7 +95,7 @@
   <h2 class="fraga">Vem ska spela?</h2>
   <p class="fel" id="vemFel" role="alert" hidden></p>
   <div class="spelare" id="spelare"></div>
-  <div class="fot"><button id="gast" hidden>Spela som gäst</button><a class="lank" href="/foralder">För föräldrar</a></div>
+  <div class="fot"><button id="gast" hidden>Spela som gäst</button><a class="lank" href="foralder">För föräldrar</a></div>
 </div></section>
 
 <!-- Ny spelare -->
@@ -110,7 +110,9 @@
   <fieldset><legend>Fot fram på bräda</legend><div class="seg"><label><input type="radio" name="foot" value="regular" checked><span>Vänster (regular)</span></label><label><input type="radio" name="foot" value="goofy"><span>Höger (goofy)</span></label></div></fieldset>
   <p class="fel" id="nyFel" role="alert" hidden></p>
   <div class="tva"><button type="button" id="nyAvbryt">Avbryt</button><button class="stor" id="nySpara"><svg class="ikon" aria-hidden="true"><use href="#i-bra"/></svg>Klar</button></div>
+  <button type="button" class="lank" id="taBort" hidden>Ta bort spelaren</button>
 </div></form>
+<dialog id="bortDialog" aria-labelledby="bortText"><p id="bortText"></p><div class="tva"><button id="bortNej">Avbryt</button><button id="bortJa">Ta bort</button></div></dialog>
 
 <!-- Meny -->
 <section class="panel" id="menyPanel" data-panel="meny" hidden><div class="inre">
@@ -189,6 +191,7 @@
     <div><dt>Klarade hinder</dt><dd id="slutKlarade">0</dd></div>
     <div><dt>Längsta svit</dt><dd id="slutSvit">0</dd></div>
     <div><dt id="slutTredjeNamn">Nivå</dt><dd id="slutTredje">0</dd></div>
+    <div id="slutTidRad"><dt>Speltid</dt><dd id="slutTid">0:00</dd></div>
   </dl>
   <p id="slutMedalj" hidden><svg></svg><strong></strong></p>
   <div id="slutFynd" hidden><strong>Nytt i samlingen</strong><div></div></div>
@@ -201,6 +204,6 @@
 <div id="fx" aria-hidden="true"></div>
 <div id="stort" aria-live="assertive" hidden></div>
 
-<script type="module" src="/js/boot.js"></script>
+<script type="module" src="js/boot.js"></script>
 </body>
 </html>

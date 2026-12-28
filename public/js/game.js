@@ -3,6 +3,7 @@
 import { CONFIG } from './config.js';
 import { clamp, damp, mix, pick } from './util.js';
 import { modeFrom, Planner, Events, freeLane, withRide, rideBoost } from './rules.js';
+import { Curve } from './svarighet.js';
 import { Recorder } from './recorder.js';
 import { sound } from './sound.js';
 import { env, burst, moveWorld, setTheme, themeFor, updateTheme, kinds, giveBack } from './world.js';
@@ -12,7 +13,7 @@ import { giveStar, drawPowers, BALL_Z } from './krafter.js';
 import { Gifts } from './gavor/regler.js';
 import { drawGifts, moveGifts, openGift, popShield, resetGifts } from './gavor/gavor.js';
 import { isGiant, quake } from './gavor/jatte.js';
-import { player, game, on, addEnergy, cheer, freeBody, heal, punch, shake, slowDown } from './spel/lage.js';
+import { player, game, on, addEnergy, cheer, difficulty, freeBody, heal, punch, shake, slowDown } from './spel/lage.js';
 import { addRow, clearAhead, missed, placeRow } from './spel/hinder.js';
 import { endScene, moveScene, startScene } from './scener/scener.js';
 import { addTrick, drawTricks, hopOnBoard, moveBoard, moveTricks, nudge, resetTricks, skating, startManual, trickCue, trickDue } from './bradan/brada.js';
@@ -31,12 +32,12 @@ export const runStep = () => !!game.scene?.running && game.scene.run();
 
 let lastFirst = '';   // så att nästa runda gärna börjar med något annat
 /* auto = figuren springer själv bakom menyn */
-export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, lane = 1, limits = CONFIG.pose.limits, bosses = false, events = [], start = null, heat = 0, finds = [] } = {}) {
+export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, lane = 1, limits = CONFIG.pose.limits, bosses = false, events = [], start = null, heat = 0, skill = null, finds = [] } = {}) {
   const g = game; endScene();
   g.rows.forEach(r => r.items.forEach(giveBack));
   g.stars.forEach(s => giveStar(s.mesh));
-  const mode = modeFrom(key), d = mode.at(0), used = mode.climb && !auto ? events : [];
-  Object.assign(g, { mode, auto, planner: new Planner(), recorder: auto ? null : new Recorder(limits), rows: [], time: 0, left: mode.seconds, speed: d.speed, nextZ: -d.speed * 3.4, level: 1, dist: 0,
+  const mode = modeFrom(key), curve = mode.climb && !auto ? new Curve(skill) : null, d = mode.at(0, curve?.at(0)), used = mode.climb && !auto ? events : [];
+  Object.assign(g, { mode, auto, curve, sprint: false, planner: new Planner(), recorder: auto ? null : new Recorder(limits), rows: [], time: 0, left: mode.seconds, speed: d.speed, nextZ: -d.speed * 3.4, level: 1, dist: 0,
     score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, punch: 0, demo, stars: [], energy: 0, power: null, ride: null,
     tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [], bonuses: [], tracks: [], finds: [], gifts: [], paths: [] },
     readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, bossDue: 0, events: new Events(used, bosses, lastFirst, Math.random, start), eventDue: null, heat, met: new Set(), finds: [...finds], findAt: CONFIG.finds.first, pace: 1, slowLeft: 0, gifts: new Gifts(), magnet: null, shield: false }); resetGifts();
@@ -110,7 +111,7 @@ function runPower(dt) {
   if (w.t < w.time) return;
   // Kraften tar slut först när det finns tid att hinna med nästa hinder
   const r = g.rows.find(r => !r.done), eta = r ? -r.z / g.speed : 99;
-  if (eta > Math.min(2, withRide(g.mode.at(g.clock), g.ride?.boost ?? 0).gap * 0.8)) { if (w.name === 'snoboll') { burst(player.x, 1.4, BALL_Z, 90, [...env.dust, '#ffd166'], 11); ring(player.x, env.dust, 30, 8); shake(0.6); sound.smash(); } g.power = null; on.power(null); }
+  if (eta > Math.min(2, withRide(difficulty(), g.ride?.boost ?? 0).gap * 0.8)) { if (w.name === 'snoboll') { burst(player.x, 1.4, BALL_Z, 90, [...env.dust, '#ffd166'], 11); ring(player.x, env.dust, 30, 8); shake(0.6); sound.smash(); } g.power = null; on.power(null); }
 }
 
 /* Avgör om spelaren klarade hindret, med tidsmarginal före och efter */
@@ -126,12 +127,12 @@ function judge(row) {
   row.done = true;
   if (g.auto) return;
   if (!ok && (g.ride || g.shield)) {                                          // färdmedlet eller skölden tar smällen, sviten och hjärtat är kvar
-    g.total++; g.recorder.judged(asLogged(row, free), ok, g.time - passed, g.speed); g.safeUntil = g.time + 1.8; g.shake = 0.7; player.stumble = 0.7;
+    g.total++; g.recorder.judged(asLogged(row, free), ok, g.time - passed, g.speed); g.safeUntil = Math.max(g.safeUntil, g.time + 1.8); g.shake = 0.7; player.stumble = 0.7;
     row.items.forEach(o => { o.visible = false; shatter(o, 14, 7); }); burst(player.x, 0.8, 0, 50, [...env.dust, '#ffd166'], 8); slowDown(0.09, 0.05); if (g.ride) { endRide(); sound.lost(); } else popShield(); on.score(); return;
   }
   g.total++;
   g.recorder.judged(asLogged(row, free), ok, g.time - passed, g.speed);
-  ok ? cleared() : crashed(row);
+  g.curve?.judged(ok); ok ? cleared() : crashed(row);
 }
 // Dubbelhindret loggas som den del som avgjorde
 const asLogged = (row, free) => (row.then && free ? { ...row, type: row.then, kind: row.thenKind } : row);
@@ -143,7 +144,7 @@ function cleared() {
   if (g.streak % 5 === 0 && !g.power) { punch(0.5); cheer(); ring(player.x, ['#ffd166', '#ffffff', '#ff8791'], 22, 5); }   // en segersnurr var femte i rad
   sound.score(g.streak); burst(player.x, 0.4, 0.2, 14, ['#ffffff', '#bfe0f5', '#ffd166'], 5);
   on.clear(points);
-  if (g.mode.climb && ++g.heartCount >= CONFIG.climb.heartEvery) {
+  if (g.mode.climb && ++g.heartCount >= difficulty().heartEvery) {
     g.heartCount = 0; if (heal()) sound.heart();
   }
   on.score();
@@ -156,7 +157,7 @@ function crashed(row) {
   const hit = row.blocked.includes(player.lane);
   row.items.filter(o => { const k = kinds[o.userData.kind]; return !k.flat && (k.type !== 'block' || (hit && Math.abs(o.userData.x - CONFIG.laneX[player.lane]) < 0.1)) && !(hit && k.type !== 'block'); }).forEach(o => { o.visible = false; shatter(o, 16, 6); });
   // Direkt efter en krock är man skyddad en stund, så att en miss aldrig kostar två hjärtan
-  if (g.mode.climb && g.time > g.safeUntil) { g.hearts--; g.safeUntil = g.time + 1.8; }
+  if (g.mode.climb && g.time > g.safeUntil) { g.hearts--; g.safeUntil = g.time + difficulty().guard; }
   on.crash(); on.score();
 }
 
@@ -178,10 +179,11 @@ function startWaiting() {
 /* Ett steg i simuleringen */
 export function step(dt) {
   const g = game;
-  g.time += dt; if (!g.scene) g.clock += dt;                                 // nivån står still medan en scen pågår
-  const d = moveRide(dt, g.mode.at(g.clock)), want = g.scene ? g.scene.speed(d) : d.speed; g.speed += (want - g.speed) * damp(g.scene?.quick ?? (g.speed > want ? 3 : 1.5), dt);
+  g.time += dt; g.curve?.update(dt, g.time, g.hearts); if (!g.scene) g.clock += dt;                                 // nivån står still medan en scen pågår
+  const d = moveRide(dt, difficulty()), want = g.scene ? g.scene.speed(d) : d.speed; g.speed += (want - g.speed) * damp(g.scene?.quick ?? (g.speed > want ? 3 : 1.5), dt);
   if (d.level !== g.level) newLevel(d.level);
   startWaiting();
+  if (g.curve && !g.sprint && !g.scene && g.time >= CONFIG.adaptive.goal) { g.sprint = true; on.say('Slutspurt!', 1800); }
   const dist = g.speed * dt; g.dist += dist; g.nextZ += dist;
   for (const r of g.rows) {
     r.z += dist; if (r.news && !g.power && -r.z / g.speed < r.cue + 0.9) { on.news(r.news); r.news = null; }       // berättar om en ny sort strax innan signalen

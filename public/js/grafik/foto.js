@@ -1,5 +1,5 @@
 /* Fotostudion: porträtt och ikoner av spelets egna modeller, till menyer och topplistor. Ritas en gång på en egen yta och blir en vanlig bild. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 import { renderer } from './ritare.js';
 import { air } from './yta.js';
 

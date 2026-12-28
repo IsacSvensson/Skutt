@@ -1,23 +1,25 @@
 /* Banans regler: hur svårt det är vid varje tidpunkt och vilka hinder som kommer. Testas i Node. */
 import { CONFIG } from './config.js';
+import { clamp } from './util.js';
 
-/* Ett värde som ökar eller minskar per nivå och stannar vid sin gräns */
-export const ramp = ({ start, step, limit }, level) => (step > 0 ? Math.min : Math.max)(limit, start + step * (level - 1));
+/* Ett värde som ökar eller minskar med svårigheten och stannar vid sina gränser: limit åt det svåra hållet, easy åt det lätta */
+export const ramp = ({ start, step, limit, easy = start }, hard) => clamp(start + step * (hard - 1), Math.min(easy, limit), Math.max(easy, limit));
 
 /* Läget beskrivs av en nyckel, till exempel "fjall" eller "tid-90-lagom" */
 export function modeFrom(key) {
   if (key === 'fjall') {
     const c = CONFIG.climb;
     return { key, climb: true, hearts: c.hearts, seconds: Infinity, name: 'Fjälltoppen',
-      at(t) {
-        const level = Math.floor(Math.max(0, t) / c.levelTime) + 1;
-        return { level, speed: ramp(c.speed, level), gap: ramp(c.gap, level), cue: ramp(c.cue, level), twoLanes: ramp(c.twoLanes, level),
-          combo: level < c.comboFrom ? 0 : ramp(c.combo, level - c.comboFrom + 2), comboGap: ramp(c.comboGap, level),
-          hold: level < c.holdFrom ? 0 : ramp(c.hold, level - c.holdFrom + 1), mix: level < c.mixFrom ? 0 : ramp(c.mix, level - c.mixFrom + 1) };
+      /* level = nivån som syns, den ger nya sorters hinder. hard = hur svårt det är just nu, följer nivån om inget annat sägs. */
+      at(t, hard) {
+        const level = Math.floor(Math.max(0, t) / c.levelTime) + 1; hard ??= level;
+        return { level, hard, speed: ramp(c.speed, hard), gap: ramp(c.gap, hard), cue: ramp(c.cue, hard), twoLanes: ramp(c.twoLanes, hard), heartEvery: Math.round(ramp(c.heartEvery, hard)), guard: ramp(c.guard, hard),
+          combo: level < c.comboFrom ? 0 : ramp(c.combo, hard - c.comboFrom + 2), comboGap: ramp(c.comboGap, hard),
+          hold: level < c.holdFrom ? 0 : ramp(c.hold, hard - c.holdFrom + 1), mix: level < c.mixFrom ? 0 : ramp(c.mix, hard - c.mixFrom + 1) };
       } };
   }
   const [, seconds, tempo] = /^tid-(\d+)-(\w+)$/.exec(key), { speed, gap } = CONFIG.tempo[tempo];
-  const same = { level: 1, speed, gap, cue: 2.1, twoLanes: 0.5, combo: 0, comboGap: 0, hold: 0.15, mix: 0 };
+  const same = { level: 1, hard: 1, speed, gap, cue: 2.1, twoLanes: 0.5, combo: 0, comboGap: 0, hold: 0.15, mix: 0 };
   return { key, climb: false, hearts: 0, seconds: +seconds, name: `Tidsrunda, ${seconds} s, ${tempo}`, at: () => same };
 }
 

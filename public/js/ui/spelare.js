@@ -1,7 +1,7 @@
 /* Spelarna: vem som spelar, omklädningsrummet, vems tur det är och det som sparas på servern. */
 import { CONFIG } from '../config.js';
 import { $, store } from '../util.js';
-import { api, sendQueue } from '../api.js';
+import { api, sendQueue, TEXT } from '../api.js';
 import { sound } from '../sound.js';
 import { plus } from '../figur.js';
 import { portrait, LOOK } from '../karaktar.js';
@@ -12,14 +12,14 @@ import { choice, flashText, setMode, show, showError } from './skarm.js';
 import { goMenu, leaveCamera } from './meny.js';
 import { better, showMedals } from './medaljer.js';
 
-const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null, found: [], pal: null, medals: {} };
+const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null, skill: null, found: [], pal: null, medals: {} };
 export const people = { who: GUEST, list: [] };
 
 export async function showPlayers() {
   setMode('vem'); showError('vemFel', '');
   let list = [];
   try { list = people.list = await api('GET', 'profiles'); sendQueue(); }
-  catch { showError('vemFel', 'Servern svarar inte, så poäng kan inte sparas just nu. Det går att spela som gäst.'); }
+  catch { showError('vemFel', TEXT.players); }
   const buttons = list.map(p => { const b = document.createElement('button'); b.append(portrait(p), p.name); b.onclick = () => choosePlayer(p); return b; });
   const add = document.createElement('button'); add.id = 'nySpelare'; add.append(plus(), 'Ny spelare');
   add.onclick = () => openDresser(null);
@@ -79,7 +79,7 @@ const LOOKS = ['jacket', 'hat', 'hair', 'hairColor', 'skin', 'foot'], chosenLook
 /* Figuren blir glad åt nya kläder */
 const REACT = ['jubel', 'peka', 'tuta', 'vinka']; let react = 0;
 function openDresser(p) {
-  dressing = p; $('nyNamn').value = p?.name ?? ''; $('nyRubrik').textContent = p ? 'Ändra figur' : 'Ny spelare'; showError('nyFel', '');
+  dressing = p; $('nyNamn').value = p?.name ?? ''; show('taBort', !!p); $('nyRubrik').textContent = p ? 'Ändra figur' : 'Ny spelare'; showError('nyFel', '');
   const look = { ...LOOK, ...p }; for (const k of LOOKS) { const all = [...document.querySelectorAll(`input[name=${k}]`)]; (all.find(r => r.value === look[k]) ?? all[0]).checked = true; }
   resetRound({ auto: true, demo: true }); setMode('ny'); preview(); if (!p) $('nyNamn').focus();
 }
@@ -89,8 +89,16 @@ $('nyPanel').onsubmit = async e => {
   e.preventDefault();
   const body = { name: $('nyNamn').value, ...chosenLook() }, old = dressing;
   try { const p = await api(old ? 'PATCH' : 'POST', old ? 'profiles/' + old.id : 'profiles', body); people.list = people.list.map(x => (x.id === p.id ? p : x)); choosePlayer(p); }
-  catch (err) { showError('nyFel', err.status ? err.message : 'Servern svarar inte. Försök igen.'); }
+  catch (err) { showError('nyFel', err.status ? err.message : TEXT.retry); }
+};
+/* Ta bort spelaren, efter en fråga */
+$('taBort').onclick = () => { $('bortText').textContent = `Ta bort ${dressing.name} och alla poäng, medaljer och fynd? Det går inte att ångra.`; $('bortDialog').showModal(); };
+$('bortNej').onclick = () => $('bortDialog').close();
+$('bortJa').onclick = async () => {
+  const { id } = dressing; $('bortDialog').close();
+  try { await api('DELETE', 'profiles/' + id); } catch (err) { return showError('nyFel', err.status ? err.message : TEXT.retry); }
+  for (const key of ['fynd.', 'medalj.', 'jakt.']) store.set(key + id, null); setPlayer(GUEST); resetRound({ auto: true }); showPlayers();
 };
 $('nyAvbryt').onclick = () => { dress(people.who); if (dressing) goMenu(); else { resetRound({ auto: true }); showPlayers(); } };
-$('gast').onclick = () => choosePlayer(GUEST);
+$('gast').onclick = () => { GUEST.skill = null; choosePlayer(GUEST); };      // en gäst kan vara vem som helst, så svårigheten börjar om
 $('byt').onclick = () => { leaveCamera(); showPlayers(); };

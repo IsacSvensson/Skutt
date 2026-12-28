@@ -1,6 +1,6 @@
 /* Skateboardvärlden: en strandstad vid ett turkost hav, med palmer, målade murar, skateparker och flamingos som står på ett ben.
    Alla skyltar, målningar och figurer är egna. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.module.js';
 import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, curve, onto, eyes, striped, swirlBall } from './former.js';
 import { makeSite } from './mark.js';
 import { makeMatte } from './grafik/yta.js';

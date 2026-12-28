@@ -1,5 +1,5 @@
 /* Bilder i rutor, som i gamla tv-spel, som får djup och blir saker i världen. Används i tv-spelets bana och av Vulkanosaurien. */
-import { BoxGeometry } from '/vendor/three/three.module.js';
+import { BoxGeometry } from '../vendor/three/three.module.js';
 
 const O = [0, 0, 0], box = new BoxGeometry(1, 1, 1);
 /* Varje rad: [färg, x, y, bredd, höjd] från övre vänstra hörnet. Det som kommer senare ritas över. null suddar. */

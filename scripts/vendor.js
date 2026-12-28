@@ -9,6 +9,7 @@ const FILES = {
   '@mediapipe/tasks-vision/vision_bundle.mjs': 'mediapipe/vision_bundle.mjs',
   '@mediapipe/tasks-vision/wasm/vision_wasm_internal.js': 'mediapipe/vision_wasm_internal.js',
   '@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm': 'mediapipe/vision_wasm_internal.wasm',
+  '@fontsource/lilita-one/LICENSE': 'fonts/LICENSE-lilita-one', '@fontsource-variable/nunito/LICENSE': 'fonts/LICENSE-nunito',
   '@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2': 'fonts/lilita-one.woff2',
   '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2': 'fonts/nunito.woff2',
 };
@@ -17,6 +18,7 @@ const MODEL_SHA256 = '59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c45969
 
 for (const d of ['three', 'mediapipe', 'fonts']) await mkdir(new URL(d, OUT), { recursive: true });
 for (const [from, to] of Object.entries(FILES)) await cp(new URL(from, NM), new URL(to, OUT));
+await cp(new URL('licenser/Apache-2.0.txt', import.meta.url), new URL('mediapipe/LICENSE', OUT));      // MediaPipe och modellen, licensen följer inte med i paketet
 
 const target = new URL('mediapipe/pose_landmarker_lite.task', OUT), sha = b => createHash('sha256').update(b).digest('hex');
 let model = await readFile(target).catch(() => null);

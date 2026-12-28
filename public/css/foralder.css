@@ -1,4 +1,4 @@
-@font-face{font-family:Nunito;src:url(/vendor/fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+@font-face{font-family:Nunito;src:url(../vendor/fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
 :root{color-scheme:light;--yta:#fff;--sida:#f1f5f9;--text:#16283a;--text2:#54687b;--linje:#d5dfe8;--serie1:#2a78d6;--serie2:#eb6834;--knapp:#12304f;--knapptext:#fff;--fara:#a81c2b}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--yta:#191919;--sida:#101214;--text:#efefef;--text2:#a7adb3;--linje:#3a3f44;--serie1:#338ced;--serie2:#e76624;--knapp:#dcedf9;--knapptext:#12304f;--fara:#ff9aa4}}
 *{box-sizing:border-box;min-width:0}

@@ -6,3 +6,4 @@ data/
 snospurten-*.json
 secrets/
 *.zip
+dist/

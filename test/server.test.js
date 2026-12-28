@@ -53,6 +53,11 @@ test('att ta bort en spelare tar bort rundorna', async () => { await call('DELET
 test('en backup per dag, sju sparas', () => { const dir = mkdtempSync(join(tmpdir(), 'spurt-')), d = openDatabase(dir); d.addProfile({ name: 'Test', ...look }); for (let i = 1; i < 12; i++) d.backup(new Date(2027, 0, i)); d.backup(new Date(2027, 0, 11)); d.close();
   const files = readdirSync(join(dir, 'backup')).sort(); assert.equal(files.length, 7); assert.equal(files.at(-1), 'snospurten-2027-01-11.sqlite'); });
 
+test('spelarens svårighet sparas och kontrolleras', async () => {
+  const a = (await call('POST', '/api/profiles', { name: 'Lagom', ...look })).data, set = skill => call('PATCH', '/api/profiles/' + a.id, { skill }); assert.equal(a.skill, null);
+  assert.deepEqual((await set({ top: 6.25, rounds: 3 })).data.skill, { top: 6.25, rounds: 3 }); assert.deepEqual((await call('PATCH', '/api/profiles/' + a.id, { hair: 'kort' })).data.skill, { top: 6.25, rounds: 3 }, 'andra ändringar rör den inte');
+  for (const bad of [{ top: 'x', rounds: 1 }, { top: 99, rounds: 1 }, { top: 1, rounds: 0 }, { top: 1 }, 5]) assert.equal((await set(bad)).status, 400); assert.equal((await set(null)).data.skill, null);
+});
 test('utseende: standardvärden, ändring, kontroll och gamla databaser', async () => {
   const p = (await call('POST', '/api/profiles', { name: 'Lon', ...look })).data; assert.deepEqual([p.hair, p.hairColor, p.skin], ['kort', '#4a2c1a', '#f0b48c']);
   const q = (await call('PATCH', '/api/profiles/' + p.id, { hair: 'flator', skin: '#70432b' })).data; assert.deepEqual([q.hair, q.hairColor, q.skin, q.jacket], ['flator', '#4a2c1a', '#70432b', look.jacket]);
@@ -60,7 +65,7 @@ test('utseende: standardvärden, ändring, kontroll och gamla databaser', async 
   for (const bad of [{ hair: 'x' }, { skin: 'red' }, { hairColor: 5 }, { foot: 'mitten' }]) assert.equal((await call('PATCH', '/api/profiles/' + p.id, bad)).status, 400);
   const dir = mkdtempSync(join(tmpdir(), 'sno-')), old = new DatabaseSync(join(dir, 'snospurten.sqlite'));
   old.exec("CREATE TABLE profiles (id INTEGER PRIMARY KEY, name TEXT NOT NULL, jacket TEXT NOT NULL, hat TEXT NOT NULL, limits TEXT, created_at INTEGER NOT NULL); INSERT INTO profiles VALUES (1, 'Gammal', '#111111', '#222222', NULL, 1)"); old.close();
-  const d = openDatabase(dir); assert.deepEqual(d.profiles()[0], { id: 1, name: 'Gammal', jacket: '#111111', hat: '#222222', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', foot: 'regular', limits: null, found: [], pal: null, medals: {} }); d.close(); rmSync(dir, { recursive: true });
+  const d = openDatabase(dir); assert.deepEqual(d.profiles()[0], { id: 1, name: 'Gammal', jacket: '#111111', hat: '#222222', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', foot: 'regular', limits: null, skill: null, found: [], pal: null, medals: {} }); d.close(); rmSync(dir, { recursive: true });
 });
 
 test('samlingen läggs ihop, följer med spelaren och kontrolleras', async () => {

@@ -1,5 +1,5 @@
-@font-face{font-family:"Lilita One";src:url(/vendor/fonts/lilita-one.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Nunito;src:url(/vendor/fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+@font-face{font-family:"Lilita One";src:url(../vendor/fonts/lilita-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Nunito;src:url(../vendor/fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
 
 /* ---------- Färger. Varje värld har en egen huvudfärg och en egen kant på panelerna. ---------- */
 :root{
@@ -48,6 +48,7 @@ button:focus-visible,input:focus-visible+span,select:focus-visible,input[type=te
 .ruta{width:54px;height:54px;padding:0;flex:none}
 .lank{display:inline-block;background:none;border:0;box-shadow:none;min-height:0;padding:6px 2px;font:800 15px/1.3 Nunito,system-ui,sans-serif;color:var(--mjuk);text-decoration:underline;text-underline-offset:3px;text-align:left}
 .lank:hover{background:none;color:var(--ink)}
+dialog{border:0;border-radius:26px;background:#fff;color:var(--ink);padding:26px;max-width:min(440px,90vw);font:700 19px/1.4 Nunito,system-ui,sans-serif}dialog::backdrop{background:#0c1c30b0}dialog p{margin-bottom:20px}#bortJa{background:var(--rod);color:#fff}
 .tva{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tre{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tre button{flex-direction:column;gap:4px;font-size:15px;padding:9px 4px 8px}
@@ -101,7 +102,7 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 .varldar label{position:relative;cursor:pointer}
 .varldar span{display:block;text-align:center;white-space:nowrap;font:400 15px/1 var(--rubrik);border-radius:20px;padding:4px 4px 9px;background:#fff;border:3px solid var(--is2);box-shadow:0 4px 0 var(--is2);transition:transform .16s}
 .varldar span::before{content:"";display:block;aspect-ratio:1;border-radius:14px;background:var(--is) center/cover;margin-bottom:7px}
-.varldar [value=vinter]+span::before{background-image:url(/bild/vinter.webp)}.varldar [value=djungel]+span::before{background-image:url(/bild/djungel.webp)}.varldar [value=godis]+span::before{background-image:url(/bild/godis.webp)}.varldar [value=spel]+span::before{background-image:url(/bild/spel.webp)}.varldar [value=musik]+span::before{background-image:url(/bild/musik.webp)}.varldar [value=skate]+span::before{background-image:url(/bild/skate.webp)}
+.varldar [value=vinter]+span::before{background-image:url(../bild/vinter.webp)}.varldar [value=djungel]+span::before{background-image:url(../bild/djungel.webp)}.varldar [value=godis]+span::before{background-image:url(../bild/godis.webp)}.varldar [value=spel]+span::before{background-image:url(../bild/spel.webp)}.varldar [value=musik]+span::before{background-image:url(../bild/musik.webp)}.varldar [value=skate]+span::before{background-image:url(../bild/skate.webp)}
 .varldar label:hover span{transform:translateY(-2px)}
 .varldar :checked+span{background:var(--varld2);border-color:var(--varld2);color:#fff;box-shadow:0 4px 0 #0002;transform:translateY(-4px) scale(1.05)}
 .lagen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -171,7 +172,7 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 /* ---------- Resultatet ---------- */
 .poang{font:400 24px/1 var(--rubrik);color:var(--mjuk)}
 #slutPoang{font-size:clamp(76px,calc(13*var(--vh)),112px);line-height:.9;color:var(--rod);font-variant-numeric:tabular-nums}
-.resultat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.resultat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;text-align:center}
 .resultat div{background:var(--varldljus);border-radius:20px;padding:12px 6px}
 .resultat dt{font-size:14px;color:var(--mjuk)}
 .resultat dd{font:400 30px/1.15 var(--rubrik)}

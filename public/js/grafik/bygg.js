@@ -1,6 +1,6 @@
 /* Bygger 3D-modellerna: slår ihop enkla former till en enda geometri med färg, skuggning och blankhet i varje hörn.
    Då ritas till exempel en hel gran med ett enda anrop. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 import { mix, smooth, clamp } from '../util.js';
 import { coarse } from '../former.js';
 import { makeMatte } from './yta.js';

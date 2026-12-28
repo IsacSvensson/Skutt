@@ -3,7 +3,7 @@
      eyes = [höjd, djup, avstånd från mitten, storlek, färg], brows = [höjd, djup, avstånd, bredd, färg], mouth = munnen när den är stängd,
      gap = den öppna munnen [höjd, djup, bredd, höjd], jaw = en käke som fälls ned i stället. loose = saker som sitter löst, till exempel kronan.
    Hur de rör sig står i figur.js, och hur de beter sig i typer.js. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 import { lump, limb, rbox, turned, spin, fade, swirl, striped, swirlBall, curve, blade, onto } from '../former.js';
 import { boardParts } from '../bradan/foremal.js';
 

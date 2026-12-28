@@ -2,7 +2,7 @@
    Ett anfall är ett hinder med egen rörelse, så omdömet, signalen och loggen fungerar som för alla andra hinder.
    Låga och höga anfall är en rad kopior tvärs över banan som rör sig som en våg. De andra kommer i en eller två filer.
    De släpps av bossen LATE sekunder efter att raden har lagts ut och hinner sedan ikapp, så att de rör sig fortare än marken. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 import { smooth, clamp, pick } from '../util.js';
 import { build, kinds, setFade } from '../world.js';
 import { blank, ball } from '../grafik/bygg.js';

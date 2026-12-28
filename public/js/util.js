@@ -1,5 +1,6 @@
 export const $ = id => document.getElementById(id);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const tenths = v => Math.round(v * 10) / 10;
 export const mix = (a, b, t) => a + (b - a) * t;
 export const damp = (k, dt) => 1 - Math.exp(-k * dt);   // mjuk utjämning som inte beror på bildfrekvens
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

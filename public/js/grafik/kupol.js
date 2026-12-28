@@ -1,6 +1,6 @@
 /* Himlen: en stor cylinder runt banan. Färgtoningen, solen och stjärnorna räknas fram på grafikkortet, molnen driver,
    och horisonten är målad (se himmel.js). När världen svänger vrids himlen med, så att kurvorna känns. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 import { damp, smooth } from '../util.js';
 import { THEMES } from '../teman.js';
 import { paintClouds, paintHorizon } from '../himmel.js';

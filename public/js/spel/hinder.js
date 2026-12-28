@@ -8,11 +8,11 @@ import { poof, ring } from '../effekter.js';
 import { takeFind } from '../samling.js';
 import { giveStar, takeStar } from '../krafter.js';
 import { takeGift } from '../gavor/gavor.js';
-import { cruise, game, player, shake } from './lage.js';
+import { cruise, difficulty, game, player, shake } from './lage.js';
 
 export function addRow() {
   const g = game, scene = g.scene, z = g.nextZ; if (scene?.throws) return addAttack(scene);
-  const eta = -z / cruise(), base = g.mode.at(g.clock + eta), d = g.ride ? withRide(base, rideBoost(g.ride.boost, base.speed, eta)) : base;             // svårigheten när hindret når fram
+  const eta = -z / cruise(), base = difficulty(eta), d = g.ride ? withRide(base, rideBoost(g.ride.boost, base.speed, eta)) : base;             // svårigheten när hindret når fram
   // Hindren kommer lite i taget i Fjälltoppen. En ny sort väljs direkt första gången. met = sorterna som har kommit i den här rundan.
   const climb = g.mode.climb && !g.auto, level = climb ? d.level : Infinity, blocks = introduced(byType('block'), kinds, level);
   const isNew = k => climb && groupOf(kinds[k]) !== 'vanlig' && !g.met.has(groupOf(kinds[k])), choose = list => { const l = list.filter(isNew); return pick(l.length ? l : list); };
@@ -48,7 +48,7 @@ export function addRow() {
 
 /* Bossens anfall ligger på banan som vanliga hinder, men bossen bestämmer vilka de blir och de rör sig på sina egna sätt (play i boss/anfall.js) */
 function addAttack(scene) {
-  const g = game, d = g.mode.at(g.clock), z = g.nextZ, a = scene.launch(d), falls = kinds[a.kind].move === 'faller';
+  const g = game, d = difficulty(), z = g.nextZ, a = scene.launch(d), falls = kinds[a.kind].move === 'faller';
   const row = { ...a, z, items: [], done: false, star: null, falls, level: d.level, cue: falls ? Math.max(d.cue, CONFIG.falling.cueMin) : d.cue, length: 0, side: a.prefer ? 1 : -1, from: -z, full: -z / g.speed };
   for (const x of a.type === 'block' ? a.blocked.map(l => CONFIG.laneX[l]) : [0]) { const o = takeObstacle(a.kind); Object.assign(o.userData, { x, back: 0, order: row.items.length, fell: false, hit: false }); o.position.set(x, 0, z); row.items.push(o); }
   placeRow(row, 0); g.rows.push(row); g.nextZ -= g.speed * a.gapAfter;

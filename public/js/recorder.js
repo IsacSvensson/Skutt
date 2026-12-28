@@ -1,5 +1,9 @@
 /* Loggar en runda: ett resultat per hinder, och hur kroppen rörde sig runt varje miss.
-   Inga bilder och inga kroppspunkter sparas, bara höjd och sidläge. Testas i Node. */
+   Inga bilder och inga kroppspunkter sparas, bara höjd och sidläge. Testas i Node.
+   Den statiska versionen loggar inget och har en egen, tom variant i statisk/recorder.js. */
+import { CONFIG } from './config.js';
+import { tenths } from './util.js';
+
 const BEFORE = 1.2, AFTER = 0.5;
 
 export class Recorder {
@@ -39,4 +43,12 @@ export class Recorder {
     return o;
   }
   finish() { this.tick(0, true); return this.obstacles; }
+}
+
+/* Det som bara loggen behöver när rundan är slut: hindren, och mätvärden om datorn, kameran och svårigheten. round = se ui/runda.js. */
+export function roundLog(g, r, tracker, round) {
+  const list = g.recorder.finish();
+  return { obstacles: list, meta: { version: CONFIG.version, renderFps: round.playTime ? tenths(round.frames / round.playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: round.world, ...g.tally, filer: list.flatMap((o, n) => (o.ok || !o.lanes ? [] : [[n, o.lanes]])),
+    ...(g.curve && { svarighet: [g.curve.top, +g.curve.plan(g.time).toFixed(2)] }),
+    ...(g.byCamera && { trackFps: tenths(tracker.fps), trackMs: tenths(tracker.cost), delegate: tracker.delegate, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tooClose: round.tooClose }) } };
 }

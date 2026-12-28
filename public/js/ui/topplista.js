@@ -1,6 +1,6 @@
 /* Topplistan, en lista per spelläge. */
 import { $ } from '../util.js';
-import { api } from '../api.js';
+import { api, TEXT } from '../api.js';
 import { portrait } from '../karaktar.js';
 import { modeFrom } from '../rules.js';
 import { choice, chosenMode, setMode, show } from './skarm.js';
@@ -13,7 +13,7 @@ async function fill() {
   const id = ++asked, say = text => { $('listText').textContent = text; show('listText', true); }; let rows = [];
   $('lista').replaceChildren(); show('listText', false);
   try { rows = await api('GET', `toplist?mode=${$('listLage').value}&scope=${choice('scope')}`); if (id !== asked) return; if (!rows.length) say('Ingen har spelat med kamera här ännu. Bli först!'); }
-  catch { if (id !== asked) return; say('Servern svarar inte. Försök igen om en stund.'); }
+  catch { if (id !== asked) return; say(TEXT.retry); }
   $('lista').replaceChildren(...rows.map((r, i) => {
     const li = document.createElement('li'), name = document.createElement('span'), small = document.createElement('small'), score = document.createElement('b');
     li.classList.toggle('nyss', r.id === round.newest);

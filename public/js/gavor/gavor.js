@@ -7,7 +7,7 @@ import { ring } from '../effekter.js';
 import { takeStar } from '../krafter.js';
 import { air, scene } from '../world.js';
 import { spray } from '../grafik/partiklar.js';
-import { addScore, cheer, game, heal, on, player, punch } from '../spel/lage.js';
+import { addScore, canHeal, cheer, game, heal, on, player, punch } from '../spel/lage.js';
 import { film, makeMagnet, makeQuestion } from './foremal.js';
 import { becomeGiant, drawGiant, moveGiant, resetGiant } from './jatte.js';
 
@@ -22,7 +22,7 @@ export function takeGift() { bubble ??= makeQuestion(); bubble.visible = true; r
 export function warmGifts() { if (!bubble) { bubble = makeQuestion(); bubble.visible = false; } if (!magnet) { magnet = makeMagnet(); magnet.visible = false; } return [bubble, magnet, shield ??= makeShield()]; }
 
 /* Vad som går just nu. Jätten ryms inte på en skateboard, och den hemliga porten leder till bonusbanan. */
-const possible = g => ({ jatte: !g.power && !g.ride && !g.scene, magnet: !g.magnet && !g.scene, skold: !g.shield, hjarta: g.hearts < g.mode.hearts, port: !g.scene && g.level > 1 && !g.eventDue && !g.bossDue && g.events.kinds.includes('bonus') });
+const possible = g => ({ jatte: !g.power && !g.ride && !g.scene, magnet: !g.magnet && !g.scene, skold: !g.shield, hjarta: canHeal(), port: !g.scene && g.level > 1 && !g.eventDue && !g.bossDue && g.events.kinds.includes('bonus') });
 const START = {
   jatte() { becomeGiant(); on.power('jatte'); },
   magnet(g) { g.magnet = { name: 'magnet', t: 0, time: CONFIG.gifts.magnet.time }; rain(g); },

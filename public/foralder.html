@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <title>Snöspurten för föräldrar</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="/ikon.svg">
-<link rel="stylesheet" href="/css/foralder.css">
+<link rel="icon" href="ikon.svg">
+<link rel="stylesheet" href="css/foralder.css">
 </head>
 <body>
 <header>
-  <div><h1>Snöspurten för föräldrar</h1><p><a href="/">Till spelet</a></p></div>
+  <div><h1>Snöspurten för föräldrar</h1><p><a href="./">Till spelet</a></p></div>
   <div class="filter">
     <label>Spelare <select id="spelare"></select></label>
     <label>Period <select id="dagar"><option value="7">7 dagar</option><option value="30" selected>30 dagar</option><option value="365">Ett år</option></select></label>
@@ -60,11 +60,11 @@
   <section>
     <h2>Hämta loggen</h2>
     <p>Filen innehåller alla rundor och mätvärden, men inga smeknamn och inga bilder. Den kan användas för att justera spelet.</p>
-    <a class="knapp" href="/api/export" download>Ladda ned loggen</a>
+    <a class="knapp" href="api/export" download>Ladda ned loggen</a>
   </section>
 </main>
 <div id="tips" role="tooltip" hidden></div>
 <dialog id="dialog"><p id="dialogText"></p><div class="falt"><button id="dialogNej">Avbryt</button><button class="fara" id="dialogJa">Ta bort</button></div></dialog>
-<script type="module" src="/js/foralder.js"></script>
+<script type="module" src="js/foralder.js"></script>
 </body>
 </html>

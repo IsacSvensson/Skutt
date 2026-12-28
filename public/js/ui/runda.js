@@ -1,15 +1,17 @@
 /* En runda från start till resultat: nedräkning, paus, logg och slutskärm. */
 import { CONFIG } from '../config.js';
-import { $, calmMotion, store } from '../util.js';
+import { $, calmMotion, store, tenths } from '../util.js';
 import { sound } from '../sound.js';
-import { saveRound } from '../api.js';
+import { saveRound, TEXT } from '../api.js';
+import { learn } from '../svarighet.js';
+import { roundLog } from '../recorder.js';
 import { icon } from '../samling.js';
 import { Settle } from '../reader.js';
 import { reader, tracker } from '../tracker.js';
 import { env } from '../world.js';
 import { player, game, on, endScene, powerReady, resetRound } from '../game.js';
 import { bigText, chosenMode, flashText, setMode, show, ui } from './skarm.js';
-import { newMedal, nextPlayer, people, setPlayer, worldOf } from './spelare.js';
+import { newMedal, nextPlayer, people, save, setPlayer, worldOf } from './spelare.js';
 import { better, medalIcon } from './medaljer.js';
 import { goMenu } from './meny.js';
 import { calibration, endTry, powers } from './kalibrering.js';
@@ -33,9 +35,9 @@ export function countDown(dt) {
 
 /* ---------- Start, paus och slut ---------- */
 export function startRound(again = false) {
-  const { who } = people; Object.assign(round, { key: chosenMode(), startedAt: Date.now(), frames: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
+  const { who } = people; Object.assign(round, { key: chosenMode(), world: env.name, startedAt: Date.now(), frames: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
   if (game.byCamera) { reader.setBase(reader.base, reader.home); round.tooClose = 0; }
-  resetRound({ key: round.key, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, bosses: $('bossar').checked, heat: +store.get('jakt.' + who.id) || 0,
+  resetRound({ key: round.key, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, skill: who.skill, bosses: $('bossar').checked, heat: +store.get('jakt.' + who.id) || 0,
     events: [$('egen').checked && 'egen', $('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), start: who.medals[env.name] ? null : 'egen',   // världens egen bana kommer först tills man har en medalj där
     finds: Object.keys(CONFIG.finds.worlds[env.name].things).filter(id => !who.found.includes(id)) });
   on.level(1, true); on.score(); setMode('spel'); sweepIn(); wonMedal = null;
@@ -49,17 +51,22 @@ export function playAgain() {
 export function pause(text = 'Spelet väntar på dig.') { if (ui.mode !== 'spel') return; $('pausText').textContent = text; setMode('paus'); }
 export function resume() { if (ui.mode === 'paus') { setMode('spel'); countIn(); } }
 
-/* Packar ihop rundan och skickar den till servern */
+/* Nästa runda blir lagom svår för just den här spelaren. Utan kamera är spelet ett annat, så då ändras inget. */
+function adapt() {
+  const g = game, { who } = people; if (!g.curve || !g.byCamera) return;
+  const next = learn(who.skill, g.curve, g.time, g.hearts <= 0); if (next && next !== who.skill) { who.skill = next; save(who, { skill: next }); }
+}
+/* Packar ihop rundan och sparar den */
 function report(finished) {
-  const g = game, r = reader, { who } = people; endScene();
+  const g = game, { who } = people; endScene(); adapt();
   if (who.id === null || !g.total) return Promise.resolve(null);
   if (g.byCamera && powerReady() && powers.t > 1) endTry(null);   // redo, men aldrig använd
-  const list = g.recorder.finish(), id = round.newest = crypto.randomUUID(), round1 = v => Math.round(v * 10) / 10;
+  const id = round.newest = crypto.randomUUID();
   return saveRound({ id, profileId: who.id, startedAt: round.startedAt, mode: g.mode.key, input: g.byCamera ? 'kamera' : 'tangent', score: g.score, cleared: g.cleared, total: g.total, streak: g.best, level: g.level,
-    seconds: round1(g.time), finished, obstacles: list,
-    meta: { version: CONFIG.version, renderFps: round.playTime ? round1(round.frames / round.playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: env.name, ...g.tally, filer: list.flatMap((o, n) => (o.ok || !o.lanes ? [] : [[n, o.lanes]])),
-      ...(g.byCamera && { trackFps: round1(tracker.fps), trackMs: round1(tracker.cost), delegate: tracker.delegate, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tooClose: round.tooClose }) } });
+    seconds: tenths(g.time), finished, ...roundLog(g, reader, tracker, round) });
 }
+/* 754 sekunder blir 12:34 */
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 /* Poängen räknas upp på resultatskärmen */
 function countUp(el, to) {
   const start = performance.now(), tick = now => { const k = calmMotion.matches ? 1 : Math.min(1, Math.max(0, now - start) / 900); el.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1 && ui.mode === 'slut') requestAnimationFrame(tick); else el.textContent = to; }; tick(start);
@@ -69,6 +76,7 @@ let wonMedal = null;
 on.medal = (world, rank) => { newMedal(world, rank); if (better(rank, wonMedal)) wonMedal = rank; };
 on.end = async () => {
   const g = game, saved = report(true), climb = g.mode.climb, score = g.score;
+  $('slutTid').textContent = clock(g.time); show('slutTidRad', climb);
   $('slutKlarade').textContent = `${g.cleared} av ${g.total}`; $('slutSvit').textContent = g.best;
   $('slutTredjeNamn').textContent = climb ? 'Nivå' : 'Sekunder'; $('slutTredje').textContent = climb ? g.level : g.mode.seconds;
   $('slutRubrik').textContent = g.cleared === g.total && g.total ? 'Helt felfritt!' : climb ? `Du nådde nivå ${g.level}!` : 'Bra spurtat!';
@@ -79,7 +87,7 @@ on.end = async () => {
   setMode('slut'); countUp($('slutPoang'), score); sound.end(); resetRound({ auto: true });      // figuren firar bakom resultatet
   const id = round.newest, res = await saved;
   if (id !== round.newest || ui.mode !== 'slut' || people.who.id === null) return;
-  $('placering').textContent = !res ? 'Servern svarar inte. Rundan sparas så fort den är tillbaka.' : !res.counts ? 'Rundor utan kamera räknas inte på topplistan.'
+  $('placering').textContent = !res ? TEXT.round : !res.counts ? 'Rundor utan kamera räknas inte på topplistan.'
     : res.record && res.before !== null ? `Nytt personligt rekord! Plats ${res.place} på listan.` : `Plats ${res.place} på listan.`;
   show('placering', true); if (res?.record && res.before !== null) { round.record = true; ui.since = performance.now(); sound.streak(); }   // firandet börjar om
 };

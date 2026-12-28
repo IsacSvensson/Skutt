@@ -2,7 +2,7 @@
 
    Varje partikel skrivs EN gång, när den föds. Banan, storleken och färgen räknas sedan ut på grafikkortet av dess ålder,
    så hundratals partiklar kostar ingenting för processorn. Platserna återanvänds i tur och ordning. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 import { air, BEND } from './yta.js';
 
 const P = Math.PI, CELL = 128, SIDE = 4;

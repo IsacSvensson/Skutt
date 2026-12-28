@@ -1,6 +1,6 @@
 /* Godisvärlden: hindren och fem sträckor med pepparkaksby, chokladfall, tårtslott, karusell och munkport.
    Reglerna är desamma som i de andra miljöerna. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.module.js';
 import { lump, limb, sag, blade, rbox, turned, pond, spin, fade, swirl, swirlBall, striped, curve, beady } from './former.js';
 import { makeSite } from './mark.js';
 import { makeMatte } from './grafik/yta.js';

@@ -1,6 +1,6 @@
 /* Sakerna som faller från himlen, två i varje värld. De landar i en fil och ligger sedan kvar som ett vanligt hinder.
    Var och när de faller bestäms av fall() i rules.js, och skuggan ritas i effekter.js. */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.module.js';
 import { lump, limb, blade, rbox, turned, spin, dusted, fade, eyes, onto } from './former.js';
 import { meteorParts } from './tvspel.js';
 import { mirrorBall, amp } from './musik.js';

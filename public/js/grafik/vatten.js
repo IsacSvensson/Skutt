@@ -1,6 +1,6 @@
 /* Vatten i tecknad stil: floderna på de egna banorna och dikena som man hoppar över. Ytan målas på grafikkortet utifrån platsen på marken,
    så att den följer med när världen rör sig. Skummet är kanterna mellan celler som sakta flyter omkring. */
-import { Color, PlaneGeometry, Vector4 } from '/vendor/three/three.module.js';
+import { Color, PlaneGeometry, Vector4 } from '../../vendor/three/three.module.js';
 import { air, makeMatte } from './yta.js';
 
 const FUNCTIONS = `

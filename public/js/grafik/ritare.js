@@ -1,5 +1,5 @@
 /* Ritaren: duken, kameran, ljuset och hur fin bilden ska vara. Allt som ritas går genom draw(). */
-import * as THREE from '/vendor/three/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 import { $, store } from '../util.js';
 import { Bild } from './bild.js';
 import { Kvalitet, LEVELS, softwareGpu } from './kvalitet.js';
