@@ -18,21 +18,24 @@ export function sheet(rows, { sharp = false } = {}) {
 /* En ramp från z = 0 till z = −length. high(meter från början) är höjden. Svarar med ovansidan, sidorna och framsidan var för sig, så att de kan få olika färger. */
 export function wedge(high, length, wide, n = 12) {
   const at = Array.from({ length: n + 1 }, (_, i) => i / n * length), w = wide / 2, side = s => sheet(at.map(d => (s > 0 ? [[w, 0, -d], [w, high(d), -d]] : [[-w, high(d), -d], [-w, 0, -d]])));
-  const top = (from, to, lift = 0) => sheet(at.map(d => [[from * w, high(d) + lift, -d], [to * w, high(d) + lift, -d]]));
-  return { top, left: side(-1), right: side(1), back: sheet([[[w, 0, -length], [-w, 0, -length]], [[w, high(length), -length], [-w, high(length), -length]]]) };
+  const top = (from, to, lift = 0) => sheet(at.map(d => [[to * w, high(d) + lift, -d], [from * w, high(d) + lift, -d]]));
+  return { top, left: side(-1), right: side(1), back: sheet([[[-w, 0, -length], [w, 0, -length]], [[-w, high(length), -length], [w, high(length), -length]]]) };
 }
 
 /* ---------- Brädan ---------- */
-export const DECK = { y: 0.215, long: 1.34, wide: 0.4, axle: 0.4 };
-const kick = z => 1.05 * Math.max(0, Math.abs(z) - 0.42) ** 1.35;
+export const DECK = { y: 0.215, long: 1.26, wide: 0.35, axle: 0.37 };
+/* Nosen och tailen böjer sig uppåt utanför skruvarna */
+export const kick = z => 1.05 * Math.max(0, Math.abs(z) - 0.39) ** 1.35;
 function deckRow(z, lift, grow = 0) { const L = DECK.long / 2, W = DECK.wide / 2, over = Math.max(0, Math.abs(z) - (L - W * 1.1)) / (W * 1.1), w = W * Math.sqrt(Math.max(0, 1 - over * over)) + grow, y = DECK.y + kick(z) + lift; return [[-w, y, z], [w, y, z]]; }
 const along = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(mix(DECK.long / 2, -DECK.long / 2, 0.5 - 0.5 * Math.cos(i / n * P))));
 export function boardParts({ grip = '#3a3154', art = [C.coral, C.sun, C.sea], wheels = C.sun } = {}) {
-  const top = sheet(along(22, z => deckRow(z, 0))), under = sheet(along(22, z => deckRow(z, -0.05).reverse())), rim = [0, 1].map(k => sheet(along(22, z => { const a = deckRow(z, 0)[k], b = deckRow(z, -0.05)[k]; return k ? [a, b] : [b, a]; })));
-  const band = (from, to, color) => [sheet(Array.from({ length: 7 }, (_, i) => deckRow(mix(from, to, i / 6), -0.053, -0.015).reverse())), blank(color, 0.5)];
+  const top = sheet(along(22, z => deckRow(z, 0).reverse())), under = sheet(along(22, z => deckRow(z, -0.05))), rim = [0, 1].map(k => sheet(along(22, z => { const a = deckRow(z, 0)[k], b = deckRow(z, -0.05)[k]; return k ? [a, b] : [b, a]; })));
+  const band = (from, to, color) => [sheet(Array.from({ length: 7 }, (_, i) => deckRow(mix(from, to, i / 6), -0.053, -0.015))), blank(color, 0.5)];
   return [[top, blank(grip, 0.05)], [under, blank(art[0], 0.45)], ...rim.map(g => [g, blank(C.edge, 0.2)]), band(0.42, 0.2, art[1]), band(0.14, -0.14, C.white), band(-0.2, -0.42, art[2]),
-    ...[-1, 1].flatMap(s => [[rbox(0.16, 0.06, 0.2, 0.02), blank(C.steel, 0.7), [0, 0.135, s * DECK.axle]], [cyl, blank(C.steel, 0.8), [0, 0.09, s * DECK.axle], [0, 0, P / 2], [0.026, 0.4, 0.026]],
-      ...[-1, 1].flatMap(x => [[turned([[0.05, -0.05], [0.088, -0.035], [0.09, 0.03], [0.055, 0.05]], { sides: 14 }), blank(wheels, 0.5), [x * 0.175, 0.09, s * DECK.axle], [0, 0, P / 2]], [cyl, blank(C.white, 0.5), [x * 0.226, 0.09, s * DECK.axle], [0, 0, P / 2], [0.036, 0.012, 0.036]]])])];
+    // Åtta skruvar genom däcket
+    ...[-1, 1].flatMap(s => [-1, 1].flatMap(z => [-1, 1].map(x => [cyl, blank(C.steel, 0.6), [x * 0.045, DECK.y + 0.003, s * DECK.axle + z * 0.055], O, [0.011, 0.006, 0.011]]))),
+    ...[-1, 1].flatMap(s => [[rbox(0.16, 0.06, 0.2, 0.02), blank(C.steel, 0.7), [0, 0.135, s * DECK.axle]], [cyl, blank(C.steel, 0.8), [0, 0.09, s * DECK.axle], [0, 0, P / 2], [0.026, 0.34, 0.026]],
+      ...[-1, 1].flatMap(x => [[turned([[0.05, -0.05], [0.088, -0.035], [0.09, 0.03], [0.055, 0.05]], { sides: 14 }), blank(wheels, 0.5), [x * 0.148, 0.09, s * DECK.axle], [0, 0, P / 2]], [cyl, blank(C.white, 0.5), [x * 0.199, 0.09, s * DECK.axle], [0, 0, P / 2], [0.036, 0.012, 0.036]]])])];
 }
 
 /* ---------- Rampen ---------- */

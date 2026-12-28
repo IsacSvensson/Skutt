@@ -11,6 +11,7 @@ import { warmFlock } from './liv/flock.js';
 import { warmShows } from './liv/liv.js';
 import { warmGifts } from './gavor/gavor.js';
 import { portalImage, warmPortals } from './portal.js';
+import { warmBoard } from './bradan/brada.js';
 import { warmPowers } from './krafter.js';
 import { warmTrack } from './scener/scener.js';
 import { CONFIG } from './config.js';
@@ -18,7 +19,7 @@ import { CONFIG } from './config.js';
 /* Det som kan synas först i en runda ligger först. Varje rad svarar med det som ska ritas en gång i förväg. */
 const obstacles = (world, boss) => Object.keys(kinds).filter(k => kinds[k].miljo === world && !!kinds[k].boss === boss).map(k => () => { const o = takeObstacle(k); giveBack(o); return o; });
 export const jobs = world => [
-  ...obstacles(world, false), warmGifts, () => warmFlock(world), () => warmPowers(world), warmPortals, ...['bonus', 'jakt', 'egen'].map(k => () => void portalImage(k)),
+  warmBoard, ...obstacles(world, false), warmGifts, () => warmFlock(world), () => warmPowers(world), warmPortals, ...['bonus', 'jakt', 'egen'].map(k => () => void portalImage(k)),
   () => warmTrack(world), () => warmBonus(world), () => prepareSky(CONFIG.miljo[world].glow), ...CONFIG.miljo[world].chase.map(k => () => warmChaser(k)), () => warmShows(world), () => { warmBoss(world); prepareAttacks(world); }, () => obstacles(world, true).map(f => f()),
 ];
 /* Allt annat som är dolt just nu, till exempel norrskenet, vingarna och bossen. Omgivningen i de andra världarna får vänta tills de väljs. */

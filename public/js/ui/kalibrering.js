@@ -120,7 +120,7 @@ function play(m, dt, move) {
   if (powerReady()) { const name = powers.update(m, dt, move.laneChanged || move.ducking, skating()); if (name && usePower(name)) endTry(name); else if (name) { powers.held = 0; powers.steps = []; } }
   if (reader.close && performance.now() - toldAt > CONFIG.pose.CLOSE_EVERY * 1000) { toldAt = performance.now(); round.tooClose++; flashText('Backa lite!'); voice.say('Backa lite'); }
   if (move.jumped) jump();
-  const held = !!game.grind; if (skating()) balance(m, dt, held); if (move.laneChanged || (slid && !held)) setLane(move.lane); slid = held;       // efter räcket står figuren där barnet står
+  const held = !!(game.grind || game.scene?.slides); if (skating()) balance(m, dt, held); if (move.laneChanged || (slid && !held)) setLane(move.lane); slid = held;       // efter räcket står figuren där barnet står
   player.duckCam = move.ducking;
   game.recorder?.sample(game.time, reader.rise, reader.offset, move.lane);
 }

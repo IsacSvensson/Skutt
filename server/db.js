@@ -56,10 +56,10 @@ function cleanSaved(b, old) {
   return JSON.stringify({ found, pal: 'pal' in b ? orNull(b.pal, v => match(v, ID, 'pal')) : old.pal, medals });
 }
 
-/* Frisyr, hårfärg och hudton. Det som saknas får standardvärden eller behåller det gamla. */
-const HAIR = ['kort', 'lockar', 'flator', 'hastsvans'], LOOK = { hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c' };
+/* Frisyr, hårfärg, hudton och vilken fot som är fram på en bräda. Det som saknas får standardvärden eller behåller det gamla. */
+const HAIR = ['kort', 'lockar', 'flator', 'hastsvans'], LOOK = { hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', foot: 'regular' }, FOOT = ['regular', 'goofy'];
 const lookOf = text => ({ ...LOOK, ...(text && JSON.parse(text)) });
-const cleanLook = (b, old) => JSON.stringify({ hair: oneOf(b.hair ?? old.hair, HAIR, 'frisyr'), hairColor: match(b.hairColor ?? old.hairColor, COLOR, 'hårfärg'), skin: match(b.skin ?? old.skin, COLOR, 'hudton') });
+const cleanLook = (b, old) => JSON.stringify({ hair: oneOf(b.hair ?? old.hair, HAIR, 'frisyr'), hairColor: match(b.hairColor ?? old.hairColor, COLOR, 'hårfärg'), skin: match(b.skin ?? old.skin, COLOR, 'hudton'), foot: oneOf(b.foot ?? old.foot, FOOT, 'fot') });
 
 export function openDatabase(dir) {
   if (dir !== ':memory:') mkdirSync(dir, { recursive: true });

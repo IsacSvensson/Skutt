@@ -7,8 +7,8 @@ import { calmMotion } from '../util.js';
 
 /* Det som scener kan ändra på figuren. freeBody() ställer tillbaka allt.
    pose = egen hållning (se rorelser.js), swing och tuck = hur långt den har kommit, arms = hur mycket barnets egna armar följer med i den, mood = min,
-   look = en punkt att titta på, gear = utrustning, medal = guld, silver eller brons runt halsen, size = förstoring, tilt = lutning framåt, turn = vridning, board = vad brädan gör i skateboardvärlden, still = står still, gesture = gest när hen står still */
-export const freeBody = () => ({ pose: null, swing: 0, tuck: 0, arms: 0.15, mood: undefined, look: null, gear: null, medal: null, size: 1, tilt: 0, turn: 0, still: false, gesture: undefined, board: undefined });
+   look = en punkt att titta på, gear = utrustning, medal = guld, silver eller brons runt halsen, size = förstoring, tilt = lutning framåt, turn = vridning, board = vad brädan gör i skateboardvärlden, soar = hur långt ett hopp som scenen sköter har kommit (0 till 1), rise = underlagets lutning uppåt, still = står still, gesture = gest när hen står still */
+export const freeBody = () => ({ pose: null, swing: 0, tuck: 0, arms: 0.15, mood: undefined, look: null, gear: null, medal: null, size: 1, tilt: 0, turn: 0, still: false, gesture: undefined, board: undefined, soar: undefined, rise: 0 });
 export const player = { lane: 1, x: 0, vx: 0, airT: -1, y: 0, duck: 0, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, lastHop: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9],
   big: false, grow: 1, lift: 0, leap: null, lean: 0, leanKey: 0, leanAt: -9, leg: 0, legOn: false, ...freeBody() };
 // grow = hur stor jätten är just nu, 1 = som vanligt. lift = underlagets höjd, leap = ett eget hopp från en ramp. lean = lutningen, + = höger. leg = benet som är lyft, legOn = står på ett ben. Se bradan/.

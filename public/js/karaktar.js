@@ -5,10 +5,11 @@ import { makeFace, mul, blend } from './ansikte.js';
 import { photo, studioLights, toCanvas } from './grafik/foto.js';
 import { fade, striped, swirl, swirlBall, turned, onto } from './former.js';
 import { guitar } from './musik.js';
+import { boardParts } from './bradan/foremal.js';
 import { clamp, smooth } from './util.js';
 
 export const LEN = { uarm: 0.235, farm: 0.215, thigh: 0.265, shin: 0.265, torso: 0.44, shoulder: 0.2, hip: 0.1, foot: 0.107 };   // foot = från ankeln till sulan
-export const LOOK = { jacket: '#d62839', hat: '#2f7fb5', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c' };
+export const LOOK = { jacket: '#d62839', hat: '#2f7fb5', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', foot: 'regular' };
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, two = [-1, 1];
 // mul och blend räknar med färgerna som ögat ser dem (sRGB), så att mörkt hår inte blir grått
 
@@ -139,9 +140,14 @@ const rockPack = gold => onto(guitar(gold ? '#d4213d' : '#f2b32c'), [0.02, -0.02
 // En fiskarhatt med söm och en rund knapp
 const rockHat = hat => { const y = MID + 0.13, deep = mul(hat, 0.78); return [[turn([[-0.02, 0.37], [0.06, 0.382], [0.17, 0.355], [0.25, 0.31], [0.285, 0.22], [0.295, 0.1], [0.297, 0]], 32), hat, [0, y, 0.012], [0.1, 0, 0]], [turn([[-0.02, 0.35], [-0.105, 0.53], [-0.085, 0.54], [0.035, 0.375]], 32), hat, [0, y, 0.012], [0.1, 0, 0]], [turn([[0.02, 0.38], [0.03, 0.394], [0.085, 0.39], [0.095, 0.37]], 32), deep, [0, y, 0.012], [0.1, 0, 0]], ...[[-0.06, 0.462], [-0.085, 0.505]].map(([h, q]) => [new THREE.TorusGeometry(q, 0.006, 4, 40).rotateX(PI / 2), deep, [0, y + h + 0.018, 0.012], [0.1, 0, 0]]),
   [cyl, '#ffffff', [0.2, y + 0.17, 0.3], [PI / 2 - 0.25, 0, -0.6], [0.06, 0.02, 0.06]], [cyl, '#d4213d', [0.205, y + 0.172, 0.31], [PI / 2 - 0.25, 0, -0.6], [0.04, 0.02, 0.04]]]; };
-// j = sommarkläder (alla utom vinter), g = godisvärldens färger på dem, v = tv-spelsvärldens, m = musikvärldens
-function bodyParts(look, j, g, v, m) {
-  const { jacket, hat, skin } = look, deep = mul(jacket, 0.7), lite = blend(jacket, '#ffffff', 0.16), furc = '#f6efe2', gold = '#f0b93e', leather = g ? '#f0659a' : v ? '#eef2fb' : m ? '#33313f' : '#7a4a28', dark = g ? '#a33265' : v ? '#f0413c' : m ? '#f7ecd4' : '#4b2c18', [short, short2, short3] = g ? ['#8fdcf5', '#e8faff', '#5fb9dc'] : v ? ['#3f4a86', '#5f6cb0', '#2f3868'] : m ? ['#3c5c96', '#86a6d8', '#2c4576'] : ['#b59763', '#c9ac78', '#9a7c4c'], out = {};
+/* Skateboardvärlden: hjälm med ränder och lufthål, knä- och armbågsskydd, och en liten bräda fastspänd på ryggsäcken */
+const skateHat = hat => { const y = MID + 0.12, deep = mul(hat, 0.7), pale = blend(hat, '#ffffff', 0.82), at = [0, y, 0.014], tip = [0.1, 0, 0]; return [[turn([[-0.05, 0.36], [-0.045, 0.398], [0.02, 0.402], [0.13, 0.375], [0.24, 0.3], [0.31, 0.18], [0.335, 0]], 34, 2), { a: hat, gloss: 0.6 }, at, tip], [turn([[-0.062, 0.37], [-0.06, 0.408], [-0.03, 0.41], [-0.025, 0.39]], 34, 1), deep, at, tip],
+  ...[-0.12, 0, 0.12].map(x => [strand([[x, 0.09, -0.375 + Math.abs(x) * 0.25, 0.018], [x, 0.25, -0.27, 0.024], [x, 0.345 - Math.abs(x) * 0.35, 0, 0.026], [x, 0.25, 0.27, 0.024], [x, 0.09, 0.375 - Math.abs(x) * 0.25, 0.018]], 18, 6), pale, at, tip]), ...two.flatMap(s => [0, 1].map(i => [soft(0.02, 0.05, 0.05, 3), '#2e2547', [s * (0.335 - i * 0.0), y + 0.16, -0.07 + i * 0.15], [0, 0, s * 0.62]])), ...two.map(s => [strand([[s * 0.36, y - 0.05, 0.02, 0.012], [s * 0.335, MID - 0.17, -0.05, 0.012], [s * 0.2, MID - 0.3, -0.1, 0.012]], 8, 5), '#2e2547'])]; };
+const skatePack = sea => onto(boardParts({ art: sea ? ['#1fb8bd', '#ffc62e', '#fffaf2'] : ['#ff6a4d', '#ffc62e', '#1fb8bd'], wheels: sea ? '#ff5fa2' : '#ffc62e' }), [0, 0.02, 0.19], [-PI / 2, 0, 0.5], 0.52);
+const pad = ([x, y, z], r, turn = 0) => [[soft(r, r * 1.1, r * 0.5, 2.8), { a: '#2e2547', gloss: 0.3 }, [x, y, z]], [soft(r * 0.72, r * 0.8, r * 0.42, 2.8), { a: '#ffc62e', gloss: 0.5 }, [x, y, z - Math.cos(turn) * r * 0.22]]];
+// j = sommarkläder (alla utom vinter), g = godisvärldens färger på dem, v = tv-spelsvärldens, m = musikvärldens, b = skateboardvärldens
+function bodyParts(look, j, g, v, m, b) {
+  const { jacket, hat, skin } = look, deep = mul(jacket, 0.7), lite = blend(jacket, '#ffffff', 0.16), furc = '#f6efe2', gold = '#f0b93e', leather = g ? '#f0659a' : v ? '#eef2fb' : m ? '#33313f' : b ? '#fff6ea' : '#7a4a28', dark = g ? '#a33265' : v ? '#f0413c' : m ? '#f7ecd4' : b ? '#ff6a4d' : '#4b2c18', [short, short2, short3] = g ? ['#8fdcf5', '#e8faff', '#5fb9dc'] : v ? ['#3f4a86', '#5f6cb0', '#2f3868'] : m ? ['#3c5c96', '#86a6d8', '#2c4576'] : b ? ['#3b3560', '#1fb8bd', '#2c274a'] : ['#b59763', '#c9ac78', '#9a7c4c'], out = {};
   const near = (a, b) => { const p = new Color(a), q = new Color(b); return Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b) < 0.25; }, bag = near(jacket, hat) ? (near(jacket, '#2f7fb5') || near(jacket, '#1f3b57') ? '#f2a541' : '#2f7fb5') : hat, glove = bag;
   const strap = s => strand([[s * 0.1, 0.36, 0.15, 0.022], [s * 0.125, 0.405, 0.02, 0.026], [s * 0.135, 0.33, -0.15, 0.026], [s * 0.155, 0.18, -0.205, 0.024], [s * 0.19, 0.05, -0.12, 0.018], [s * 0.2, 0.05, 0.06, 0.014]], 14, 7);
   const buckles = [...two.flatMap(s => [[strap(s), j ? leather : mul(bag, 0.72)], [soft(0.034, 0.024, 0.014), gold, [s * 0.15, 0.24, -0.21], [0.2, s * -0.4, 0]]])];
@@ -154,7 +160,7 @@ function bodyParts(look, j, g, v, m) {
     [soft(0.19, 0.1, 0.1, 2.6), jacket, [0, 0.385, 0.13], [-0.35, 0, 0]], [fur(0.165, 0.062, 30), furc, [0, 0.425, 0.012], [-0.16, 0, 0], [1.06, 1, 0.95]], [new THREE.TorusGeometry(0.115, 0.05, 8, 20).rotateX(PI / 2), hat, [0, 0.45, -0.03], [-0.12, 0, 0]], [soft(0.05, 0.035, 0.035, 3), mul(hat, 0.85), [0.055, 0.425, -0.17]]];
   else out.torso = [
     [turn([[-0.02, 0], [-0.01, 0.2], [0, 0.222], [0.06, 0.226], [0.14, 0.215], [0.24, 0.215], [0.32, 0.195], [0.38, 0.155], [0.42, 0.09], [0.43, 0]], 22, 2), jacket, [0, 0, 0], [0, 0, 0], [1, 1, 0.8]],
-    [turn([[-0.13, 0], [-0.12, 0.19], [-0.08, 0.228], [-0.01, 0.226], [0.02, 0.2]], 22, 2), g || v || m ? short : '#a98a58', [0, 0, 0], [0, 0, 0], [1, 1, 0.84]],
+    [turn([[-0.13, 0], [-0.12, 0.19], [-0.08, 0.228], [-0.01, 0.226], [0.02, 0.2]], 22, 2), g || v || m || b ? short : '#a98a58', [0, 0, 0], [0, 0, 0], [1, 1, 0.84]],
     [turn([[-0.005, 0.22], [0.005, 0.238], [0.045, 0.238], [0.055, 0.22]], 22, 1), dark, [0, 0, 0], [0, 0, 0], [1, 1, 0.82]], [soft(0.044, 0.036, 0.016), gold, [0, 0.025, -0.196]], [soft(0.026, 0.018, 0.018), dark, [0, 0.025, -0.2]],
     ...two.map(s => [soft(0.036, 0.045, 0.03), leather, [s * 0.19, -0.02, -0.09], [0, s * -0.9, 0]]),
     [soft(0.022, 0.16, 0.014), deep, [0, 0.2, -0.186]], ...[0.1, 0.18, 0.26].map(y => [ball, gold, [0, y, -0.2], [0, 0, 0], [0.011, 0.011, 0.008]]),
@@ -165,8 +171,8 @@ function bodyParts(look, j, g, v, m) {
   out.pack = [[soft(0.165, 0.185, 0.095, 4), bag], [soft(0.172, 0.085, 0.108, 3.4), lid, [0, 0.12, 0.004]], [soft(0.12, 0.074, 0.05, 4), pale, [0, -0.085, 0.092]], [soft(0.126, 0.026, 0.054, 4), lid, [0, -0.026, 0.094]],
     ...two.flatMap(s => [[soft(0.036, 0.08, 0.062, 3), lid, [s * 0.178, -0.07, 0.01]], [soft(0.04, 0.018, 0.066, 3), leather, [s * 0.178, 0.006, 0.01]], [box, leather, [s * 0.085, 0.035, 0.105], [0, 0, 0], [0.024, 0.13, 0.012]], [soft(0.02, 0.016, 0.01), gold, [s * 0.085, 0, 0.116]]]),
     [strand([[-0.05, 0.19, 0, 0.012], [-0.045, 0.245, 0.004, 0.014], [0.045, 0.245, 0.004, 0.014], [0.05, 0.19, 0, 0.012]], 10, 6), leather],
-    ...(g ? [[ball, '#fffafc', [0, 0.1, 0.112], [0, 0, 0], [0.05, 0.05, 0.014]], [new THREE.TorusGeometry(0.028, 0.009, 5, 12, 4.6), '#ee3355', [0, 0.1, 0.126]]] : v ? [[box, '#ffcb2e', [0, 0.1, 0.116], [0, 0, PI / 4], [0.06, 0.06, 0.012], 1.15]] : m ? [] : j ? leaf(0, 0.1, 0.112, 0.045, mark) : flake(0, 0.095, 0.118, 0.052, mark)), ...(j ? [] : flake(0, -0.09, 0.145, 0.03, gold)),
-    ...(g ? candyRoll(pale) : v ? gamePack(bag) : m ? rockPack(near(bag, '#f2b32c')) : j ? [[cyl, '#7f9b52', [0, 0.27, 0.01], [0, 0, PI / 2], [0.078, 0.42, 0.078]], ...two.flatMap(s => [[cyl, '#5f7a3a', [s * 0.212, 0.27, 0.01], [0, 0, PI / 2], [0.066, 0.01, 0.066]], [cyl, '#93b062', [s * 0.216, 0.27, 0.01], [0, 0, PI / 2], [0.036, 0.012, 0.036]], [cyl, leather, [s * 0.12, 0.27, 0.01], [0, 0, PI / 2], [0.084, 0.03, 0.084]]]), [soft(0.085, 0.022, 0.05, 3), pale, [0, -0.09, 0.115]]] : [])];
+    ...(g ? [[ball, '#fffafc', [0, 0.1, 0.112], [0, 0, 0], [0.05, 0.05, 0.014]], [new THREE.TorusGeometry(0.028, 0.009, 5, 12, 4.6), '#ee3355', [0, 0.1, 0.126]]] : v ? [[box, '#ffcb2e', [0, 0.1, 0.116], [0, 0, PI / 4], [0.06, 0.06, 0.012], 1.15]] : m || b ? [] : j ? leaf(0, 0.1, 0.112, 0.045, mark) : flake(0, 0.095, 0.118, 0.052, mark)), ...(j ? [] : flake(0, -0.09, 0.145, 0.03, gold)),
+    ...(g ? candyRoll(pale) : v ? gamePack(bag) : m ? rockPack(near(bag, '#f2b32c')) : b ? skatePack(near(bag, '#d4213d') || near(bag, '#e4702a')) : j ? [[cyl, '#7f9b52', [0, 0.27, 0.01], [0, 0, PI / 2], [0.078, 0.42, 0.078]], ...two.flatMap(s => [[cyl, '#5f7a3a', [s * 0.212, 0.27, 0.01], [0, 0, PI / 2], [0.066, 0.01, 0.066]], [cyl, '#93b062', [s * 0.216, 0.27, 0.01], [0, 0, PI / 2], [0.036, 0.012, 0.036]], [cyl, leather, [s * 0.12, 0.27, 0.01], [0, 0, PI / 2], [0.084, 0.03, 0.084]]]), [soft(0.085, 0.022, 0.05, 3), pale, [0, -0.09, 0.115]]] : [])];
   const boot = [[turn([[-0.3, 0.07], [-0.26, 0.09], [-0.19, 0.092], [-0.12, 0.096], [-0.1, 0.08]], 14, 2), leather, [0, 0, 0.012]]], shoe = [[soft(0.094, 0.07, 0.15, 2.7), leather, [0, -0.298, -0.052]], [soft(0.09, 0.05, 0.06, 2.5), blend(leather, '#ffffff', 0.16), [0, -0.312, -0.146]], [soft(0.1, 0.026, 0.168, 4), dark, [0, -0.346, -0.054]],
     ...[0, 1, 2].map(i => [box, '#f2d9a0', [0, -0.215 - i * 0.026, -0.083 - i * 0.019], [0.6 + i * 0.15, 0, i % 2 ? 0.12 : -0.12], [0.085, 0.013, 0.014]])];
   for (const [side, s] of [['L', -1], ['R', 1]]) {
@@ -183,6 +189,7 @@ function bodyParts(look, j, g, v, m) {
       out['farm' + side] = [[turn([[0.05, 0], [0.03, 0.045], [-0.02, 0.058], [-0.1, 0.055], [-0.18, 0.045], [-0.23, 0.045], [-0.25, 0]], 12, 2), skin], [turn([[-0.185, 0.045], [-0.18, 0.06], [-0.135, 0.062], [-0.13, 0.045]], 14, 1), side === 'L' ? leather : hat], [soft(0.056, 0.05, 0.034, 3), skin, [0, -0.255, 0]], ...fingers, [strand([[-s * 0.04, -0.23, -0.01, 0.02], [-s * 0.07, -0.262, -0.02, 0.022], [-s * 0.076, -0.295, -0.03, 0.016]], 5, 7), skin]];
       out['thigh' + side] = [[turn([[0.1, 0], [0.09, 0.08], [0.02, 0.12], [-0.08, 0.12], [-0.18, 0.122], [-0.19, 0.07]], 14, 2), short], [turn([[-0.21, 0.1], [-0.205, 0.13], [-0.165, 0.13], [-0.16, 0.11]], 14, 1), short2], [soft(0.024, 0.05, 0.055), short3, [s * 0.112, -0.09, 0]], [turn([[-0.12, 0.07], [-0.2, 0.074], [-0.26, 0.068], [-0.31, 0.04], [-0.32, 0]], 12, 2), skin]];
       out['shin' + side] = [[turn([[0.065, 0], [0.045, 0.05], [0, 0.07], [-0.06, 0.066], [-0.11, 0.06]], 12, 2), skin], [turn([[-0.15, 0.07], [-0.1, 0.082], [-0.075, 0.085], [-0.06, 0.066]], 14, 2), hat], ...boot, [turn([[-0.13, 0.09], [-0.12, 0.106], [-0.1, 0.106], [-0.09, 0.085]], 14, 1), dark]];
+      if (b) { out['shin' + side].push(...pad([0, 0.005, -0.062], 0.066)); out['farm' + side].push(...pad([0, 0.01, 0.045], 0.05, PI)); }
     }
   }
   // Halsdukens lösa ände fladdrar
@@ -199,8 +206,8 @@ export function makeCharacter() {
     const m = parts[name] ??= (() => { const m = new Mesh(geo, mat); m.castShadow = true; parent.add(m); return m; })(); if (m.geometry !== geo && m.userData.own) m.geometry.dispose(); m.geometry = geo; m.userData.own = own; m.visible = true; return m;
   };
   function dress(want) {
-    const look = { ...LOOK, ...want }, g = env.name === 'godis', v = env.name === 'spel', m = env.name === 'musik', j = g || v || m || env.name === 'djungel', { hat, skin, hair, hairColor } = look, bare = j && hair === 'hastsvans';   // hästsvans ger pannband till sommarkläderna
-    for (const [name, list] of Object.entries(bodyParts(look, j, g, v, m))) put(name, build(list, 'form'));
+    const look = { ...LOOK, ...want }, g = env.name === 'godis', v = env.name === 'spel', m = env.name === 'musik', b = env.name === 'skate', j = g || v || m || b || env.name === 'djungel', { hat, skin, hair, hairColor } = look, bare = j && hair === 'hastsvans';   // hästsvans ger pannband till sommarkläderna
+    for (const [name, list] of Object.entries(bodyParts(look, j, g, v, m, b))) put(name, build(list, 'form'));
     face.paint(skin, hairColor); put('face', headGeo, face.material, parts.head, false); knit.map = knitFor(hat);
     const skinDeep = blend(skin, '#c4543a', 0.3), y = MID + 0.13;
     const list = [...hairParts(hair, hairColor, bare), [soft(0.038, 0.032, 0.036, 2.3), blend(skin, '#d8603f', 0.12), [0, MID - 0.078, -0.316]],
@@ -209,6 +216,7 @@ export function makeCharacter() {
     else if (!bare && g) list.push(...swirlHat(hat));
     else if (!bare && v) list.push(...gameHat(hat));
     else if (!bare && m) list.push(...rockHat(hat));
+    else if (!bare && b) list.push(...skateHat(hat));
     else if (!bare) list.push([fedora, hat, [0, y + 0.01, 0.012], [0.13, 0, 0]], [turn([[0.04, 0.35], [0.045, 0.372], [0.1, 0.366], [0.106, 0.34]], 32, 1), '#6b3f20', [0, y + 0.01, 0.012], [0.13, 0, 0]], ...leaf(0.33, y + 0.1, -0.13, 0.036, '#f0b93e').map(p => [p[0], p[1], p[2], [0, 1.95, -0.4], p[4]]), [soft(0.02, 0.034, 0.03), '#f0b93e', [-0.345, y + 0.075, -0.1]]);
     put('hair', build(list, 'form'), matte, parts.head);
     if (!j) put('hat', beanie, knit, parts.head, false).position.set(0, y, 0.014); else if (bare) put('hat', band, knit, parts.head, false).position.set(0, MID + 0.1, 0.008); else if (parts.hat) parts.hat.visible = false;
