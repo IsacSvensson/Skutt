@@ -8,16 +8,17 @@ const R = CONFIG.traning.reps;
 const RAW = {
   boj: m => (m.feet && m.hips ? m.low : null),
   utfall: m => (m.feet && m.hips ? Math.min(m.gap / R.utfall.gap, 1) * m.low : null),
-  armar: m => m.hand, armbage: m => m.armbage, sidben: m => m.sidben, kna: m => (m.legs ? Math.abs(m.steg) : null),
+  armar: m => m.hand, armbage: m => m.armbage, sidben: m => m.sidben, kna: m => (m.legs ? m.steg : null),
 };
 export class Reps {
-  constructor(mat) { this.mat = mat; const [lo, hi] = R[mat].range; Object.assign(this, { lo, start: hi, hi, count: 0, on: false, peak: 0, t: 0, at: -9, k: 0, seen: 0, v: null }); }
-  /* Svarar true när en repetition blev klar */
+  constructor(mat) { this.mat = mat; const [lo, hi] = R[mat].range; Object.assign(this, { lo, start: hi, hi, count: 0, on: false, peak: 0, t: 0, at: -9, k: 0, seen: 0, v: null, side: 1 }); }
+  /* Svarar true när en repetition blev klar. Knäna har var sin riktning, så när det andra lyfts är det första nere. */
   add(m, dt) {
     this.t += dt; const raw = RAW[this.mat](m); if (raw === null) return false; this.seen += dt; this.v = this.v === null ? raw : mix(this.v, raw, 1 - Math.exp(-dt / R.smooth));
-    const k = this.k = clamp((this.v - this.lo) / (this.hi - this.lo), -1, 2); if (this.on) this.peak = Math.max(this.peak, this.v);
-    if (!this.on && k > R.up) { this.on = true; this.peak = this.v; return false; }
-    if (this.on && k < R.down) { this.on = false; this.hi = Math.max(this.start, mix(this.hi, this.peak, R.learn)); if (this.t - this.at < R.rest) return false; this.at = this.t; this.count++; return true; }
+    const v = this.mat === 'kna' ? Math.abs(this.v) : this.v, side = this.mat === 'kna' ? Math.sign(this.v) : 1, k = this.k = clamp((v - this.lo) / (this.hi - this.lo), -1, 2);
+    if (this.on && side === this.side) this.peak = Math.max(this.peak, v);
+    if (!this.on && k > R.up) { this.on = true; this.peak = v; this.side = side; return false; }
+    if (this.on && (k < R.down || side !== this.side)) { this.on = false; this.hi = Math.max(this.start, mix(this.hi, this.peak, R.learn)); if (this.t - this.at < R.rest) return false; this.at = this.t; this.count++; return true; }
     return false;
   }
 }
