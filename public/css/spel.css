@@ -57,7 +57,7 @@ dialog{border:0;border-radius:26px;background:#fff;color:var(--ink);padding:26px
 /* ---------- Paneler ---------- */
 .panel{zoom:var(--z);position:fixed;left:max(calc(4*var(--vw)),20px);top:50%;transform:translateY(-50%);width:min(480px,calc(calc(100*var(--vw)) - 40px));display:flex;filter:drop-shadow(0 16px 28px #14284b59)}
 .panel::before{content:"";position:absolute;z-index:1;left:0;right:0;top:var(--kantupp);height:var(--kanthojd);background:var(--kant) 50% 0/auto 100% repeat-x;border-radius:26px 26px 0 0;pointer-events:none}
-.inre{flex:1;max-height:min(calc(calc(100*var(--vh)) - 68px),calc(calc(100*var(--dvh)) - 68px));overflow-y:auto;scrollbar-width:thin;background:linear-gradient(#fff,#f5f9fd);border-radius:30px;padding:30px 26px 26px;display:grid;grid-auto-rows:max-content;gap:16px;align-content:start}
+.inre{flex:1;max-height:min(calc(calc(100*var(--vh)) - 68px),calc(calc(100*var(--dvh)) - 68px));overflow-y:auto;scrollbar-width:thin;background:linear-gradient(#fff,#f5f9fd);border-radius:18px 18px 30px 30px;padding:30px 26px 26px;display:grid;grid-auto-rows:max-content;gap:16px;align-content:start}
 .panel p{color:var(--mjuk)}
 #samlingTillbaka,#listTillbaka{position:sticky;bottom:-8px;z-index:2;box-shadow:0 5px 0 var(--is2),0 20px 0 18px #f6fafd}   /* vägen tillbaka syns alltid, även när man måste bläddra. Den andra skuggan döljer det som ligger under. */
 legend{padding:0;margin-bottom:8px;font:400 19px/1.1 var(--rubrik)}
@@ -267,10 +267,10 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 #fard:not([hidden])~#aktiv{top:184px}
 
 /* ---------- Kamerarutan (Picture-in-Picture) ---------- */
-#pip{position:fixed;left:20px;bottom:20px;width:clamp(150px,22vw,310px);border-radius:22px;overflow:hidden;background:var(--ink);color:#fff;border:4px solid #fff;box-shadow:0 8px 24px #14284b66}
-#kamera{display:block;width:100%;height:auto}
-#kalPlats #kamera{width:100%;height:100%;object-fit:contain}
-#lage{padding:6px 12px;font-weight:800;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+#pip{position:fixed;left:20px;bottom:20px;border-radius:22px;overflow:hidden;background:var(--ink);color:#fff;border:4px solid #fff;box-shadow:0 8px 24px #14284b66}
+#kamera{display:block;max-width:clamp(150px,22vw,310px);max-height:38dvh}   /* en stående kamerabild på en telefon blir annars för hög */
+#kalPlats #kamera{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
+#lage{width:0;min-width:100%;height:32px;overflow:hidden;flex-wrap:wrap;white-space:nowrap;padding:6px 12px;font-weight:800;font-size:14px;display:flex;justify-content:space-between;gap:8px}
 #lage span:last-child{opacity:.75}
 
 /* Visa rätt delar i rätt läge */
@@ -289,27 +289,46 @@ body[data-lage=paus] :is(#signal,#vagval){visibility:hidden}   /* inget att gör
   #kraft{top:auto;bottom:14px;right:12px;transform:none;width:188px;gap:6px}#kraft svg{width:42px;height:42px;padding:5px;border-radius:13px}#kraft div{padding:4px 8px 4px 5px;border-radius:18px;border-width:3px}#kraft span{font-size:12px}#kraft b{font-size:18px}#kraft strong{font-size:27px}
   #aktiv,#fard{top:74px;right:12px}#aktiv{width:150px}#aktiv span,#fard{font-size:19px;padding:5px 11px}#fard:not([hidden])~#aktiv{top:146px}
 }
-/* Stående mobil: panelen ligger längst ner och figuren syns ovanför */
-@media(max-width:760px) and (orientation:portrait){
+/* Stående mobil: panelen ligger längst ner och figuren syns ovanför. Skärmar under 560 är alltid stående mobiler, även när tangentbordet gör ytan lägre än den är bred. */
+@media(max-width:560px),(max-width:760px) and (orientation:portrait){
   .panel{left:12px;right:12px;width:auto!important;top:auto;bottom:12px;transform:none}
-  .inre{max-height:min(calc(calc(100*var(--vh)) - 140px),calc(calc(100*var(--dvh)) - 140px));padding:26px 18px 20px;gap:14px;border-radius:26px}
+  .inre{max-height:min(calc(calc(100*var(--vh)) - 140px),calc(calc(100*var(--dvh)) - 140px));padding:26px 18px 20px;gap:14px;border-radius:18px 18px 26px 26px}
   #kalPanel .inre{max-height:calc(calc(100*var(--dvh)) - 60px)}#nyPanel .inre{max-height:calc(56*var(--vh))}
-  #vagval{--sida:min(116px,calc(31*var(--vw)));top:206px;gap:calc(27*var(--vw))}#vagval b{font-size:15px;padding:4px 10px;border-width:2px}#signal[data-cue=valj] span{font-size:22px}#mitten{top:158px}#signal div{width:92px}.medBoss #signal{left:50%;top:calc(69*var(--vh) - 158px)}   /* under figuren, så att bossen syns */
+  .stor{font-size:23px;padding:8px 14px;gap:10px;min-height:62px}.stor .ikon{width:30px;height:30px}.inre>.stor{position:sticky;bottom:7px;z-index:2}   /* startknappen syns alltid, även när man måste bläddra */
+  .varldar>div{grid-template-columns:repeat(3,1fr);gap:9px 8px}.varldar span{font-size:16px;padding:4px 4px 7px}.varldar span::before{aspect-ratio:2;margin-bottom:5px}.varldar .medalj{width:32px}
+  #menyFigur .figur{width:54px;height:54px}.vem h2{padding-left:6px}.ruta{width:50px;height:50px;min-height:0}.seg label{flex:1 1 auto}.seg span{font-size:14px;letter-spacing:-.01em;padding:0 3px}
+  /* Under spelet: allt som inte är nästa rörelse ligger i två kolumner högst upp, så att banan och hindren syns under rutan med rörelsen */
+  .rund{width:44px;height:44px}.rund .ikon{width:23px;height:23px}#knappar{right:12px;top:12px;gap:7px}
+  #poangruta{top:10px;gap:5px}#poangrad{display:contents}#poang{font-size:40px}#svit{order:3}#svit:not(:empty){font-size:14px;padding:4px 8px;border-width:2px;border-radius:11px}
+  #hjartan svg{width:30px;height:30px}#energi svg{width:32px;height:32px;margin-right:-9px}#energi span{width:84px;height:19px}
+  #mitten{top:98px;gap:0}:is(#niva,#boss,#tid){position:absolute;right:14px;top:-34px;margin:0;text-align:right}#niva div{width:104px;height:15px;margin:4px 0 0 auto}#nivaText{font-size:22px}#boss>span{font-size:19px}#boss div{width:118px;height:18px;margin:4px 0 0 auto}#tid{width:116px;height:20px;top:-26px}
+  #signal div{width:78px;padding:7px}#signal span{font-size:20px;padding:4px 13px;margin-top:-5px;border-width:2px;border-radius:13px}#signal.nu div{transform:scale(1.07)}.medBoss #signal{left:66%;top:calc(69*var(--vh) - 98px)}   /* vid sidan av figuren, så att bossen syns */
+  #aktiv,#fard{top:120px}#aktiv{width:112px}#aktiv span,#fard{font-size:17px;padding:4px 9px;border-width:2px;border-radius:13px}#aktiv div{height:15px}#fard:not([hidden])~#aktiv{top:222px}
+  #vagval{--sida:min(116px,calc(31*var(--vw)));top:164px;gap:calc(27*var(--vw))}#vagval b{font-size:15px;padding:4px 10px;border-width:2px}#signal[data-cue=valj] span{font-size:19px}
+  #kraft{width:172px}#kraft strong{font-size:22px;text-align:right}
+  body:not([data-lage=spel]):not([data-lage=paus]):not([data-lage=ny]) #scen{mask-image:linear-gradient(#000 55%,transparent 83%)}   /* längst ned bakom panelen tar marken slut i bilden, så den tonar över i världens färg */
+  #pip{left:12px;bottom:12px;border-width:3px;border-radius:17px}#pip #kamera{max-width:112px;max-height:26dvh}#lage{justify-content:center;font-size:12px;height:26px;padding:4px 5px}#lageFps{display:none}
+  #stort.text{font-size:34px;--kontur:13px;padding:0 12px 26px}.harKamera #stort.text{padding-left:134px}
 }
+/* Tangentbordet är uppe, eller en mycket låg skärm: hela ytan till panelen */
+@media(max-width:560px) and (max-height:480px){.panel .inre,#nyPanel .inre,[data-panel=vem] .inre{max-height:calc(calc(100*var(--dvh)) - 44px)}}
+@media(max-width:560px) and (max-height:700px){.lagen small{display:none}}
 @media(max-width:560px){#samling>div{grid-template-columns:repeat(6,1fr)}#samling strong{grid-column:1/-1}#samling small{display:inline;margin-left:8px}.van{font-size:0;padding:0}.van .bild{width:100%}}
-@media(max-width:420px){.val{grid-template-columns:1fr}.lagen strong{font-size:17px}.lagen span{grid-template-columns:30px 1fr;padding:8px 9px}.lagen .ikon{width:30px;height:30px}.bricka span{font-size:13px}}
-@media(max-height:700px) and (orientation:landscape){
+@media(max-width:420px){.val{grid-template-columns:1fr}.lagen strong{font-size:16px}.lagen span{grid-template-columns:26px 1fr;column-gap:7px;padding:8px 7px}.lagen .ikon{width:26px;height:26px}.bricka span{font-size:13px}}
+@media(max-width:345px){#energi span{width:70px}#signal div{width:70px}#niva div{width:88px}.lagen strong{font-size:14px}.lagen span{grid-template-columns:22px 1fr}.lagen .ikon{width:22px;height:22px}}
+@media(min-width:561px) and (max-height:700px) and (orientation:landscape){
   .inre{padding:26px 22px 18px;gap:11px;max-height:calc(calc(100*var(--vh)) - 52px)}.stor{min-height:56px;font-size:23px}button{min-height:46px}.tre button{padding:6px 4px}.tre .ikon{width:25px;height:25px}
   .varldar span::before{aspect-ratio:1.25}#menyFigur .figur{width:54px;height:54px}.lagen small{display:none}.lagen span{padding:7px 10px}
 }
-@media(max-height:620px) and (orientation:landscape){
+@media(min-width:561px) and (max-height:620px) and (orientation:landscape){
   [data-panel=vem]{width:min(420px,calc(46*var(--vw)))}.inre>.stor{position:sticky;bottom:6px;z-index:2}   /* startknappen syns alltid, även när man måste bläddra */
   #kraft svg{width:46px;height:46px}#kraft b{font-size:20px}#kraft div{padding:5px 10px 5px 5px}#mitten{gap:7px;top:10px}#signal div{width:82px}#signal span{font-size:20px;padding:3px 12px}#nivaText{font-size:24px}#niva div{height:14px;margin-top:4px}
 }
-@media(max-height:480px) and (orientation:landscape){
+@media(min-width:561px) and (max-height:480px) and (orientation:landscape){
   .panel{left:14px;width:min(430px,calc(60*var(--vw)))}.inre{max-height:calc(calc(100*var(--dvh)) - 40px);padding:29px 16px 12px}h1{font-size:60px;margin-bottom:20px}
   #hjartan svg{width:30px;height:30px}#energi svg{width:34px;height:34px}#energi span{height:19px}#signal span{display:none}#signal div{width:74px}
-  #boss{display:flex;align-items:center;gap:9px}#boss>span{font-size:20px}#boss div{width:calc(25*var(--vw));height:18px;margin:0}.medBoss #signal{top:44px}   /* på en rad, så att bossens ansikte syns */
+  :is(#niva,#boss,#tid){position:absolute;right:calc(50% + 54px);top:4px;margin:0;text-align:right}#niva div{width:96px;margin:4px 0 0 auto}#boss>span{font-size:18px}#boss div{width:112px;height:16px;margin:4px 0 0 auto}#tid{width:104px}
+  #mitten{top:8px}.medBoss #signal{top:66px}   /* nivån till vänster om rutan, så att rutan ryms ovanför hindren */
   #kraft{width:min(250px,calc(34*var(--vw)))}#kraft strong{font-size:24px}#kraft span{font-size:0}#kraft b{font-size:18px}#kraft svg{width:40px;height:40px;padding:5px}#kraft{gap:7px}
 }
 
@@ -326,7 +345,7 @@ body[data-lage=paus] :is(#signal,#vagval){visibility:hidden}   /* inget att gör
   #signal:is([data-cue=vanster],[data-cue=handV],[data-cue=lutaV]) use{animation-name:atV}#signal:is([data-cue=hoger],[data-cue=handH],[data-cue=lutaH]) use{animation-name:atH}#signal[data-cue=ettben] use{animation:none}
 }
 @keyframes in{from{opacity:0;translate:-36px 0;scale:.96}}
-@media(max-width:760px) and (orientation:portrait){@keyframes in{from{opacity:0;translate:0 40px}}}
+@media(max-width:560px),(max-width:760px) and (orientation:portrait){@keyframes in{from{opacity:0;translate:0 40px}}}
 @keyframes fram{from{opacity:0;transform:translateY(14px)}}
 @keyframes studsa{from{transform:translateY(0) scale(1.12,.86)}30%{transform:none}to{transform:translateY(-34px)}}
 @keyframes ploppa{from{transform:scale(.5);opacity:0}}

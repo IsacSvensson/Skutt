@@ -81,7 +81,7 @@ const REACT = ['jubel', 'peka', 'tuta', 'vinka']; let react = 0;
 function openDresser(p) {
   dressing = p; $('nyNamn').value = p?.name ?? ''; show('taBort', !!p); $('nyRubrik').textContent = p ? 'Ändra figur' : 'Ny spelare'; showError('nyFel', '');
   const look = { ...LOOK, ...p }; for (const k of LOOKS) { const all = [...document.querySelectorAll(`input[name=${k}]`)]; (all.find(r => r.value === look[k]) ?? all[0]).checked = true; }
-  resetRound({ auto: true, demo: true }); setMode('ny'); preview(); if (!p) $('nyNamn').focus();
+  resetRound({ auto: true, demo: true }); setMode('ny'); preview(); if (!p && matchMedia('(pointer: fine)').matches) $('nyNamn').focus();      // på en telefon skulle tangentbordet täcka figuren direkt
 }
 $('andra').onclick = () => openDresser(people.who);
 $('nyPanel').addEventListener('change', e => { preview(); if (LOOKS.includes(e.target.name)) act(REACT[react++ % REACT.length]); });

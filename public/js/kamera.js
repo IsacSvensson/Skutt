@@ -27,7 +27,7 @@ let dip = 0, dipV = 0, landed = 0, clock = 0, rush = 0, rise = 0;
 const noise = (t, k) => Math.sin(t * 31 + k * 7.1) * 0.6 + Math.sin(t * 47.3 + k * 3.7) * 0.4;
 
 export function updateCamera(dt) {
-  const { w, h } = fit(), aspect = w / h, narrow = w <= 760 && h > w, calm = calmMotion.matches, resume = ui.mode === 'kalibrering' && calibration.resume, playing = ui.mode === 'spel' || ui.mode === 'paus' || resume, scene = playing ? game.scene : null;
+  const { w, h } = fit(), aspect = w / h, narrow = w <= 560 || (w <= 760 && h > w), calm = calmMotion.matches, resume = ui.mode === 'kalibrering' && calibration.resume, playing = ui.mode === 'spel' || ui.mode === 'paus' || resume, scene = playing ? game.scene : null;
   const name = playing ? (scene?.front ? 'bakat' : player.grow > 1.3 && !scene ? 'jatte' : 'spel') : ui.mode === 'kalibrering' && calibration.practice ? 'ovning' : ui.mode === 'ny' ? 'klader' : ui.mode === 'slut' ? 'slut' : 'meny', s = scene?.view ?? SHOTS[name], v = view.speed; clock += dt;
   // Smal skärm: kameran backar så att alla filer får plats
   const far = playing ? clamp(1.15 / aspect, 1, 1.7) : name === 'klader' && narrow ? 1.5 : 1, own = !!scene?.view, soft = calm ? 0.06 : s.soft;

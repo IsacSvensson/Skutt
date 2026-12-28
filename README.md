@@ -28,7 +28,7 @@ Spelet kan köras på två sätt:
 
 ## GitHub Pages
 
-Varje ändring i `main` testas, byggs och publiceras av `.github/workflows/pages.yml`. Första gången: välj **GitHub Actions** under *Settings → Pages → Source* i repot. Sidan får adressen `https://<användare>.github.io/<repo>/`.
+Varje ändring i `main` testas, byggs och publiceras av `.github/workflows/pages.yml`. Första gången: välj **GitHub Actions** under *Settings → Pages → Source* i repot. Spelet ligger på **https://isacsvensson.github.io/Skutt/**. Skriv stort S, med litet s hittas inte sidan.
 
 - Allt ni sparar ligger i webbläsaren på den dator ni spelar på. Det försvinner om ni rensar webbplatsdata, och följer inte med till en annan dator eller webbläsare.
 - Adressen är öppen för alla, men ingen annan kan se era spelare eller poäng.
@@ -196,6 +196,7 @@ npm start                            # http://localhost:8080, kameran fungerar p
 npm test                             # regler, svårighet, rörelsetolkning, server och den statiska versionen
 node test/webb/statisk.mjs           # den statiska versionen, som på GitHub Pages
 node test/webb/fjall.mjs             # hela spelet i webbläsare, kräver Playwright
+node test/webb/mobil.mjs             # stående telefon i tre storlekar
 node test/webb/ovrigt.mjs
 node test/webb/kraft.mjs
 node test/webb/fard.mjs
