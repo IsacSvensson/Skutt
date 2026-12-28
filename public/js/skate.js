@@ -7,9 +7,9 @@ import { makeMatte } from './grafik/yta.js';
 import { boardParts, PARK, sheet } from './bradan/foremal.js';
 
 const { coral: CORAL, sun: SUN, sea: SEA, grape: GRAPE, pink: PINK, ply: PLY, steel: STEEL, ink: INK, white: WHITE, stone: STONE, dark: DARK } = PARK;
-const MINT = '#7fe0c0', SAND = '#f3d3a0', WOOD = '#c98f5a', GREEN = '#3fae6a', SKY = '#8fd8f0', GLOW = '#ffe39a', CREAM = '#fff0d2', RED = '#e8394a', NEON = '#ff7ad0';
-const P = Math.PI, R = Math.random, O = [0, 0, 0], I = [1, 1, 1];
-const cyl = new THREE.CylinderGeometry(1, 1, 1, 18), box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(1, 18, 12), dot = new THREE.IcosahedronGeometry(1, 1), hoop = new THREE.TorusGeometry(1, 0.06, 6, 26);
+const MINT = '#7fe0c0', SAND = '#f3d3a0', WOOD = '#c98f5a', GREEN = '#3fae6a', SKY = '#8fd8f0', GLOW = '#ffe39a', RED = '#e8394a', NEON = '#ff7ad0';
+const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1];
+const cyl = new THREE.CylinderGeometry(1, 1, 1, 18), box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(1, 18, 12), dot = new THREE.IcosahedronGeometry(1, 1);
 const lack = (a, gloss = 0.5) => ({ a, gloss });
 
 /* ---------- Prylar och figurer, delas med bossen, jakten och bonusbanan ---------- */
@@ -68,7 +68,7 @@ function paintMural(c, w, h) {
 }
 
 export function makeSkate({ build, matte, scatter, ground, halo, canvasTexture }) {
-  const smile = (y, z, w, color = '#4a1230') => [limb([-1, -0.5, 0, 0.5, 1].map(q => [q * w, y + q * q * w * 0.5, z]), [0.03, 0.06, 0.07, 0.06, 0.03], 7), color], pole = (x, z, h, r = 0.09, color = STEEL) => [[cyl, lack(color, 0.6), [x, h / 2, z], O, [r, h, r]], [ball, lack(CORAL), [x, h + r, z], O, [r * 1.7, r * 1.7, r * 1.7], 1.1]];
+  const smile = (y, z, w, color = '#4a1230') => [limb([-1, -0.5, 0, 0.5, 1].map(q => [q * w, y + q * q * w * 0.5, z]), [0.03, 0.06, 0.07, 0.06, 0.03], 7), color];
   const mural = makeMatte({ vertexColors: false, map: canvasTexture(1024, 1024, paintMural), rooted: true, gloss: 0.1 });
   /* En målad yta. row = vilken av de fyra målningarna. */
   const art = (w, h, row) => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (row + 1 - uv.getY(i)) / 4); return new THREE.Mesh(g, mural); };

@@ -11,7 +11,7 @@ import { clamp, smooth } from '../util.js';
 const GANG = [{ back: 0, s: 1.25 }, { back: 3, s: 1.05 }, { back: 5.8, s: 1.1 }, { back: 8.4, s: 0.95 }, { back: 10.6, s: 0.72 }], N = GANG.length, HOP = 0.8;
 
 export const flamingogang = { time: 10.5, make() {
-  const root = new Group(), cool = many(build(flamingo({ ride: true, cool: true }), 'form'), 2, { material: matte }), rest = many(build(flamingo({ ride: true }), 'form'), N - 2, { material: matte }); root.add(cool, rest);
+  const root = new Group(), cool = many(build(flamingo({ ride: true, cool: true }), 'form'), 2, { material: matte }), rest = many(build(flamingo({ ride: true }), 'form'), N - 2, { material: matte }); cool.count = 2; rest.count = N - 2; root.add(cool, rest);
   const o = new THREE.Object3D(); o.rotation.order = 'YXZ'; let X = 7.4, seen = 0, dust = 0, called = false;
   return { root, start(side) { X = 7.4 * side; seen = 0; called = false; }, stop() { air.path.value.set(0, 0, 0, 0); }, play(t, dt, { loud, speed }) {
     // In bakifrån, bredvid en stund och sedan i väg
