@@ -74,21 +74,23 @@ on.scene = (what, s) => {
 };
 
 /* ---------- Superkrafter och färdmedel ---------- */
-const POWERS = { flyga: 'Flyg!', get snoboll() { return env.ball + '!'; }, jatte: 'Jätte!', magnet: 'Magnet!' }, GIFTS = { magnet: 'Stjärnmagnet!', skold: 'Sköld!', hjarta: 'Ett hjärta!', port: 'Hemlig port!' }, RIDE_NAMES = { skateboard: 'Skateboard', hoverboard: 'Hoverboard', kickbike: 'Kickbike', cykel: 'Cykel', inlines: 'Inlines' };
+const POWERS = { flyga: 'Flyg!', get snoboll() { return env.ball + '!'; }, jatte: 'Jätte!', magnet: 'Magnet!' }, GIFTS = { magnet: 'Stjärnmagnet!', skold: 'Sköld!', hjarta: 'Ett hjärta!', port: 'Hemlig port!' }, RIDE_NAMES = { skateboard: 'Skateboard', hoverboard: 'Hoverboard', kickbike: 'Kickbike', cykel: 'Cykel', inlines: 'Inlines', manual: 'Manual' };
 on.ready = () => { powers.reset(); flashText('Superkraft!'); };
 on.power = name => { if (name) flashText(POWERS[name]); };
 on.gift = what => { if (GIFTS[what]) flashText(GIFTS[what]); };
-on.ride = name => { if (name) { flashText(RIDE_NAMES[name] + '!'); $('fard').firstElementChild.textContent = RIDE_NAMES[name]; } else floatText('Hoppsan!', 'krock'); };
+/* r = det som just tog slut. En manual slutar aldrig med en krock, bara med foten i marken. */
+on.ride = (name, r) => { if (r?.manual) floatText(`Balans i ${seconds(r.manual.t)}!`, 'stjarna'); else if (name) { flashText(RIDE_NAMES[name] + '!'); $('fard').firstElementChild.textContent = RIDE_NAMES[name]; } else floatText('Hoppsan!', 'krock'); };
+const seconds = t => t.toFixed(1).replace('.', ',') + ' s';
 function updatePower() {
   const ready = powerReady() && !game.waiting, w = game.power ?? (game.scene ? null : game.magnet), ride = game.ride; show('kraft', ready); show('aktiv', !!w);
   if (ready) { const p = powers.progress; document.querySelectorAll('[data-kraft]').forEach(d => d.style.setProperty('--hold', p?.name === d.dataset.kraft ? p.value.toFixed(2) : 0)); }
   if ($('fard').hidden === !!ride) { show('fard', !!ride); document.querySelector('[data-kraft=aka]').hidden = !!ride; }
-  if (ride) { const kmh = Math.round(game.speed * 3.6) + ' km/h', b = $('fard').lastElementChild; if (b.textContent !== kmh) b.textContent = kmh; }
+  if (ride) { const kmh = ride.manual ? seconds(ride.manual.t) : Math.round(game.speed * 3.6) + ' km/h', b = $('fard').lastElementChild; if (b.textContent !== kmh) b.textContent = kmh; }
   if (w) { const name = POWERS[w.name].replace('!', ''), b = $('aktiv').firstElementChild; if (b.textContent !== name) b.textContent = name; $('aktiv').querySelector('i').style.transform = `scaleX(${clamp(1 - w.t / w.time, 0, 1)})`; }
 }
 
 /* ---------- Signalen: vad spelaren ska göra härnäst ---------- */
-const CUES = { hoppa: 'Hoppa', ducka: 'Ducka', vanster: 'Kliv åt vänster', hoger: 'Kliv åt höger', bra: 'Stå kvar', handV: 'Ta stjärnan!', handH: 'Ta stjärnan!', nere: 'Ducka länge', spring: 'Spring och kasta!', jakt: 'Spring på stället!', upp: 'Upp med handen!' };
+const CUES = { hoppa: 'Hoppa', ducka: 'Ducka', vanster: 'Kliv åt vänster', hoger: 'Kliv åt höger', bra: 'Stå kvar', handV: 'Ta stjärnan!', handH: 'Ta stjärnan!', nere: 'Ducka länge', spring: 'Spring och kasta!', jakt: 'Spring på stället!', upp: 'Upp med handen!', lutaV: 'Luta åt vänster!', lutaH: 'Luta åt höger!', ettben: 'Stå på ett ben!' };
 const ICONS = { jakt: 'snoboll', upp: 'handH' };
 let shown = '', soundFor = null;
 function updateCue() {

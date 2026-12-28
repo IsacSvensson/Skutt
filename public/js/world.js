@@ -9,7 +9,8 @@ import { paintGameSign, makeGame } from './tvspel.js';
 import { fallersFor } from './fallande.js';
 import { ditchesFor } from './diken.js';
 import { paintMusicSign, makeMusic } from './musik.js';
-import { paintPiste, paintStones, paintBiscuit, paintPixels, paintStreet, paintGround } from './bana.js';
+import { paintSkateSign, makeSkate } from './skate.js';
+import { paintPiste, paintStones, paintBiscuit, paintPixels, paintStreet, paintConcrete, paintGround } from './bana.js';
 import { air, makeMatte, rootPoints } from './grafik/yta.js';
 import { renderer, scene, camera, hemi, sun, aimSun, bild, kvalitet } from './grafik/ritare.js';
 import { THREE, V3, Color, Matrix4, Mesh, Group, build, blank, matte, rooted, box, ball, blob, cyl, dot, glowDot, canvasTexture, tiled, scatter, detailOf } from './grafik/bygg.js';
@@ -101,6 +102,7 @@ const ENV = {
   godis: { make: makeCandy, path: paintBiscuit, sign: paintCandySign, under: '#f7b6d2', gloss: 0.42, glitter: 0.7, road: { gloss: 0.3, glint: 0.4, wet: 0 }, ground: { gloss: 0.12, glint: 1 }, dust: { puff: PUFF, bits: { ...BITS, shape: ['strossel', 'prick'] } } },
   spel: { make: makeGame, path: paintPixels, sign: paintGameSign, under: '#5cb548', gloss: 0.3, glitter: 0, road: { gloss: 0.3, glint: 0, wet: 0 }, ground: { gloss: 0.05, glint: 0 }, dust: { puff: { ...PUFF, shape: 'ruta', size: [0.16, 0.05], gravity: 7, spin: 0 }, bits: { ...BITS, shape: 'ruta', spin: 0 } } },
   musik: { make: makeMusic, path: paintStreet, sign: paintMusicSign, under: '#4d9a94', gloss: 0.26, glitter: 0, road: { gloss: 0.55, glint: 0, wet: 0.5 }, ground: { gloss: 0.04, glint: 0 }, dust: { puff: PUFF, bits: { ...BITS, shape: 'not', size: [0.12, 0.07], gravity: 3 } } },
+  skate: { make: makeSkate, path: paintConcrete, sign: paintSkateSign, under: '#2fc0c8', gloss: 0.3, glitter: 0, road: { gloss: 0.2, glint: 0, wet: 0 }, ground: { gloss: 0.03, glint: 0.25 }, dust: { puff: PUFF, bits: { ...BITS, shape: ['prick', 'stjarna'], size: [0.09, 0.05] } } },
 };
 /* En miljö byggs första gången den väljs */
 function makeWorld(name) {

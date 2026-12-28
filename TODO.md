@@ -2,14 +2,6 @@
 
 Idéer som inte är byggda. Målet är variation, så att barnen inte tröttnar.
 
-## Skateboardbana (ny värld)
-
-Man åker skateboard hela banan. Ramper ger höga hopp och rails kan man glida på. Färdmedlen byts mot att göra manual, det vill säga balansera på bakhjulen.
-
-Att bestämma innan bygget:
-
-- Vilken rörelse framför kameran som är en manual, och vilken som håller balansen på en rail. Den får inte förväxlas med hopp, duck, kliv eller superkrafterna.
-
 ## Lås banor
 
 Man måste klara banan innan för att få tillgång till nästa.
@@ -22,4 +14,5 @@ Att bestämma innan bygget:
 
 ## Klart
 
+- Skateboardvärlden: ramper, räcken där man lutar emot, manual på ett ben och Skateparken (4.1). Att prova framför kameran: att stå på ett ben och att luta sig, med barn i olika längd.
 - Egen speldynamik i alla fem världar, egna bosstrider med final, och en händelse per värld som bara är till för ögat (4.0).

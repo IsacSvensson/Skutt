@@ -10,6 +10,8 @@ import { night } from './himlen.js';
 const BEDS = {
   vinter: { deep: [360, 0.7, 0.075], air: [1500, 1.6, 0.013], swell: 0.55 }, djungel: { deep: [300, 0.5, 0.04], air: [6400, 2.5, 0.022], swell: 0.25 }, godis: { deep: [260, 0.6, 0.045], air: [5200, 1, 0.005], swell: 0.5 },
   spel: { deep: [170, 0.8, 0.08], air: [2400, 1, 0.005], swell: 0.35 }, musik: { deep: [270, 0.8, 0.07], air: [1050, 1, 0.022], swell: 0.5 },
+  // Vågorna rullar in och drar sig tillbaka
+  skate: { deep: [420, 0.5, 0.07], air: [2600, 0.6, 0.026], swell: 0.85 }, sandvind: { deep: [420, 0.6, 0.09], air: [4400, 0.8, 0.035], swell: 0.6 },
   // Vädret låter mer än platsen
   snoby: { deep: [430, 0.7, 0.14], air: [1100, 3, 0.055], swell: 0.6 }, snostorm: { deep: [430, 0.7, 0.18], air: [1200, 4, 0.08], swell: 0.5 }, lovvind: { deep: [420, 0.6, 0.09], air: [5200, 0.8, 0.03], swell: 0.6 },
   regn: { deep: [800, 0.4, 0.03], air: [4600, 0.5, 0.04], swell: 0.15 }, skur: { deep: [800, 0.4, 0.035], air: [4600, 0.5, 0.05], swell: 0.15 }, strosselregn: { deep: [260, 0.6, 0.045], air: [6800, 1.2, 0.022], swell: 0.2 }, aska: { deep: [110, 0.8, 0.12], air: [1800, 1, 0.004], swell: 0.5 },
@@ -30,9 +32,13 @@ const CALLS = {
   jubel: () => { for (let i = 0; i < 6; i++) sound.vocal(any(['a', 'e', 'o']), mix(210, 420, R()), { to: mix(260, 460, R()), len: mix(0.9, 1.7, R()), vol: 0.013, at: R() * 0.35, room: 1 }); },
   ljudprov: () => [0, 0.5].forEach(at => { sound.tone(96, { to: 48, len: 0.2, vol: 0.09, type: 'sine', at, room: 0.9 }); }),
   strang: pan => { const f = any([110, 146.8, 196, 246.9]); sound.tone(f, { len: 1.4, vol: 0.034, pan, room: 0.8 }); sound.tone(f * 2.003, { len: 0.9, vol: 0.015, type: 'sine', pan, room: 0.8 }); },
+  mas: pan => { const f = mix(1050, 1250, R()); [0, 0.26, 0.46, 0.64].slice(0, 2 + Math.floor(R() * 3)).forEach((at, i) => { soft(f * 1.25, { to: f * 0.8, len: i ? 0.17 : 0.3, vol: 0.03, type: 'triangle', at, pan, room: 0.9 }); }); },
+  glassbil: pan => { const s = any([[0, 4, 7, 12], [7, 4, 7, 0], [12, 7, 9, 7]]); s.forEach((n, i) => soft(1046.5 * 2 ** (n / 12), { len: 0.5, vol: 0.015, at: i * 0.21, pan, room: 1 })); },
+  /* Någon annan åker bräda längre bort: hjulen över två fogar, och ett litet hopp */
+  hjul: pan => { [0, 0.09, 0.5, 0.59].forEach(at => sound.tone(210, { to: 120, len: 0.05, vol: 0.05, at, pan, room: 0.8 })); sound.noise(0.5, 0.05, 900, { room: 0.8 }); },
   droppe: pan => { const f = mix(1500, 2900, R()); soft(f, { to: f * 0.7, len: 0.035, vol: 0.036, pan, room: 0.3 }); },
 };
-const WHO = { vinter: { day: ['mes'], night: ['uggla'] }, djungel: { day: ['vissla', 'drill', 'tukan'], night: ['syrsa', 'syrsa', 'groda', 'uggla'] }, godis: { day: ['speldosa', 'bubbla'], night: ['speldosa'] }, spel: { day: ['pip'], night: ['pip'] }, musik: { day: ['jubel', 'strang', 'ljudprov'], night: ['jubel', 'jubel', 'strang'] } };
+const WHO = { vinter: { day: ['mes'], night: ['uggla'] }, djungel: { day: ['vissla', 'drill', 'tukan'], night: ['syrsa', 'syrsa', 'groda', 'uggla'] }, godis: { day: ['speldosa', 'bubbla'], night: ['speldosa'] }, spel: { day: ['pip'], night: ['pip'] }, musik: { day: ['jubel', 'strang', 'ljudprov'], night: ['jubel', 'jubel', 'strang'] }, skate: { day: ['mas', 'mas', 'glassbil', 'hjul'], night: ['syrsa', 'hjul', 'mas'] } };
 const WET = ['regn', 'skur'];
 
 let master = null, layers = null, level = 0, wait = 3, drop = 0, clock = 0, beat = 0;

@@ -5,11 +5,13 @@ import { CONFIG } from './config.js';
 import { env, THREE, Mesh, Group, scene, build, matte, burst } from './world.js';
 import { lump, limb, rbox, turned, swirl, swirlBall, striped, fade, spin, curve, onto } from './former.js';
 import { drum, amp, vinyl, bus, busWheel } from './musik.js';
+import { cone, wheel } from './skate.js';
+import { boardParts } from './bradan/foremal.js';
 import { many } from './grafik/mangd.js';
 import { ring } from './effekter.js';
 import { sound } from './sound.js';
 
-const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], ball = new THREE.SphereGeometry(1, 18, 12), rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v); };
+const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], ball = new THREE.SphereGeometry(1, 18, 12), cyl = new THREE.CylinderGeometry(1, 1, 1, 20), rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v); };
 const add = (to, parts, shade = 'form') => { const m = new Mesh(build(parts, shade), matte); m.castShadow = true; to.add(m); return m; };
 
 /* En hög våg tvärs över hela dalen. Lagren gungar, klumpar rullar över krönet och saker virvlar med. */
@@ -100,6 +102,40 @@ const CHASERS = {
     return { root, near: 8.6, far: 20, dust: 3.4, draw(t, dt, sink, v) {
       const k = 1 - sink; wheels.forEach(w => { w.rotation.x += dt * v / 0.52 * k * 0.5; }); body.position.y = 0.1 + 0.2 * Math.abs(Math.sin(t * 8.3)) * k - 0.25 * smooth(0.2, 0.6, sink);
       body.rotation.set(0.05 * Math.sin(t * 8.3) * k + 0.1 * smooth(0, 0.3, sink) * (1 - smooth(0.4, 0.8, sink)), 0, 0.05 * Math.sin(t * 4.15) * k + 0.09 * smooth(0.5, 1, sink)); root.position.x = Math.sin(t * 1.1) * 1.1 * k; root.rotation.y = P + 0.09 * Math.cos(t * 1.1) * k;
+    } };
+  },
+  /* Superbulldoggen på sin egen jättebräda: öron och tunga fladdrar, och den sparkar ifrån med ett bakben */
+  bulldogg() {
+    const root = new Group(), tip = new Group(), dog = new Group(), FUR = fade('#c98a56', '#f0c08a', 1.2, 4.4), CREAM = '#fff2dc', INK = '#2e2547', S = 4.6, top = 0.215 * S; root.add(tip); tip.add(dog); dog.position.y = top;
+    add(tip, onto(boardParts({ art: ['#7a56e8', '#ff5fa2', '#ffc62e'], wheels: '#1fb8bd' }), O, O, S));
+    add(dog, [[lump([[0, 1.75, 0.9, 0.95], [0, 1.95, 0, 1.1], [0, 1.95, -0.8, 1.15], [0, 1.4, -0.9, 0.85]], { k: 0.5, detail: 9 }), FUR], [lump([[0, 1.55, -1.35, 0.85], [0, 1.2, -0.8, 0.75]], { k: 0.4, detail: 7 }), CREAM], [limb([[0, 2.3, 1.7], [0, 2.7, 1.9], [0.1, 2.9, 1.75]], [0.2, 0.15, 0.06], 7), '#c98a56'], [new THREE.TorusGeometry(0.92, 0.17, 10, 30), '#ff4d5e', [0, 2.35, -1.05], [0.62, 0, 0]], ...spin(9, a => [[turned([[0.11, 0], [0.001, 0.3]], { sides: 6 }), '#e8eef6', [Math.cos(a) * 1.05, 2.35 - Math.sin(a) * 0.6, -1.05 - Math.sin(a) * 0.86], [-Math.sin(a) * 1.57, 0, Math.cos(a) * -1.4], I, 1.1]])]);
+    const head = new Group(), jaw = new Group(); head.position.set(0, 2.95, -1.35); dog.add(head); head.add(jaw); jaw.position.set(0, -0.32, -0.25);
+    add(head, [[lump([[0, 0.3, 0, 1.0], [-0.55, 0.05, -0.35, 0.62], [0.55, 0.05, -0.35, 0.62], [0, 0.25, -0.6, 0.6]], { k: 0.35, detail: 9 }), fade('#d99a62', '#f4c894', -0.5, 1.2)], [lump([[-0.4, -0.12, -0.92, 0.46], [0.4, -0.12, -0.92, 0.46], [0, 0.08, -0.95, 0.36]], { k: 0.2, detail: 7 }), CREAM], [lump([[-0.12, 0.3, -1.3, 0.16], [0.12, 0.3, -1.3, 0.16]], { k: 0.12, detail: 5 }), { a: INK, gloss: 0.8 }], ...[-1, 1].flatMap(a => [[ball, CREAM, [a * 0.48, 0.55, -0.72], O, [0.38, 0.4, 0.2]], [ball, '#ffffff', [a * 0.44, 0.55, -0.82], O, [0.25, 0.28, 0.16], 1.1], [ball, INK, [a * 0.4, 0.52, -0.96], O, [0.13, 0.16, 0.06]], [ball, '#ffffff', [a * 0.4 - 0.05, 0.6, -1.01], O, [0.045, 0.045, 0.03], 1.5], [limb([[a * 0.2, 0.86, -0.92], [a * 0.5, 0.97, -0.88], [a * 0.78, 0.9, -0.7]], [0.07, 0.11, 0.05], 6), '#8a5230'], ...[0, 1].map(i => [ball, '#8a5230', [a * (0.42 + i * 0.17), -0.06 - i * 0.12, -1.33 + i * 0.09], O, [0.035, 0.035, 0.03]])]),
+      // Hjälmen
+      [turned([[1.02, 0.42], [1.03, 0.6], [0.9, 1], [0.55, 1.27], [0.001, 1.36]], { sides: 28 }), { a: '#ff6a4d', gloss: 0.6 }, [0, 0.02, 0.05], [0.12, 0, 0]], ...[-0.4, 0, 0.4].map(x => [limb([[x, 1.02, -0.85 + Math.abs(x) * 0.2], [x, 1.34 - Math.abs(x) * 0.3, 0], [x, 1.02, 0.8]], 0.075, 6), '#fffaf2'])]);
+    add(jaw, [[lump([[-0.3, -0.12, -0.72, 0.34], [0.3, -0.12, -0.72, 0.34], [0, -0.16, -0.6, 0.4]], { k: 0.2, detail: 6 }), '#f4c894'], [ball, '#7a1f3a', [0, 0.06, -0.72], O, [0.42, 0.12, 0.36]], ...[-0.34, 0.34].map(x => [turned([[0.11, 0], [0.001, 0.36]], { sides: 7 }), '#ffffff', [x, 0.04, -0.98], O, I, 1.1])]);
+    const pivot = (to, at, parts) => { const g = new Group(); g.position.set(...at); to.add(g); add(g, parts); return g; }, tongue = pivot(jaw, [0.12, 0.08, -0.98], [[lump([[0, 0, 0, 0.2], [0.03, 0.02, 0.42, 0.21], [0.05, 0, 0.85, 0.22]], { k: 0.2, detail: 6 }), '#ff7f98', O, O, [1.1, 0.34, 1]]]), ears = [-1, 1].map(a => pivot(head, [a * 0.86, 0.5, 0.05], [[lump([[0, 0, 0, 0.24], [a * 0.3, 0.08, 0.1, 0.24], [a * 0.55, -0.08, 0.22, 0.16]], { k: 0.2, detail: 5 }), '#a8693c', O, O, [1, 0.6, 1]]]));
+    const leg = [[lump([[0, 0, 0, 0.44], [0, -0.7, 0, 0.32], [0, -1.05, -0.1, 0.36]], { k: 0.3, detail: 6 }), fade('#fff2dc', '#e0a76e', -1, -0.4)], ...[-0.16, 0, 0.16].map(x => [ball, INK, [x, -1.24, -0.42], O, [0.05, 0.07, 0.06]])], legs = [[-0.72, 1.32, -1.2], [0.72, 1.32, -1.2], [-0.72, 1.32, 1.15], [0.72, 1.32, 1.15]].map(at => pivot(dog, at, leg));
+    return { root, near: 7.4, far: 19, dust: 2.6, draw(t, dt, sink) {
+      const k = 1 - sink, kick = (t * 0.8) % 1, push = kick < 0.55 ? Math.sin(kick / 0.55 * P) * k : 0, fall = smooth(0.1, 0.75, sink); legs.forEach((l, i) => { l.rotation.set(i < 2 ? -0.18 + 0.05 * Math.sin(t * 5) : 0.16, 0, 0); l.position.x = [-0.72, 0.72, -0.72, 0.72][i]; });
+      const l = legs[3]; l.position.x = 0.72 + 1.3 * push; l.rotation.x = 1.1 * push * Math.cos(kick / 0.55 * P); l.scale.y = 1 + 0.55 * push; l.rotation.z = 0.25 * push;
+      dog.rotation.set(0.05 * Math.sin(t * 5) + 0.12 * push, 0, 0.05 * Math.sin(t * 2.2)); dog.position.y = top + 0.08 * Math.sin(t * 5); head.rotation.set(0.1 * Math.sin(t * 5 + 1) + 0.35 * fall, 0.22 * Math.sin(t * 1.3), 0.08 * Math.sin(t * 2.6)); jaw.rotation.x = 0.16 + 0.12 * Math.sin(t * 8) * k; ears.forEach((e, i) => { e.rotation.z = (i ? 1 : -1) * (0.3 + 0.35 * Math.sin(t * 13 + i)) * k - (i ? 1 : -1) * 0.5 * fall; }); tongue.rotation.set(-0.2 + 0.35 * Math.sin(t * 12) * k, 0.7 + 0.35 * Math.sin(t * 9) * k, 0); tongue.scale.z = 1.25;
+      tip.rotation.set(0, 0.1 * Math.cos(t * 1.1) * k, 0.09 * Math.sin(t * 1.1) * k); root.position.x = Math.sin(t * 1.1) * 1.3 * k;
+    } };
+  },
+  /* Sopmaskinen vill sopa upp allt: runda borstar som snurrar, en bred mun som slukar, och en keps av trafikkoner */
+  sopmaskin() {
+    const root = new Group(), body = new Group(), SEA = '#1fb8bd', INK = '#2e2547', SUN = '#ffc62e', WHITE = '#fffaf2', lack = (a, gloss = 0.5) => ({ a, gloss }); root.add(body);
+    add(body, [[rbox(3.7, 1.9, 5, 0.4), lack(SUN), [0, 1.75, 0.9]], [rbox(3.5, 1.9, 2.3, 0.45), lack(SUN), [0, 3.1, -0.5]], [rbox(3.74, 0.35, 5.04, 0.1), lack(SEA), [0, 1.35, 0.9]], [rbox(3.1, 1.3, 0.2, 0.2), { a: '#8fe3ee', gloss: 0.9 }, [0, 3.2, -1.62]], ...[-1, 1].flatMap(a => [[ball, '#ffffff', [a * 0.72, 3.2, -1.72], O, [0.52, 0.56, 0.12], 1.15], [ball, INK, [a * 0.62, 3.12, -1.82], O, [0.25, 0.3, 0.07]], [ball, '#ffffff', [a * 0.62 - 0.1, 3.28, -1.88], O, [0.08, 0.08, 0.04], 1.6], [limb([[a * 0.2, 3.76, -1.76], [a * 0.75, 3.98, -1.76], [a * 1.3, 3.92, -1.7]], [0.09, 0.15, 0.07], 7), INK], [limb([[a * 1.75, 2.7, -1.3], [a * 2.3, 2.9, -1.5]], 0.07, 6), INK], [rbox(0.16, 0.75, 0.5, 0.07), lack(SEA), [a * 2.35, 3, -1.55]], [rbox(0.62, 0.38, 0.14, 0.1), '#fff3c0', [a * 1.35, 2.15, -1.62], O, I, 1.9]]),
+      // Munnen är en bred borste med tänder
+      [rbox(3.5, 1, 0.5, 0.3), INK, [0, 1.05, -1.75]], ...Array.from({ length: 7 }, (_, i) => [rbox(0.34, 0.34, 0.14, 0.05), WHITE, [-1.2 + i * 0.4, 1.4, -2.02], O, I, 1.1]), [rbox(3.7, 0.2, 0.7, 0.08), lack('#ff6a4d'), [0, 1.62, -1.78]],
+      ...[-1.1, 0, 1.1].flatMap((x, i) => onto(cone(), [x, 3.98, -0.4 + (i % 2) * 0.35], [0, i, (i - 1) * -0.12], 1.05)), [cyl, INK, [0, 4.0, 0.85], O, [0.3, 0.12, 0.3]], ...Array.from({ length: 5 }, (_, i) => [rbox(0.44, 1.4, 0.06, 0.02), i % 2 ? WHITE : '#ff6a4d', [-1.4 + i * 0.7, 1.75, 3.43], [0, 0, 0.5]])]);
+    const lamp = add(root, [[ball, '#ff8a2e', O, O, [0.28, 0.36, 0.28], 1.9]], 'ingen'), brush = [[cyl, SEA, [0, 0.32, 0], O, [0.5, 0.16, 0.5]], ...spin(20, (a, i) => [[limb([[Math.cos(a) * 0.4, 0.28, Math.sin(a) * 0.4], [Math.cos(a) * 0.95, 0.12, Math.sin(a) * 0.95], [Math.cos(a) * 1.25, 0, Math.sin(a) * 1.25]], [0.09, 0.1, 0.05], 5), i % 2 ? '#ff5fa2' : '#7a56e8']])], brushes = [-1, 1].map(a => { const m = add(root, brush); m.position.set(a * 1.9, 0, -2.2); return m; });
+    const wheels = [-1, 1].flatMap(a => [-0.5, 2.5].map(z => { const m = add(root, onto(wheel('#4a4262', '#ffc62e', 0.6), O, O, 0.72)); m.position.set(a * 1.75, 0.72, z); return m; }));
+    return { root, near: 7.8, far: 19, dust: 3.6, draw(t, dt, sink, v) {
+      const k = 1 - sink; brushes.forEach((b, i) => { b.rotation.y += dt * 9 * k * (i ? 1 : -1); b.position.y = 0.05 * Math.sin(t * 20 + i) * k; }); wheels.forEach(w => { w.rotation.x -= dt * v / 0.72 * k * 0.5; });
+      body.position.y = 0.09 * Math.abs(Math.sin(t * 9)) * k - 0.3 * smooth(0.2, 0.7, sink); body.rotation.set(-0.05 * Math.sin(t * 4.5) * k + 0.1 * smooth(0.3, 1, sink), 0, 0.05 * Math.sin(t * 5.1) * k + 0.1 * smooth(0.5, 1, sink)); body.scale.set(1 + 0.02 * Math.sin(t * 9) * k, 1 - 0.02 * Math.sin(t * 9) * k, 1);
+      lamp.position.set(0, body.position.y + 4.2, 0.85); lamp.scale.setScalar(1 + 0.16 * Math.sin(t * 9) * k); root.position.x = Math.sin(t * 1.05) * 1.1 * k; root.rotation.y = 0.08 * Math.cos(t * 1.05) * k;
     } };
   },
   tornado() {

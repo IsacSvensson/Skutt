@@ -5,6 +5,7 @@ import { clamp } from './util.js';
 import { blade, limb, lump, onto, spin, striped, swirlBall, turned } from './former.js';
 import { meteorParts } from './tvspel.js';
 import { mirrorBall } from './musik.js';
+import { treads, wheel } from './skate.js';
 
 const { sin, cos, hypot, sqrt } = Math, UP = new THREE.Vector3(0, 1, 0);
 /* n punkter jämnt utspridda över en kula med radien r */
@@ -30,6 +31,8 @@ const parts = {
   godis: () => [[swirlBall(1, { n: 20, twist: 0.13, pairs: 5, sides: 40 }), striped('#ff5f9a', '#fffafc'), [0, 0, 0], [0, Math.PI / 2, 0]], ...[-1, 1].map(s => [ball, '#ffd84f', [s * 0.95, 0, 0], [0, 0, 0], [0.12, 0.3, 0.3]])],
   spel: () => meteorParts(9),
   musik: () => mirrorBall(1, 11),
+  // Ett skateboardhjul med mönster runt om, så att det syns att det rullar
+  skate: () => [...wheel('#ffc62e', '#fffaf2', 1.15), ...treads('#ff6a4d', 1.15, 8)],
 };
 const made = {};
 export const ballGeo = name => (made[name] ??= build(parts[name](), 'ingen'));

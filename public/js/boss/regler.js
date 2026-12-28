@@ -12,17 +12,20 @@ export const ATTACKS = {
   godis: { gelevag: { type: 'low' }, surband: { type: 'high' }, minigele: { type: 'block' } },
   spel: { eldvag: { type: 'low' }, eldsvep: { type: 'high' }, meteorit: { type: 'block', falls: true }, sauriboll: { type: 'block', roll: true } },
   musik: { basvag: { type: 'low' }, diskantvag: { type: 'high' }, skiva: { type: 'block' } },
+  skate: { asfaltvag: { type: 'low' }, fargsvep: { type: 'high' }, jattehjul: { type: 'block' }, jattekon: { type: 'block', falls: true } },
 };
 /* Tre faser per boss, och två varianter av varje fas så att två kamper inte blir likadana. Bindestreck = tätt efter varandra, i takt.
    En tvåa efter namnet = två filer spärras. Listan börjar om när bossen har fler anfall än den är lång.
      Frostjätten blåser, fryser filer och låter istappar falla.  Gorillakungen slår i marken i takt.  Geléjätten skickar små geléer som studsar.
-     Vulkanosaurien sprutar eld högt och lågt och rullar ihop sig.  Rockjätten spelar bas (hoppa) och diskant (ducka). */
+     Vulkanosaurien sprutar eld högt och lågt och rullar ihop sig.  Rockjätten spelar bas (hoppa) och diskant (ducka).
+     Betongtrollet stampar upp asfalten, sprejar färg i huvudhöjd, rullar jättehjul och låter koner falla. */
 const SCRIPT = {
   vinter: [['snovall isvag isvind', 'isvag snovall isvind'], ['isvag2 snovall-isvind isvag', 'isvind isvag2 snovall-isvind'], ['istapp isvind isvag2 istapp2 snovall', 'istapp2 snovall-isvind isvag2 istapp']],
   djungel: [['markslag-markslag kokosboll', 'kokosboll markslag-markslag'], ['markslag-markslag-markslag palmsvep kokosboll2', 'palmsvep markslag-markslag-markslag kokosboll'], ['kokosboll2 markslag-markslag-markslag palmsvep', 'markslag-markslag-markslag palmsvep-markslag kokosboll2']],
   godis: [['minigele gelevag surband', 'gelevag minigele surband'], ['minigele2 surband-gelevag minigele', 'surband minigele2-minigele gelevag'], ['minigele2-minigele2 gelevag-surband minigele2', 'gelevag minigele2-minigele2-minigele2 surband']],
   spel: [['eldvag meteorit eldsvep', 'eldsvep eldvag meteorit'], ['sauriboll eldvag-eldsvep meteorit2', 'eldsvep-eldvag sauriboll meteorit'], ['meteorit2 sauriboll eldsvep-eldvag meteorit', 'sauriboll eldvag-eldsvep meteorit2 eldvag']],
   musik: [['basvag-basvag diskantvag', 'basvag-diskantvag skiva'], ['basvag-basvag-diskantvag skiva2', 'diskantvag-basvag-basvag skiva'], ['diskantvag-basvag-diskantvag-basvag skiva2', 'basvag-basvag-diskantvag skiva2-basvag']],
+  skate: [['asfaltvag jattehjul fargsvep', 'jattehjul asfaltvag fargsvep'], ['fargsvep-asfaltvag jattehjul2 jattehjul', 'jattehjul2 asfaltvag-fargsvep jattehjul'], ['jattekon jattehjul2-jattehjul fargsvep-asfaltvag jattekon2', 'jattekon2 asfaltvag-fargsvep jattehjul2-jattehjul jattekon']],
 };
 /* Fasens anfall som en lista: { kind, type, wide = antal filer, tight = nästa kommer tätt efter } */
 export function attacks(world, phase, count, random = Math.random) {

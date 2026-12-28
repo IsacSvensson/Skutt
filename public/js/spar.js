@@ -12,6 +12,7 @@ const PRINT = {
   godis: { shape: 1, color: ['#ffffff'], alpha: 0.5, life: 0.6, size: 0.2, grow: 1.2, dust: { shape: ['strossel', 'prick'], color: ['#ff7fb0', '#6fcdf2', '#ffd84f', '#ffffff', '#a4e07c'], size: [0.06, 0.04], n: 3, up: [1, 2.4], speed: 0.7, life: 0.55, gravity: 8, spin: 6 } },
   spel: { shape: 2, color: ['#4fe0ff', '#ff5fd0', '#ffe14f'], alpha: 0.85, life: 0.6, size: 0.24, grow: 0.7, glow: true, dust: { shape: 'ruta', color: ['#4fe0ff', '#ff5fd0', '#ffe14f'], size: [0.07, 0.03], n: 2, up: [1, 2], speed: 0.6, life: 0.45, gravity: 5, glow: true } },
   musik: { shape: 1, color: ['#ff4fa0', '#4fd8ff', '#ffd23f', '#8a6bff'], alpha: 0.95, life: 0.75, size: 0.22, grow: 2.4, glow: true, dust: null },
+  skate: { shape: 0, color: ['#6b5f86'], alpha: 0.3, life: 1.2, size: 0.14, grow: 0, dust: { shape: 'prick', color: ['#ffffff', '#ffe0b0'], size: [0.06, 0.03], n: 3, up: [0.6, 1.6], speed: 0.6, life: 0.45, gravity: 6 } },
 };
 
 /* ---------- Avtrycken på marken, alla i ett ritanrop ---------- */

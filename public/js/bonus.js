@@ -6,6 +6,8 @@ import { lump, limb, rbox, turned, swirlBall, striped, fade, spin, curve, onto }
 import { many } from './grafik/mangd.js';
 import { starShape } from './krafter.js';
 import { amp, drum, guitar, note, plectrum, vinyl } from './musik.js';
+import { boombox, cone, wheel } from './skate.js';
+import { boardParts } from './bradan/foremal.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], ball = new THREE.SphereGeometry(1, 16, 10), disc = new THREE.CylinderGeometry(1, 1, 1, 22), gem = new THREE.OctahedronGeometry(1, 0), box = new THREE.BoxGeometry(1, 1, 1), star = starShape[0];
 const GOLD = '#ffc52e', LIGHT = '#ffe88a', rnd = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v); };
@@ -15,6 +17,9 @@ const heart = [[lump([[-0.24, 0.16, 0, 0.3], [0.24, 0.16, 0, 0.3], [0, -0.12, 0,
 /* Högar vid sidan av banan */
 const pile = (n, make) => Array.from({ length: n }, (_, i) => { const a = i * 2.4, r = 0.95 * Math.sqrt(i / n); return make([Math.cos(a) * r, 0.12 + 0.75 * (1 - r) * rnd(i, 2) + 0.35 * (1 - r), Math.sin(a) * r], [rnd(i) * 3, rnd(i, 3) * 6, rnd(i, 4) * 3], i); }).flat();
 const ARC = curve([[-4.7, 0, 0], [-4.3, 3.2, 0], [-2.4, 5.6, 0], [0, 6.3, 0], [2.4, 5.6, 0], [4.3, 3.2, 0], [4.7, 0, 0]], 40), on = t => ARC[Math.round(t * 40)];
+
+/* En platt figur av punkter, med rundad kant */
+const flat = points => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.12, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3 }).translate(0, 0, -0.06);
 
 /* item = det vanliga, extra = det man hoppar efter eller tar med handen, gate = porten, heap = högen bredvid */
 const LOOK = {
@@ -43,10 +48,16 @@ const LOOK = {
     item: () => onto(note('#ffffff', 1.7), O, O, 0.84), big: () => plectrum('#ffffff'),
     gate: () => [...[-1, 1].flatMap(s => [...[0, 1, 2, 3].flatMap(i => onto(amp(1.7, 1.35, i % 2 ? '#d4213d' : '#33313f', i % 2 ? '#f7ecd4' : '#cdb489'), [s * 4.8, i * 1.35, 0])), ...onto(guitar(s > 0 ? '#1fa5a0' : '#ff7a2e'), [s * 3.75, 6.2, 0.45], [0, 0, s * 0.95], 1.05)]), [rbox(11.4, 0.5, 0.7, 0.12), '#33313f', [0, 5.65, 0]], ...Array.from({ length: 13 }, (_, i) => [ball, ['#ffc52e', '#ff6f9c', '#7fe6ff'][i % 3], [-5.1 + i * 0.85, 5.62, 0.42], O, [0.15, 0.15, 0.1], 1.8]), ...onto(vinyl('#d4213d'), [0, 6.7, 0.1], O, 0.95)],
     heap: () => [...onto(amp(1.3, 1.05), [0, 0, -0.5]), ...onto(drum('#d4213d', '#f2b32c', 1), [0.1, 1.55, -0.5], [0, 0.3, P / 2], 0.46), ...[['#ff6f9c', -0.75, 0.35], ['#1fa5a0', 0.2, 0.55], ['#ffc52e', 0.95, 0.2]].flatMap(([k, x, z]) => onto(vinyl(k), [x, 0.44, z], [-0.35, -x * 0.4, 0], 0.5))] },
+  skate: { tint: ['#ff6a4d', '#ffc62e', '#1fb8bd', '#a98cff', '#ff7ab8'], extra: ['#ffc62e', '#ff6a4d', '#5fe0d8', '#ff8fc4'],
+    item: () => onto(wheel('#ffffff', '#fffaf2', 1.1, true), O, [0, P / 2 - 0.35, 0], 0.4),
+    // En blixt, som ett klistermärke
+    big: () => [[flat([[0.1, 0.62], [-0.42, -0.08], [-0.02, -0.08], [-0.14, -0.62], [0.42, 0.12], [0.04, 0.12]]), '#ffffff', O, O, I, 1.2]],
+    gate: () => [...[-1, 1].flatMap(s => [...onto(wheel(s > 0 ? '#ff6a4d' : '#1fb8bd', '#ffffff', 1.2), [s * 4.8, 0.95, 0], [0, 0, P / 2], 0.95).slice(0, 2), ...[0, 1, 2, 3].flatMap(i => onto(wheel(['#ffc62e', '#ff5fa2', '#1fb8bd', '#7a56e8'][(i + (s > 0 ? 2 : 0)) % 4], '#ffffff', 1.3, true), [s * 4.8, 0.62 + i * 1.22, 0], [0, 0, P / 2], 0.9)), ...onto(cone(), [s * 4.8, 5.3, 0], O, 1.5)]), ...onto(boardParts({ art: ['#ff6a4d', '#ffc62e', '#1fb8bd'], wheels: '#ff5fa2' }), [0, 6.1, 0], [-P / 2 - 0.12, P / 2, 0], 5.6), ...Array.from({ length: 11 }, (_, i) => [ball, ['#ffc62e', '#ff7ab8', '#5fe0d8'][i % 3], [-4 + i * 0.8, 4.95 - 0.35 * Math.cos((i - 5) / 5 * P / 2), 0.5], O, [0.15, 0.17, 0.15], 1.8])],
+    heap: () => [...onto(boombox('#7a56e8'), [0, 0, -0.55], [0, 0.15, 0], 0.72), ...pile(13, (p, r, i) => onto(wheel(['#ff6a4d', '#ffc62e', '#1fb8bd', '#7a56e8', '#ff5fa2'][i % 5], '#ffffff', 1.1, true), [p[0] * 1.2, p[1] + 0.1, p[2] + 0.35], r, 0.3)), ...onto(cone(), [0.95, 0, 0.35], [0, 0.4, 0.1], 0.85)] },
 };
 
 /* Det som visar bonusbanan i ett vägskäl */
-export const prizeParts = name => (name === 'djungel' ? coin(O, O, 1.3) : name === 'godis' ? LOOK.godis.big() : LOOK[name].item().map(([g, c, ...rest]) => [g, name === 'musik' ? GOLD : c, ...rest]));
+export const prizeParts = name => (name === 'djungel' ? coin(O, O, 1.3) : name === 'godis' ? LOOK.godis.big() : LOOK[name].item().map(([g, c, ...rest]) => [g, name === 'musik' || (name === 'skate' && c.a === '#ffffff') ? GOLD : c, ...rest]));
 
 const MAX = 90, RAIN = 60, GATES = 5, APART = 17, made = {}, o = new THREE.Object3D(), paint = new THREE.Color();
 function make(name) {

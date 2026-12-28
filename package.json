@@ -1,6 +1,6 @@
 {
   "name": "snospurten",
-  "version": "4.0.1",
+  "version": "4.1.1",
   "description": "Kamerastyrt rörelsespel för hemmabruk",
   "private": true,
   "type": "module",
