@@ -76,6 +76,8 @@ Att bestämma innan bygget:
 
 ## Träningsläge för vuxna
 
+Hur det ska planeras och byggas står i `OVERLAMNING.md`.
+
 För en vuxen som är van vid Grow with Jo och Yoga with Adriene. Det ska kännas som att följa med på ett pass, inte som en tävling. Man väljer själv om det ska vara pulshöjande, riktigt ansträngande eller lugnt. Läget ska fungera från noll, för den som börjar om efter ett långt uppehåll. Allt är stående, och inget pass har hopp från början.
 
 Det blir ett eget läge bredvid Fjälltoppen och Tidsrunda, inte en sjunde värld. De sex världarna blir platser att gå igenom. Vi gör egna pass och kopierar inga av deras.
