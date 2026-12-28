@@ -13,7 +13,7 @@ import { giveStar, drawPowers, BALL_Z } from './krafter.js';
 import { Gifts } from './gavor/regler.js';
 import { drawGifts, moveGifts, openGift, popShield, resetGifts } from './gavor/gavor.js';
 import { isGiant, quake } from './gavor/jatte.js';
-import { player, game, on, addEnergy, cheer, difficulty, freeBody, heal, punch, shake, slowDown } from './spel/lage.js';
+import { player, game, on, addEnergy, cheer, cruise, difficulty, freeBody, heal, punch, shake, slowDown } from './spel/lage.js';
 import { addRow, clearAhead, missed, placeRow } from './spel/hinder.js';
 import { endScene, moveScene, startScene } from './scener/scener.js';
 import { addTrick, drawTricks, hopOnBoard, moveBoard, moveTricks, nudge, resetTricks, skating, startManual, trickCue, trickDue } from './bradan/brada.js';
@@ -79,7 +79,7 @@ export function usePower(name) {
   if (name === 'flyga') player.airT = -1;
   if (name === 'aka' && skating()) startManual();
   else if (name === 'aka') { g.ride = { name: pick(CONFIG.ride.kinds.filter(k => k !== lastRide)), boost: 0, t: 0, top: g.speed }; lastRide = g.ride.name; }
-  if (!g.ride?.manual) clearAhead(1.2, 2.2, { keep: true });                                 // efter den fria banan ska det hända något igen
+  if (!g.ride?.manual) clearAhead(1.2, 2.2, { speed: cruise(), keep: true });                                 // efter den fria banan ska det hända något igen
   punch(1); sound.power(); burst(player.x, 1, 0, 40, ['#ffd166', '#ffffff', '#8fd0ff'], 7); name === 'aka' ? on.ride(g.ride.name) : on.power(name); on.score();
   return true;
 }
@@ -196,7 +196,7 @@ export function step(dt) {
   }
   moveScene(dt, dist); moveTricks(dt, dist);
   // Fri bana medan barnet gör superkraftens rörelse
-  if (powerReady() && g.byCamera && g.time >= g.calmAt) { g.calmAt = g.time + CONFIG.powers.calmEvery; clearAhead(1.2, CONFIG.powers.calm, { keep: true }); }
+  if (powerReady() && g.byCamera && g.time >= g.calmAt) { g.calmAt = g.time + CONFIG.powers.calmEvery; clearAhead(1.2, CONFIG.powers.calm, { speed: cruise(), keep: true }); }   // efter en vunnen boss står figuren still, så avståndet räknas på den vanliga farten
   moveStars(dist, dt);
   while (!g.demo && (!g.scene || g.scene.rows) && g.nextZ > -(g.scene?.reach ?? CONFIG.viewDistance) && (g.auto || -g.nextZ / g.speed < g.left - 0.6)) { const eta = -g.nextZ / g.speed; trickDue(g.time + eta) ? g.nextZ -= addTrick(g.nextZ, g.time + eta, d.speed) : addRow(); }   // inget hinder efter att tiden är slut
   if (g.auto) autopilot();
