@@ -55,7 +55,7 @@ function fakePlayer() {
     const own = S.game.bonus ?? S.game.track;
     if (own?.items.length && !P.lazy) {
       const c = S.nextCue(), soon = c && !c.id.acted; P.pose = own.soloing ? 'snoboll' : null; P.hand = c?.cue === 'upp' && c.left < 0.6 ? 1 : 0; P.leg = c?.cue === 'ettben' && c.left < 0.8; P.lean = leans(c); if (!soon || c.cue === 'upp' || c.cue === 'ettben' || P.lean || /^luta/.test(c.cue) || c.cue === 'bra') return;
-      const act = { hoppa: [0.2, () => P.do('jump')], ducka: [0.3, () => { P.long = 0; P.do('duck'); }] }[c.cue] ?? [0.65, () => { P.goal = (c.lane - 1) * 0.38; }]; if (c.left < act[0]) { c.id.acted = true; act[1](); } return;
+      const act = { hoppa: [0.2, () => P.do('jump')], ducka: [0.3, () => { P.long = 0; P.do('duck'); }] }[c.cue] ?? [0.65, () => { if (c.lane != null) P.goal = (c.lane - 1) * 0.38; }]; if (c.left < act[0]) { c.id.acted = true; act[1](); } return;
     }
     // Skateboarden: ett ben när kraften är redo och så länge manualen varar, luta emot på räcket, och P.tricks = åk på allt som kommer
     const g = S.game, cue = S.nextCue(); P.leg = !!g.ride?.manual || (P.power === 'manual' && S.powerReady()); P.lean = leans(cue); if (g.grind || P.lean) return;

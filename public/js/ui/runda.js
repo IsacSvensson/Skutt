@@ -8,7 +8,7 @@ import { roundLog } from '../recorder.js';
 import { icon } from '../samling.js';
 import { Settle } from '../reader.js';
 import { reader, tracker } from '../tracker.js';
-import { env } from '../world.js';
+import { env, kvalitet } from '../world.js';
 import { player, game, on, endScene, powerReady, resetRound } from '../game.js';
 import { bigText, chosenMode, flashText, setMode, show, ui } from './skarm.js';
 import { newMedal, nextPlayer, people, save, setPlayer, worldOf } from './spelare.js';
@@ -63,7 +63,7 @@ function report(finished) {
   if (g.byCamera && powerReady() && powers.t > 1) endTry(null);   // redo, men aldrig använd
   const id = round.newest = crypto.randomUUID();
   return saveRound({ id, profileId: who.id, startedAt: round.startedAt, mode: g.mode.key, input: g.byCamera ? 'kamera' : 'tangent', score: g.score, cleared: g.cleared, total: g.total, streak: g.best, level: g.level,
-    seconds: tenths(g.time), finished, ...roundLog(g, reader, tracker, round) });
+    seconds: tenths(g.time), finished, ...roundLog(g, reader, tracker, { ...round, quality: kvalitet.now.name }) });
 }
 /* 754 sekunder blir 12:34 */
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

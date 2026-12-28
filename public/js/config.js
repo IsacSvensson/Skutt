@@ -160,6 +160,6 @@ export const CONFIG = {
 
   hit: { EARLY: 0.4, LATE: 0.18 },     // tidsmarginal runt hindret, väger upp kamerans fördröjning
   jump: { HEIGHT: 1.55, TIME: 0.78 },
-  mediapipe: { bundle: vendor('mediapipe/vision_bundle.mjs'), loader: vendor('mediapipe/vision_wasm_internal.js'),
-    wasm: vendor('mediapipe/vision_wasm_internal.wasm'), model: vendor('mediapipe/pose_landmarker_lite.task') },
+  mediapipe: { bundle: vendor('mediapipe/vision_bundle.mjs'), loader: vendor('mediapipe/vision_wasm_module_internal.js'),
+    wasm: vendor('mediapipe/vision_wasm_module_internal.wasm'), model: vendor('mediapipe/pose_landmarker_lite.task') },
 };

@@ -1,15 +1,18 @@
-/* Webbkameran och MediaPipe. Bilden tolkas här i webbläsaren och lämnar aldrig datorn. */
+/* Webbkameran och MediaPipe. Bilden tolkas här i webbläsaren och lämnar aldrig datorn.
+   Tolkningen tar 35–70 ms per bild på en vanlig bärbar dator. Den sköts därför av en egen tråd, så att spelet kan rita under tiden. */
 import { CONFIG } from './config.js';
 import { $, clamp, mix, store } from './util.js';
 import { PoseReader, measure } from './reader.js';
+import { startPose } from './kropp.js';
 
 export const video = $('video'), pipCanvas = $('kamera'), pip = pipCanvas.getContext('2d');
 
 export const on = { seen() {}, lost() {}, unplugged() {} };   // kopplas ihop med spelet i main.js
 
 export const tracker = {
-  landmarker: null, stream: null, wasmBytes: null, modelBytes: null,
-  lastVideoTime: -1, lastRun: 0, cost: 15, fps: 0, delegate: '',
+  landmarker: null,  // PoseThread, eller MediaPipes egen när tolkningen får ske på sidan
+  stream: null, wasmBytes: null, modelBytes: null,
+  lastVideoTime: -1, lastRun: 0, cost: 15, fps: 0, delegate: '', thread: false,
   landmarks: null,   // 33 punkter i bildkoordinater (0–1)
   world: null,       // samma punkter i meter, med djup
   seenAt: -1e9,      // när spelaren senast syntes (ms)
@@ -30,36 +33,49 @@ async function fetchBytes(url, report) {
   return out;
 }
 
-/* Laddar MediaPipe PoseLandmarker. Grafikkortet provas först, sedan processorn. */
-export async function loadTracker(onProgress) {
+/* Tråden som tolkar kamerabilderna, en i taget. ask() skickar en bild och answer är svaret, som hämtas i början av nästa bildruta. */
+const START_TIME = 30000, SILENCE = 8000;   // ms: så länge får tråden på sig att starta, och så länge får ett svar dröja
+class PoseThread {
+  answer = null; asked = null; silent = 0;
+  static async start(urls, wasm, model) {
+    const t = new PoseThread(), w = t.worker = new Worker(new URL('./kroppstrad.js', import.meta.url), { type: 'module' });
+    let timer; try {
+      t.delegate = await new Promise((ok, no) => {
+        timer = setTimeout(() => no(new Error('Tråden svarar inte.')), START_TIME);
+        w.onerror = e => no(new Error(e.message || 'Tråden gick inte att starta.')); w.onmessage = ({ data }) => (data.error ? no(new Error(data.error)) : ok(data.ready)); w.postMessage({ start: { urls, wasm, model } });
+      });
+    } catch (e) { w.terminate(); throw e; } finally { clearTimeout(timer); }
+    w.onerror = e => { t.answer = { error: e.message || 'Tråden stannade.' }; }; w.onmessage = ({ data }) => { t.answer = data; };
+    return t;
+  }
+  /* about = det som ska följa med svaret */
+  async ask(video, at, about) {
+    this.asked = about; this.silent = 0;
+    try { const frame = self.VideoFrame ? new VideoFrame(video, { timestamp: at * 1000 }) : await createImageBitmap(video); this.worker.postMessage({ frame, at }, [frame]); }
+    catch { this.asked = null; }           // kameran hann stängas, nästa bild får gå i stället
+  }
+  /* Svaret om det har kommit, annars null. passed = ms sedan förra bildrutan. Tiden räknas bara medan sidan syns. */
+  take(passed) {
+    if (!this.answer) { if (this.asked && (this.silent += Math.min(passed, 100)) > SILENCE) throw new Error('Tråden svarar inte.'); return null; }
+    const res = { ...this.answer, ...this.asked }; this.answer = this.asked = null; if (res.error) throw new Error(res.error); return res;
+  }
+  close() { this.worker.terminate(); }
+}
+
+/* Laddar kroppsspårningen: i en egen tråd, eller på sidan om det inte går. thread = false när datorn ritar utan grafikkort, för då räcker processorn inte till båda på en gång. */
+let stops = 0;                             // så många gånger tråden har stannat mitt i spelet
+export async function loadTracker(onProgress, thread = true) {
   if (tracker.landmarker) return;
-  const { bundle, loader, wasm, model } = CONFIG.mediapipe, got = [[0, 1], [0, 1]];
+  const { wasm, model } = CONFIG.mediapipe, got = [[0, 1], [0, 1]];
   const report = i => (n, total) => { got[i] = [n, total || n]; onProgress(clamp((got[0][0] + got[1][0]) / (got[0][1] + got[1][1]), 0, 1)); };
-  const [lib, wasmBytes, modelBytes] = await Promise.all([
-    import(bundle), tracker.wasmBytes ?? fetchBytes(wasm, report(0)), tracker.modelBytes ?? fetchBytes(model, report(1))]);
+  const [wasmBytes, modelBytes] = await Promise.all([tracker.wasmBytes ?? fetchBytes(wasm, report(0)), tracker.modelBytes ?? fetchBytes(model, report(1))]);
   tracker.wasmBytes = wasmBytes; tracker.modelBytes = modelBytes;
   onProgress(1);
 
-  for (const delegate of ['GPU', 'CPU']) {
-    let lm;
-    try {
-      // MediaPipes laddare läser self.Module. Där får den WASM-koden vi redan har hämtat.
-      self.Module = { wasmBinary: wasmBytes };
-      lm = await lib.PoseLandmarker.createFromOptions(
-        { wasmLoaderPath: loader, wasmBinaryPath: wasm },
-        { baseOptions: { modelAssetBuffer: modelBytes.slice(), delegate }, runningMode: 'VIDEO', numPoses: 1,
-          minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-      // Provkörning på en tom bild: vissa grafikkort säger ja först men klarar inte modellen
-      const blank = document.createElement('canvas'); blank.width = blank.height = 64; blank.getContext('2d').fillRect(0, 0, 64, 64);
-      lm.detectForVideo(blank, performance.now());
-      tracker.landmarker = lm; tracker.delegate = delegate;
-      return;
-    } catch (e) {
-      try { lm?.close(); } catch {}
-      if (delegate === 'CPU') throw e;
-      console.info('GPU-läget gick inte att använda, provar processorn.', e);
-    }
-  }
+  let pose = null;
+  if (thread && stops < 2) try { pose = await PoseThread.start(CONFIG.mediapipe, wasmBytes, modelBytes); } catch (e) { console.info('Spårningen gick inte att starta i en egen tråd.', e); }
+  const own = pose ?? await startPose(CONFIG.mediapipe, wasmBytes, modelBytes, ['GPU', 'CPU']);
+  Object.assign(tracker, { landmarker: pose ?? own.landmarker, delegate: own.delegate, thread: !!pose });
 }
 
 /* Ber om kameran och översätter webbläsarens felkoder till begriplig svenska. */
@@ -98,27 +114,42 @@ export function closeCamera() {
   document.body.classList.remove('harKamera');
 }
 
-/* Körs varje bildruta, men analyserar bara nya videobilder. */
-export function track(now) {
-  if (!tracker.landmarker || !tracker.stream || video.readyState < 2 || video.currentTime === tracker.lastVideoTime) return;
-  if (now - tracker.lastRun < Math.max(28, tracker.cost * 1.25)) return; // låt 3D-grafiken få tid på svaga datorer
-  const since = now - tracker.lastRun;
-  tracker.lastRun = now; tracker.lastVideoTime = video.currentTime;
+/* Hinner tråden inte med? Då tar ritningen för mycket av datorn, och rörelserna är viktigare än bilden.
+   waiting = ett svar dröjer just nu, slow = det tar för lång tid i genomsnitt. */
+const LATE = 100, SLOW = 90;               // ms
+export const crowded = { get waiting() { const a = tracker.landmarker?.asked; return !!a && performance.now() - a.at > LATE; }, get slow() { return tracker.thread && !!tracker.stream && tracker.cost > SLOW; } };
 
-  const t0 = performance.now();
-  const res = tracker.landmarker.detectForVideo(video, now);
-  tracker.cost = mix(tracker.cost, performance.now() - t0, 0.1);
+/* Körs varje bildruta, men analyserar bara nya videobilder. */
+let lastTrack = 0;
+export function track(now) {
+  const lm = tracker.landmarker, thread = lm instanceof PoseThread, passed = now - lastTrack; lastTrack = now;
+  if (thread) {
+    let res; try { res = lm.take(passed); } catch (e) { stops++; lm.close(); tracker.landmarker = null; throw e; }      // laddas på nytt när kameran startas igen
+    if (res && res.stream === tracker.stream) found(res);                                                           // annars har kameran stängts under tiden
+    if (lm.asked) return;
+  }
+  if (!lm || !tracker.stream || video.readyState < 2 || video.currentTime === tracker.lastVideoTime) return;
+  if (now - tracker.lastRun < Math.max(28, tracker.cost * 1.25)) return; // låt 3D-grafiken få tid på svaga datorer
+  const about = { at: now, since: now - tracker.lastRun, stream: tracker.stream };
+  tracker.lastRun = now; tracker.lastVideoTime = video.currentTime;
+  if (thread) return void lm.ask(video, now, about);
+  const t0 = performance.now(), res = lm.detectForVideo(video, now);
+  found({ ...about, points: res.landmarks[0] ?? null, world: res.worldLandmarks[0] ?? null, ms: performance.now() - t0 });
+}
+
+/* En tolkad bild. at = när den togs, since = ms sedan den förra, ms = så lång tid tolkningen tog. */
+function found({ points: lm, world, at, since, ms }) {
+  tracker.cost = mix(tracker.cost, ms, 0.1);
   if (since < 2000) tracker.fps = mix(tracker.fps || 1000 / since, 1000 / since, 0.1);
 
-  const lm = res.landmarks[0], { MIN_VISIBILITY: V } = CONFIG.pose;
-  const seen = lm && lm[11].visibility > V && lm[12].visibility > V;
-  tracker.landmarks = lm ?? null;
-  tracker.world = seen ? res.worldLandmarks[0] : null;
+  const { MIN_VISIBILITY: V } = CONFIG.pose, seen = lm && lm[11].visibility > V && lm[12].visibility > V;
+  tracker.landmarks = lm;
+  tracker.world = seen ? world : null;
   const dt = Math.min(since / 1000, 0.25);
   if (seen) {
-    tracker.seenAt = now;
+    tracker.seenAt = at;
     const m = measure(lm, video.videoWidth / video.videoHeight);
-    on.seen(m, dt, reader.base ? reader.update(m, now / 1000, dt) : null, tracker.world);
+    on.seen(m, dt, reader.base ? reader.update(m, at / 1000, dt) : null, tracker.world);
   } else on.lost(dt);
   drawPip(lm);
 }

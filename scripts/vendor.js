@@ -7,8 +7,8 @@ const OUT = new URL('../public/vendor/', import.meta.url), NM = new URL('../node
 const FILES = {
   'three/build/three.module.js': 'three/three.module.js', 'three/build/three.core.js': 'three/three.core.js', 'three/LICENSE': 'three/LICENSE',
   '@mediapipe/tasks-vision/vision_bundle.mjs': 'mediapipe/vision_bundle.mjs',
-  '@mediapipe/tasks-vision/wasm/vision_wasm_internal.js': 'mediapipe/vision_wasm_internal.js',
-  '@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm': 'mediapipe/vision_wasm_internal.wasm',
+  '@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js': 'mediapipe/vision_wasm_module_internal.js',
+  '@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm': 'mediapipe/vision_wasm_module_internal.wasm',
   '@fontsource/lilita-one/LICENSE': 'fonts/LICENSE-lilita-one', '@fontsource-variable/nunito/LICENSE': 'fonts/LICENSE-nunito',
   '@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2': 'fonts/lilita-one.woff2',
   '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2': 'fonts/nunito.woff2',

@@ -31,8 +31,8 @@ const START = {
   port(g) { g.eventDue = { choices: ['bonus'], level: g.level, from: -1 }; },
 };
 export function openGift() {
-  const g = game, what = g.gifts.open(possible(g)); g.tally.gifts.push([g.level, what]); pieces(1.25, 0.8, ['droppe', 'blink', 'stjarna']); ring(player.x, RAINBOW, 24, 6);
-  START[what](g); punch(0.8); cheer(); addScore(CONFIG.gifts.points); sound.gift(what); on.gift(what);
+  const g = game, what = g.gifts.open(possible(g)) ?? 'inget'; g.tally.gifts.push([g.level, what]); pieces(1.25, 0.8, ['droppe', 'blink', 'stjarna']); ring(player.x, RAINBOW, 24, 6);
+  START[what]?.(g); punch(0.8); cheer(); addScore(CONFIG.gifts.points); sound.gift(what); on.gift(what);   // mitt i en scen, med sköld och alla hjärtan, finns inget att ge. Då blir det bara poäng.
 }
 /* Stjärnor faller ned över alla filer, där inget står i vägen */
 function rain(g) {
