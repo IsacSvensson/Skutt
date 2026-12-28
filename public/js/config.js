@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '4.1.0',
+  version: '4.1.1',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -148,6 +148,6 @@ export const CONFIG = {
 
   hit: { EARLY: 0.4, LATE: 0.18 },     // tidsmarginal runt hindret, väger upp kamerans fördröjning
   jump: { HEIGHT: 1.55, TIME: 0.78 },
-  mediapipe: { bundle: '/vendor/mediapipe/vision_bundle.mjs', loader: '/vendor/mediapipe/vision_wasm_internal.js',
-    wasm: '/vendor/mediapipe/vision_wasm_internal.wasm', model: '/vendor/mediapipe/pose_landmarker_lite.task' },
+  mediapipe: { bundle: '/vendor/mediapipe/vision_bundle.mjs', loader: '/vendor/mediapipe/vision_wasm_module_internal.js',
+    wasm: '/vendor/mediapipe/vision_wasm_module_internal.wasm', model: '/vendor/mediapipe/pose_landmarker_lite.task' },
 };
