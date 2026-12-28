@@ -304,7 +304,7 @@ De fem första raderna är utan `three.js` och `document` och testas i Node. All
 
 ## Byggsteg
 
-- [ ] 1. Mätningen: steg, repetitioner och trevägsval, med tester
+- [x] 1. Mätningen: steg, repetitioner och trevägsval, med tester
 - [ ] 2. Första promenaden på 10 minuter, från meny till sparat pass
 - [ ] 3. Kraftpasset på 10 minuter
 - [ ] 4. Längre pass, historik, export och import

@@ -160,6 +160,18 @@ export const CONFIG = {
   // Övningen: gränsen sätts till en andel av vad barnet visar, inom rimliga värden
   practice: { SHARE: 0.55, TIMEOUT: 14, jump: [0.05, 0.08], duck: [0.09, 0.18], lane: [0.15, 0.30] },
 
+  /* Träningen för vuxna, se TRANING.md. Alla mått är andelar av kroppslängden, axel till ankel. Gränserna är utgångsvärden som inte är provade framför en riktig kamera.
+     mat: syns = hur säker en led måste vara, folj = sekunder för normalläget att följa med medan man går.
+     steg: on och off = så mycket högre det ena benet ska vara, fot = hur mycket foten räknas mot knät, gap = skillnaden i fotavstånd när man kliver åt sidan, rest och share = kortaste tiden mellan två steg, i sekunder och som andel av takten.
+     reps: range = [utgångsläget, så långt som räcker från början] för varje mått, up och down = gränserna däremellan, rest = kortaste tiden mellan två, learn = hur fort gränsen följer den som når längre.
+     val: edge = så långt åt sidan är ett val, dead = så mycket mindre räcker för att stå kvar, before = sekunder som bestämmer var mitten är. */
+  traning: {
+    mat: { syns: 0.45, folj: 12 },
+    steg: { on: 0.032, off: 0.013, fot: 0.6, smooth: 0.045, window: 3, rest: 0.2, share: 0.5, gap: 0.08 },
+    reps: { up: 0.6, down: 0.3, rest: 0.5, learn: 0.3, smooth: 0.07, boj: { range: [0, 0.12] }, utfall: { range: [0, 0.12], gap: 0.45 }, armar: { range: [-0.24, 0.03] }, armbage: { range: [-0.15, 0] }, sidben: { range: [3, 14] }, kna: { range: [0, 0.14] } },
+    val: { edge: 0.22, dead: 0.04, before: 2 },
+  },
+
   hit: { EARLY: 0.4, LATE: 0.18 },     // tidsmarginal runt hindret, väger upp kamerans fördröjning
   // Precis när ett hinder är framme räcker en lite mindre rörelse. TIME = sekunder innan, near = del av den vanliga gränsen, kinds = hinder som är snällare än så.
   ease: { TIME: 0.55, near: 0.85, kinds: { palmsvep: 0.6 }, duckMin: 0.08 },
