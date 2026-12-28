@@ -107,6 +107,10 @@ export const sound = {
   jump() { this.tone(330, { to: 620, len: 0.16, type: 'sine', vol: 0.16 }); },
   land(big = 0) { this.noise(big ? 0.4 : 0.12, big ? 0.8 : 0.28, big ? 900 : 700); this.tone(big ? 150 : 170, { to: 60, len: big ? 0.3 : 0.1, type: 'sine', vol: big ? 0.35 : 0.2 }); },
   smash() { this.noise(0.3, 0.7, 1300); this.tone(140, { to: 45, len: 0.28, type: 'square', vol: 0.14 }); this.tone(880, { to: 1320, len: 0.12, vol: 0.12, at: 0.06 }); },
+  // Någon trampar i ett dike: först ett plask, sedan två bubblor
+  splash() { this.noise(0.5, 0.56, 1500, { room: 0.25 }); this.noise(0.2, 0.25, 3600, { at: 0.03, type: 'highpass' }); this.tone(330, { to: 90, len: 0.24, vol: 0.17 }); [[0.2, 210, 560], [0.31, 290, 760]].forEach(([at, from, to]) => this.tone(from, { to, at, len: 0.13, type: 'sine', vol: 0.14 })); },
+  // Krokodilens käkar slår ihop
+  snap() { this.noise(0.05, 0.6, 2300, { type: 'bandpass' }); this.tone(260, { to: 95, len: 0.07, type: 'square', vol: 0.09 }); },
   toss() { this.tone(300, { to: 700, len: 0.2, type: 'sine', vol: 0.18 }); this.noise(0.18, 0.25, 1600); },
   fall(len) { this.tone(1250, { to: 300, len, type: 'sine', vol: 0.13 }); },
   thud() { this.noise(0.28, 0.65, 520); this.tone(125, { to: 42, len: 0.26, type: 'sine', vol: 0.38 }); },

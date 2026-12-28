@@ -92,6 +92,10 @@ const under = new Mesh(new THREE.PlaneGeometry(1.6, 1.3).rotateX(-Math.PI / 2), 
 
 /* Ett moln där något på vägen just försvann */
 export function poof(x, z) { spray({ x, y: 0.8, z, n: 4, shape: 'moln', color: ['#ffffff', '#fffaf0', env.dust[0]], area: 0.75, speed: 1.4, up: [0.6, 2], size: [0.7, 1.5], life: 0.6, gravity: -0.4, drag: 2, spin: 1, alpha: 0.75 }); spray({ x, y: 0.8, z, n: 3, shape: 'blink', color: '#ffffff', area: 0.9, speed: 1.4, up: 1.2, size: [0.5, 0.05], life: 0.5, gravity: 0, glow: true }); }
+/* Ett plask i ett dike: droppar som sprutar upp, ett litet moln och en ring på ytan. colors = dikets färger. */
+export function plask(x, z, colors, k = 1) {
+  spray({ x, y: 0.1, z, n: 30 * k, shape: 'droppe', color: colors, area: 0.5, speed: [0.8, 2.8], up: [3.2, 7.4], size: [0.19, 0.09], life: 0.85, gravity: 15, stretch: 0.12 }); spray({ x, y: 0.3, z, n: 6, shape: 'moln', color: colors, area: 0.5, speed: 1, up: [1, 2.4], size: [0.4, 1], life: 0.5, gravity: 2, drag: 1.5, alpha: 0.55 }); shock(x, z, 2.6 * k, colors[0], 0.5);
+}
 /* En krans av snö eller damm längs marken */
 export function ring(x, colors, n = 18, power = 4, z = 0) { for (let i = 0; i < n; i++) burst(x, 0, z, 1, colors, power, i / n * P * 2); }
 

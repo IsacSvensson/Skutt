@@ -10,9 +10,9 @@ import { act, dress } from '../avatar.js';
 import { game, on, resetRound } from '../game.js';
 import { choice, flashText, setMode, show, showError } from './skarm.js';
 import { goMenu, leaveCamera } from './meny.js';
-import { showMedals } from './medaljer.js';
+import { better, showMedals } from './medaljer.js';
 
-const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null, found: [], pal: null };
+const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null, found: [], pal: null, medals: {} };
 export const people = { who: GUEST, list: [] };
 
 export async function showPlayers() {
@@ -37,20 +37,25 @@ export function setPlayer(p) {
 }
 export const showFace = () => $('menyFigur').replaceChildren(portrait(people.who));
 
-/* ---------- Samlingen sparas på servern. Svarar den inte ligger fynden kvar på datorn och skickas nästa gång spelaren väljs. ---------- */
+/* ---------- Fynden och medaljerna sparas på servern. Svarar den inte ligger de kvar på datorn och skickas nästa gång spelaren väljs. ---------- */
 export const worldOf = id => Object.values(CONFIG.finds.worlds).find(w => id in w.things);
 function loadSaved(p) {
-  p.found ??= []; p.pal ??= null; if (p.id === null) return;
-  const extra = (store.get('fynd.' + p.id) ?? '').split(',').filter(id => id && !p.found.includes(id)); if (extra.length) { p.found.push(...extra); save(p, { found: extra }); }
+  p.found ??= []; p.pal ??= null; p.medals ??= {}; if (p.id === null) return;
+  let unsent = {}; try { unsent = JSON.parse(store.get('medalj.' + p.id)) ?? {}; } catch { /* inget som väntar */ }
+  const found = (store.get('fynd.' + p.id) ?? '').split(',').filter(id => id && !p.found.includes(id)), medals = Object.entries(unsent).filter(([world, rank]) => better(rank, p.medals[world]));
+  if (found.length) { p.found.push(...found); save(p, { found: p.found }); } if (medals.length) { Object.assign(p.medals, Object.fromEntries(medals)); save(p, { medals: p.medals }); }
 }
+/* Fynd och medaljer skickas alltid i sin helhet. Servern lägger ihop dem med det den har, så ett anrop som inte kom fram gör ingen skada. */
 export async function save(p, body) {
-  if (p.id === null) return; if (body.found) store.set('fynd.' + p.id, p.found.join());
-  try { await api('PATCH', 'profiles/' + p.id, body); if (body.found) store.set('fynd.' + p.id, ''); } catch (e) { console.warn('Samlingen sparades inte:', e.message); }
+  const { id } = p; if (id === null) return; if (body.found) store.set('fynd.' + id, body.found.join()); if (body.medals) store.set('medalj.' + id, JSON.stringify(body.medals));
+  try { await api('PATCH', 'profiles/' + id, body); if (body.found) store.set('fynd.' + id, ''); if (body.medals) store.set('medalj.' + id, ''); } catch (e) { console.warn('Samlingen sparades inte:', e.message); }
 }
+/* Sparar medaljen om den är finare än den spelaren har i världen */
+export function newMedal(world, rank) { const { who } = people; if (!better(rank, who.medals[world])) return; who.medals[world] = rank; showMedals(who); save(who, { medals: who.medals }); }
 on.find = id => {
   const { who } = people, w = worldOf(id); if (!who.found.includes(id)) who.found.push(id); const n = Object.keys(w.things).filter(x => who.found.includes(x)).length, all = n === Object.keys(w.things).length;
   if (all) { who.pal = w.pal; setPal(w.pal); sound.win(); }
-  flashText(all ? `${w.palName} följer med!` : `${w.things[id]}! ${n} av 5`, all ? 2600 : 1700); save(who, { found: [id], ...(all && { pal: w.pal }) });
+  flashText(all ? `${w.palName} följer med!` : `${w.things[id]}! ${n} av 5`, all ? 2600 : 1700); save(who, { found: who.found, ...(all && { pal: w.pal }) });
 };
 
 /* ---------- Turas om: de valda spelarna spelar en runda var, utan att kameran stängs ---------- */

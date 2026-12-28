@@ -14,7 +14,7 @@ import { OwnTrack } from './bana.js';
 import { lay, many, put } from '../grafik/mangd.js';
 import { Ravine, Treats } from './delar.js';
 
-const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], STONE = '#b3ab8d', DARK = '#857e64', LIGHT = '#d2c9a6', MOSS = '#6ea63f', LEAF = '#3f9440', FRESH = '#6cb84a', VINE = '#4a8a35', GOLD = '#f7c23c', INK = '#2c2a22', RED = '#c8442f', TEAL = '#2fa79b';
+const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], STONE = '#b3ab8d', DARK = '#857e64', LIGHT = '#d2c9a6', MOSS = '#6ea63f', LEAF = '#3f9440', FRESH = '#6cb84a', VINE = '#4a8a35', GOLD = '#f7c23c', INK = '#2c2a22', TEAL = '#2fa79b';
 /* LONG = lianens längd ned till händerna, HANDS = händernas höjd när fötterna är i marknivå, RIVER = vattenytan, BACK = flodhästens rygg när den kommer upp,
    PRESS = så många sekunder trycks den ned, och SINK = så djupt */
 const LONG = 11, HANDS = 1, RIVER = -3.2, BACK = -2.3, PRESS = 0.2, SINK = 0.42, FRUIT = [0.16, 0.33, 0.5, 0.67, 0.84], ARC = [0.28, 0.52, 0.76];
@@ -25,7 +25,7 @@ const tilted = new THREE.Euler(0, 0, 0, 'YXZ'), down = V3(0, -1, 0), a3 = V3(), 
 let kit = null;
 const mossy = (c, from = 0.55) => dusted(c, MOSS, from, from + 0.2);
 function make() {
-  const leaf = blade(0.42, 0.11, { segs: 3, lift: 0.3, bend: 0.9 }), big = blade(1.3, 0.3, { segs: 5, lift: 0.7, bend: 2, fold: 0.25 }), dot = new THREE.IcosahedronGeometry(1, 1);
+  const leaf = blade(0.42, 0.11, { segs: 3, lift: 0.3, bend: 0.9 }), big = blade(1.3, 0.3, { segs: 5, lift: 0.7, bend: 2, fold: 0.25 });
   const sprig = (x, y, z, turn, s = 1, color = LEAF, tip = 0) => [leaf, color, [x, y, z], [0, turn, tip], [s, s, s]];
   // Lianen hänger från origo. Längst ned delar den sig i två öglor av guld, en för varje hand.
   const fork = -LONG + 1.05, rope = Array.from({ length: 9 }, (_, i) => [0.07 * Math.sin(i * 1.9) * (i < 8 ? 1 : 0), fork * i / 8, 0.07 * Math.cos(i * 1.4) * (i < 8 ? 1 : 0)]);

@@ -36,11 +36,12 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `portal.js` | Portarna i vägskälen |
 | `liv/` | Allt som bara är till för ögat och örat: djur, skådespel, väder som drar förbi och bakgrundsljud |
 | `vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js` | De fem världarna: hinder, landmärken och växter |
+| `diken.js`, `fallande.js` | Dikena man hoppar över och den som bor där, och sakerna som faller från himlen. En uppsättning för varje värld. |
 | `world.js`, `teman.js`, `himmel.js`, `mark.js`, `bana.js` | Banan, byte av värld, de 20 temana, himlarna och marken |
 | `former.js`, `grafik/bygg.js` | Grundformerna, och hur de slås ihop till en modell med färg, skuggor och blankhet i varje hörn |
 | `grafik/` | Ytor, bildkedja, himmel, väder, vatten, partiklar, kvalitet och fotostudion |
 | `karaktar.js`, `ansikte.js`, `rorelser.js`, `avatar.js`, `tyg.js` | Figurerna: utseende, min, hållningar, rörelser och tyg |
-| `kamera.js`, `grafik/tagning.js` | Kameraregin. Varje läge är en tagning som beskrivs från figuren. |
+| `kamera.js`, `grafik/tagning.js` | Kameraregin. Varje läge är en tagning som beskrivs från figuren. Kameran svänger runt på den sida där vägen är bred, och håller sig innanför vägkanten. |
 | `effekter.js`, `spar.js`, `krafter.js`, `samling.js` | Skärvor, damm, spår, superkrafter, färdmedel, fynd och följeslagare |
 | `forbered.js` | Bygger det som annars hade byggts mitt i spelet |
 | `ui/` | Menyer, spelare, kalibrering, runda, HUD, resultat och tangentbord |
@@ -60,6 +61,7 @@ Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stä
 ## Grafiken
 
 - **En modell är ett ritanrop.** `build()` slår ihop alla delar och bakar in skuggning. Många likadana saker läggs i en `InstancedMesh` med `scatter()` eller `many()`.
+- **Kopior har egna material.** `scatter()` och `many()` sköter det, och ger alla kopior en färg. Delar kopior och vanliga modeller material måste three.js leta upp rätt program på nytt varje gång det växlar, flera gånger per bild.
 - **Alla ytor kommer från `makeMatte()`** i `grafik/yta.js`. Där finns skuggkanten, blänket, glittret, vinden och vägens krökning. En egen shader måste ha med `BEND`, annars ligger den fel mot marken.
 - **Glöd är en mask, inte en ljusstyrka.** Bildens fjärde kanal säger hur mycket varje punkt glöder. Därför lyser lyktor och neon men aldrig snön.
 - **Hela bilden ändras på ett ställe,** `bild.look` i `grafik/bild.js`: färgton per tema, värmedaller, fartlinjer, frost, rutor och mörker.
@@ -71,6 +73,7 @@ Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stä
 
 - Inget skapas per bild i onödan. Hinder, stjärnor, partiklar och skärvor återanvänds ur förråd.
 - Det tunga byggs en gång och sparas. `forbered.js` gör det i menyn när datorn har tid över, och låter grafikkortet rita varje sak en gång på en pytteliten yta. Första gången en ny sorts yta ritas måste den nämligen översättas till kortets eget språk, och då hackar bilden. En ny scen eller effekt som bygger något stort ska ha en `warm`-funktion och en rad där.
+- Grafikkortet kan släppa taget, till exempel när datorn har sovit. Då pausar rundan, och three.js bygger upp allt igen. Lägg därför aldrig något som bara finns på grafikkortet och inte kan räknas fram på nytt.
 
 ## Trygghet för barnen
 
@@ -82,11 +85,11 @@ Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stä
 
 | Vad | Hur |
 |---|---|
-| Ett hinder | En rad i världens `kinds`: `type` (low, high eller block), `geo` och eventuellt `move`, `roll` eller `flat` |
+| Ett hinder | En rad i världens `kinds`: `type` (low, high eller block), `geo` och eventuellt `move`, `roll` eller `flat`. `alive: true` på ett hinder med ansikte gör att det andas och tittar på spelaren. Rör sig delarna var för sig behövs `make` och `live`, som i `diken.js`. |
 | En sak i frågebubblan | Ett namn med vikt i `CONFIG.gifts.share`, en rad i `START` och `possible` i `gavor/gavor.js`, och en text i `ui/hud.js` |
 | Ett skådespel | En fil i `liv/` med `{ time, make() }` och en rad i `SHOWS` i `liv/liv.js` |
 | Ett bossanfall | En rad i `ATTACKS` i `boss/regler.js` och en form i `boss/anfall.js` |
-| En värld | En fil som de andra världarna, en rad i `ENV` i `world.js`, fyra teman i `teman.js` och en rad i `CONFIG.miljo`. Sedan behövs också kläder, boss, jägare, egen bana, flock och skådespel. |
+| En värld | En fil som de andra världarna, en rad i `ENV` i `world.js`, fyra teman i `teman.js` och en rad i `CONFIG.miljo`. Sedan behövs också kläder, boss, jägare, egen bana, dike, fallande saker, flock och skådespel. |
 
 Efter ändringar i en världs utseende: `node scripts/varldsbilder.mjs vinter` gör om bilden i menyn. Det kräver Playwright.
 

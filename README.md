@@ -13,7 +13,7 @@ Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled 
 - Varje barn har en egen spelare med färger, topplisteplaceringar och gränser som passar just dess hopp.
 - Föräldrasidan på `/foralder` visar statistik och låter dig ändra gränserna.
 
-Kamerabilden tolkas i webbläsaren på datorn ni spelar på. Bilder skickas eller sparas aldrig. Servern sparar smeknamn, poäng och mätvärden om rörelserna.
+Kamerabilden tolkas i webbläsaren på datorn ni spelar på. Bilder skickas eller sparas aldrig. Servern sparar smeknamn, poäng, samlingen, medaljerna och mätvärden om rörelserna.
 
 ## Installera på Docker-VM:en
 
@@ -98,7 +98,7 @@ docker compose up -d
 
 När superkraften är redo är banan fri i några sekunder, så att barnet hinner göra rörelsen. Det upprepas var tolfte sekund tills kraften används.
 
-**Hinder.** Låga hinder hoppar man över, höga duckar man under och blockader kliver man förbi. Några hinder glider mellan filerna eller skjuter upp ur marken, men de är alltid på plats när signalen visas. Andra faller från himlen: en skugga med röd ring visar filen i god tid, och saken landar en bra bit framför figuren. I Fjälltoppen kommer hindren lite i taget: rullande hinder och tunnlar från nivå 2, fallande från nivå 3, diken och glidande från nivå 4, uppskjutande från nivå 5 och två fallande samtidigt från nivå 6. Nivåerna ändras i `intro` i `config.js`. Tidsrundan har alla hinder direkt. Från nivå 2 kommer tunnlar där man ska hålla sig nere i knappt en sekund. Från nivå 5 kommer dubbelhinder: kliv till den fria filen och hoppa eller ducka där.
+**Hinder.** Låga hinder hoppar man över, höga duckar man under och blockader kliver man förbi. Några hinder glider mellan filerna eller skjuter upp ur marken, men de är alltid på plats när signalen visas. Andra faller från himlen: en skugga med röd ring visar filen i god tid, och saken landar en bra bit framför figuren. I Fjälltoppen kommer hindren lite i taget: rullande hinder och tunnlar från nivå 2, fallande från nivå 3, diken och glidande från nivå 4, uppskjutande från nivå 5 och två fallande samtidigt från nivå 6. Nivåerna ändras i `intro` i `config.js`. Tidsrundan har alla hinder direkt. Från nivå 2 kommer tunnlar där man ska hålla sig nere i knappt en sekund. Från nivå 5 kommer dubbelhinder: kliv till den fria filen och hoppa eller ducka där. I varje dike bor någon som hoppar med figuren: en säl, en krokodil, en badanka, en lavaklump eller en groda.
 
 **Frågebubblor.** Då och då svävar en gyllene bubbla över en av filerna. Kliv dit, så spricker den:
 
@@ -114,7 +114,7 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 
 **Bossar.** Världens boss kommer på nivå 5, 10, 15 och så vidare, och varje boss slåss på sitt eget sätt. Frostjätten fryser filer och fäller istappar. Gorillakungen slår i marken, och man hoppar i takt. Geléjätten skickar små geléer som studsar. Vulkanosaurien sprutar eld och rullar ihop sig. Rockjätten spelar bas, som man hoppar över, och diskant, som man duckar under. Efter varje omgång blir bossen yr i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast. Kampen har tre faser som blir svårare. I finalen håller man händerna uppe så att den stora bollen laddas, och ett hopp slungar i väg den. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Nivåns klocka står still under kampen. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
 
-**Världens egen bana.** I varje värld finns en bana som bara finns där. Den ger brons, silver eller guld, och den bästa medaljen syns på världens bild i menyn. Kryssa ur *Äventyr* i menyn för att spela utan.
+**Världens egen bana.** I varje värld finns en bana som bara finns där. Den ger brons, silver eller guld. Den bästa medaljen följer med spelaren och syns på världens bild i menyn. Kryssa ur *Äventyr* i menyn för att spela utan.
 
 | Värld | Bana | Vad man gör |
 |---|---|---|

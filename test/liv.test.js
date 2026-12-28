@@ -22,7 +22,7 @@ test('inget nytt börjar när spelaren har annat att tänka på', () => {
   assert.ok(play(600, { calm: t => t % 60 < 30 }).every(([t]) => t % 60 < 30.1));
 });
 test('pauserna mellan samma sak blir varken för korta eller för långa', () => {
-  const seen = play(3600); for (const what of ['show', 'flock', 'weather']) { const at = seen.filter(s => s[1] === what).map(s => s[0]); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= CONFIG.liv[what].every[0] && at[i] - at[i - 1] < 110, `${what} ${at[i] - at[i - 1]}`); }
+  const seen = play(3600); for (const what of ['show', 'flock', 'weather']) { const at = seen.filter(s => s[1] === what).map(s => s[0]); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= CONFIG.liv[what].every[0] && at[i] - at[i - 1] < 120, `${what} ${at[i] - at[i - 1]}`); }      // längst blir pausen när allt annat hinner komma emellan, ungefär 113 sekunder
 });
 test('samma skådespel kommer aldrig två gånger i rad när det finns fler', () => {
   const d = new Director(); let last = null; for (let i = 0; i < 200; i++) { const s = d.choose(['a', 'b', 'c']); assert.notEqual(s, last); last = s; }

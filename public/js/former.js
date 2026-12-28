@@ -154,9 +154,11 @@ export const swirlBall = (r, { flat = 1, n = 10, twist = 0.3, pairs = 4, sides =
 /* Punkter jämnt fördelade längs en mjuk kurva */
 export const curve = (points, n) => new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))).getPoints(n).map(v => v.toArray());
 
-/* Ett dike tvärs över banan: bara färgade ytor på marken, den bortre väggen syns och kanterna läggs på efteråt. box = en enhetskub. */
-export const ditch = (box, wall, deep, shine, long = 2.3) => [[box, wall, [0, 0.016, -long * 0.38], [0, 0, 0], [7.5, 0.016, long * 0.24], 1, true], [box, deep, [0, 0.016, long * 0.12], [0, 0, 0], [7.5, 0.016, long * 0.76], 1, true],
-  ...[[-2.7, 0.1, 1.5], [-0.9, 0.5, 1.1], [0.8, -0.1, 1.7], [2.6, 0.35, 1.3], [-1.9, 0.75, 0.9], [1.7, 0.8, 0.8]].map(([x, z, w]) => [box, shine, [x, 0.028, z * long / 2.3], [0, 0, 0], [w, 0.012, 0.07], 1, true])];
+/* Två runda ögon med vita, pupill och glimt. y och z = mitten, d = hur långt från mitten i sidled, r = radien. */
+const bead = new THREE.SphereGeometry(1, 10, 7);
+export const eyes = (y, z, d, r, iris = '#22212e') => [-1, 1].flatMap(a => [[bead, '#ffffff', [a * d, y, z], O, [r, r * 1.15, r * 0.6], 1.05], [bead, iris, [a * d * 0.94, y, z + r * 0.42], O, [r * 0.55, r * 0.68, r * 0.35]], [bead, '#ffffff', [a * d * 0.94 + r * 0.2, y + r * 0.3, z + r * 0.72], O, [r * 0.18, r * 0.18, r * 0.12], 1.3]]);
+/* Svarta, blanka ögon med en glimt */
+export const beady = (y, z, d, r, color = '#22212e') => [-1, 1].flatMap(a => [[bead, color, [a * d, y, z], O, [r, r * 1.2, r * 0.6]], [bead, '#ffffff', [a * d + r * 0.3, y + r * 0.45, z + r * 0.47], O, [r * 0.33, r * 0.33, r * 0.2], 1.3]]);
 /* Flyttar, vrider och skalar en färdig lista med delar */
 const placed = (p, r, s) => new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...s)), O = [0, 0, 0], I = [1, 1, 1];
 export const onto = (parts, p, r = O, s = 1) => parts.map(([g, c, a = O, b = O, k = I, glow, flat]) => [g.clone().applyMatrix4(placed(a, b, k)).applyMatrix4(placed(p, r, [s, s, s])), c, O, O, I, glow, flat]);

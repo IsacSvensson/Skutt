@@ -45,12 +45,15 @@ function cleanLimits(v) {
   return JSON.stringify({ jump: num(v.jump, 0.03, 0.3, 'jump'), duck: num(v.duck, 0.05, 0.4, 'duck'), lane: num(v.lane, 0.08, 0.5, 'lane') });
 }
 
-/* Samlingen: sakerna läggs ihop med dem som redan finns, så att två datorer aldrig skriver över varandra */
-const ID = /^[a-z]{1,20}$/, savedOf = text => ({ found: [], pal: null, ...(text && JSON.parse(text)) });
+/* Det spelaren har samlat på sig: fynden, följeslagaren och medaljerna. Allt läggs ihop med det som redan finns, så att två datorer aldrig skriver över varandra. */
+const ID = /^[a-z]{1,20}$/, RANKS = ['brons', 'silver', 'guld'], savedOf = text => ({ found: [], pal: null, medals: {}, ...(text && JSON.parse(text)) });
 function cleanSaved(b, old) {
   if ('found' in b && (!Array.isArray(b.found) || b.found.length > 100)) fail('found');
   const found = [...new Set([...old.found, ...(b.found ?? []).map(v => match(v, ID, 'found'))])]; if (found.length > 200) fail('found');
-  return JSON.stringify({ found, pal: 'pal' in b ? orNull(b.pal, v => match(v, ID, 'pal')) : old.pal });
+  if ('medals' in b && (!b.medals || typeof b.medals !== 'object' || Array.isArray(b.medals))) fail('medals');
+  const medals = { ...old.medals }; for (const [world, rank] of Object.entries(b.medals ?? {})) if (RANKS.indexOf(oneOf(rank, RANKS, 'medals')) > RANKS.indexOf(medals[match(world, ID, 'medals')])) medals[world] = rank;
+  if (Object.keys(medals).length > 40) fail('medals');
+  return JSON.stringify({ found, pal: 'pal' in b ? orNull(b.pal, v => match(v, ID, 'pal')) : old.pal, medals });
 }
 
 /* Frisyr, hårfärg och hudton. Det som saknas får standardvärden eller behåller det gamla. */

@@ -7,6 +7,7 @@ import { paintSign, makeJungle } from './djungel.js';
 import { paintCandySign, makeCandy } from './godis.js';
 import { paintGameSign, makeGame } from './tvspel.js';
 import { fallersFor } from './fallande.js';
+import { ditchesFor } from './diken.js';
 import { paintMusicSign, makeMusic } from './musik.js';
 import { paintPiste, paintStones, paintBiscuit, paintPixels, paintStreet, paintGround } from './bana.js';
 import { air, makeMatte, rootPoints } from './grafik/yta.js';
@@ -108,7 +109,7 @@ function makeWorld(name) {
   const halo = (list, color, size) => { const g = new THREE.BufferGeometry().setFromPoints(list), p = new THREE.Points(g, rootPoints(new THREE.PointsMaterial({ size, map: glowDot, color, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); p.renderOrder = 3; return p; };
   const w = worlds[name] = E.make({ build: (parts, shade) => build(parts, shade, E.gloss), blank, matte: rooted, free: matte, scatter, ground, halo, canvasTexture, box, ball, blob, cyl });
   w.path = tiled(1024, (c, W, H) => E.path(c, W, H, CONFIG.laneX)); w.path.repeat.set(1, 200 / 7.6);
-  for (const [id, k] of Object.entries({ ...w.kinds, ...fallersFor(name, build) })) kinds[id] = { ...k, miljo: name };
+  for (const [id, k] of Object.entries({ ...w.kinds, ...ditchesFor(name, build), ...fallersFor(name, build) })) kinds[id] = { ...k, miljo: name };
   chunks.forEach((c, i) => { const g = w.chunk(i); c.add(c.userData[name] = g); g.userData.far = detailOf(g); g.userData.far(-c.position.z - CHUNK); });
 }
 const signs = {}, signFor = name => (signs[name] ??= canvasTexture(1024, 160, ENV[name].sign));

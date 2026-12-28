@@ -1,6 +1,6 @@
 /* Tangentbord, server som är nere, paus, gäst, omkalibrering, felmeddelanden och föräldrasidan. */
 import assert from 'node:assert/strict';
-import { start, mode, newPlayer, hands } from './lib.mjs';
+import { start, mode, newPlayer } from './lib.mjs';
 const t = await start({ w: 1000, h: 700 }), { page } = t; const dir = process.env.BILDER, shot = n => dir && page.screenshot({ path: `${dir}/${n}.png` });
 try {
   await page.waitForSelector('#nySpelare'); await newPlayer(page, '<b>Uggla</b>'); assert.equal(await page.textContent('#menyNamn'), 'Hej <b>Uggla</b>!'); await shot('meny');
@@ -10,6 +10,9 @@ try {
   await page.click('#fortsatt'); await mode(page, 'spel'); await page.evaluate(() => { snospurten.game.eventDue = { what: 'bonus', level: 2, from: -1 }; }); await page.waitForFunction(() => snospurten.game.scene);
   await page.evaluate(() => { snospurten.game.scene.step = () => { throw new Error('med flit'); }; }); await page.waitForFunction(() => !snospurten.game.scene); const b = await page.evaluate(() => snospurten.game.total);
   await page.waitForFunction(b => snospurten.game.total > b, b, { timeout: 15000 }); assert.ok(t.log.some(l => /med flit/.test(l))); console.log('en trasig scen stoppar inte rundan'); await page.keyboard.press('Escape'); await mode(page, 'paus');
+  // Grafikkortet försvinner en stund: rundan pausar, och bilden kommer tillbaka
+  await page.click('#fortsatt'); await mode(page, 'spel'); await page.evaluate(() => { window.card = snospurten.bild.renderer.getContext().getExtension('WEBGL_lose_context'); card.loseContext(); }); await mode(page, 'paus');
+  await page.evaluate(() => card.restoreContext()); await page.waitForFunction(() => !snospurten.bild.renderer.getContext().isContextLost() && snospurten.bild.renderer.info.render.calls > 20, null, { timeout: 15000 }); console.log('bilden kom tillbaka'); await shot('tillbaka');
   // Servern försvinner: rundan hamnar i kön och skickas senare
   await page.route('**/api/rounds', r => r.abort()); await page.click('#fortsatt'); await page.evaluate(() => { snospurten.game.left = 0.2; }); await mode(page, 'slut'); await page.waitForSelector('#placering:not([hidden])'); assert.match(await page.textContent('#placering'), /så fort den är tillbaka/);
   assert.equal(t.db.raw.prepare('SELECT count(*) n FROM rounds').get().n, 0); await page.unroute('**/api/rounds'); await page.reload(); await page.waitForFunction(() => localStorage.getItem('snospurten.ko') === null); assert.equal(t.db.raw.prepare('SELECT count(*) n FROM rounds').get().n, 1); console.log('kön skickades när servern kom tillbaka');

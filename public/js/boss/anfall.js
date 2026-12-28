@@ -8,15 +8,14 @@ import { build, kinds, setFade } from '../world.js';
 import { blank, ball } from '../grafik/bygg.js';
 import { many } from '../grafik/mangd.js';
 import { spray } from '../grafik/partiklar.js';
-import { blade, curve, dusted, fade, limb, lump, pond, rbox, spin, striped, swirl, swirlBall, turned } from '../former.js';
+import { blade, curve, dusted, eyes, fade, limb, lump, pond, rbox, spin, striped, swirl, swirlBall, turned } from '../former.js';
 import { grid, raise } from '../rutor.js';
 import { game } from '../spel/lage.js';
 import { ATTACKS } from './regler.js';
 
-const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], INK = '#22212e', WHITE = '#ffffff';
+const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], WHITE = '#ffffff';
 export const LATE = 0.25;
 const N = 13, STEP = 0.56, across = i => (i - (N - 1) / 2) * STEP, hash = i => { const q = Math.sin(i * 127.1 + 31.7) * 43758.5453; return q - Math.floor(q); };
-const eyes = (y, z, d, r) => [-1, 1].flatMap(a => [[ball, WHITE, [a * d, y, z], O, [r, r * 1.15, r * 0.55], 1.08], [ball, INK, [a * d * 0.9, y - r * 0.08, z + r * 0.42], O, [r * 0.5, r * 0.62, r * 0.32]], [ball, WHITE, [a * d * 0.9 + r * 0.18, y + r * 0.24, z + r * 0.68], O, [r * 0.17, r * 0.17, r * 0.12], 1.35]]);
 
 /* ---------- Rörelsen ---------- */
 /* Flyttar anfallet och svarar med { t = sekunder sedan det släpptes, eta = sekunder tills det når figuren, z, up = hur mycket det har växt fram }, eller null */

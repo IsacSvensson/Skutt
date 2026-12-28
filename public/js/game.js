@@ -7,7 +7,7 @@ import { Recorder } from './recorder.js';
 import { sound } from './sound.js';
 import { env, burst, moveWorld, setTheme, themeFor, updateTheme, kinds, giveBack } from './world.js';
 import { updateAvatar } from './avatar.js';
-import { ring, shatter } from './effekter.js';
+import { plask, ring, shatter } from './effekter.js';
 import { giveStar, drawPowers, BALL_Z } from './krafter.js';
 import { Gifts } from './gavor/regler.js';
 import { drawGifts, moveGifts, openGift, popShield, resetGifts } from './gavor/gavor.js';
@@ -96,10 +96,12 @@ function runPower(dt) {
   const g = game, w = g.power; if (!w) return;
   w.t += dt;
   // Bollen och jätten når hindren innan figuren gör det. När jätten landar efter ett hopp skakar allt i närheten sönder.
-  const giant = isGiant(), from = giant ? (player.land > 1 - dt * 5 ? -quake() : -2.6) : w.name === 'snoboll' ? BALL_Z : 0;
+  const giant = isGiant(), heavy = giant || w.name === 'snoboll', from = giant ? (player.land > 1 - dt * 5 ? -quake() : -2.6) : w.name === 'snoboll' ? BALL_Z : 0;
   for (const r of g.rows) if (!r.done && r.z >= from) {
     r.done = true; g.total++;                                          // räknas som klarat men loggas inte som en rörelse
-    if (w.name === 'snoboll' || giant) { shake(0.45); for (const o of r.items) if (!giant || !kinds[o.userData.kind].flat) { o.visible = false; shatter(o, 16, 8, 6, giant ? 2.1 : 1); burst(o.position.x || player.x, 1, r.z, 26, env.dust, 8); } sound.smash(); }
+    if (heavy) shake(0.45);
+    if (heavy && r.flat) { sound.splash(); plask(player.x, r.z, kinds[r.kind].splash, 1.6); }              // ett dike går inte att krossa, men det stänker
+    else if (heavy) { for (const o of r.items) { o.visible = false; shatter(o, 16, 8, 6, giant ? 2.1 : 1); burst(o.position.x || player.x, 1, r.z, 26, env.dust, 8); } sound.smash(); }
     cleared();
   }
   if (w.t < w.time) return;
@@ -146,7 +148,7 @@ function cleared() {
 function crashed(row) {
   const g = game;
   g.streak = 0; g.heartCount = 0; player.stumble = 1; g.shake = 1; slowDown(0.12, 0.03);
-  sound.crash(); burst(player.x, row.type === 'high' ? 1.6 : 0.6, 0, 46, env.dust, 8);
+  const wet = kinds[row.kind]?.splash; if (wet) { sound.splash(); plask(player.x, 0.2, wet); } else { sound.crash(); burst(player.x, row.type === 'high' ? 1.6 : 0.6, 0, 46, env.dust, 8); }
   // Hindret går sönder i ett moln av snö eller damm i stället för att glida genom figuren
   const hit = row.blocked.includes(player.lane);
   row.items.filter(o => { const k = kinds[o.userData.kind]; return !k.flat && (k.type !== 'block' || (hit && Math.abs(o.userData.x - CONFIG.laneX[player.lane]) < 0.1)) && !(hit && k.type !== 'block'); }).forEach(o => { o.visible = false; shatter(o, 16, 6); });

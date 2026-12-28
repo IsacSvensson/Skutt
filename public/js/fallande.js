@@ -1,14 +1,14 @@
 /* Sakerna som faller från himlen, två i varje värld. De landar i en fil och ligger sedan kvar som ett vanligt hinder.
    Var och när de faller bestäms av fall() i rules.js, och skuggan ritas i effekter.js. */
 import * as THREE from '/vendor/three/three.module.js';
-import { lump, limb, blade, rbox, turned, spin, dusted, fade, onto } from './former.js';
+import { lump, limb, blade, rbox, turned, spin, dusted, fade, eyes, onto } from './former.js';
 import { meteorParts } from './tvspel.js';
 import { mirrorBall, amp } from './musik.js';
 
 const O = [0, 0, 0], I = [1, 1, 1], P = Math.PI, INK = '#22212e', WHITE = '#ffffff';
 const ball = new THREE.SphereGeometry(1, 16, 11), dot = new THREE.IcosahedronGeometry(1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 18);
 /* Förvånade ögon och en rund mun: sakerna blir lika överraskade som barnen */
-const gape = (y, z, d, r, lip = '#5a1a2a') => [...[-1, 1].flatMap(a => [[ball, WHITE, [a * d, y, z], O, [r, r * 1.2, r * 0.6], 1.08], [dot, INK, [a * d * 0.94, y - r * 0.1, z + r * 0.45], O, [r * 0.5, r * 0.62, r * 0.32]], [dot, WHITE, [a * d * 0.94 + r * 0.2, y + r * 0.22, z + r * 0.72], O, [r * 0.17, r * 0.17, r * 0.12], 1.3]]), [ball, lip, [0, y - r * 2.3, z + r * 0.3], O, [r * 0.62, r * 0.85, r * 0.4]]];
+const gape = (y, z, d, r, lip = '#5a1a2a') => [...eyes(y, z, d, r), [ball, lip, [0, y - r * 2.3, z + r * 0.3], O, [r * 0.62, r * 0.85, r * 0.4]]];
 /* Bitar som sprätt upp runt nedslaget */
 const crumbs = (colors, r = 0.98, s = 0.17) => spin(9, (a, i) => [[lump([[0, 0, 0, s * (0.8 + 0.5 * Math.abs(Math.sin(i * 2.3)))], [s * 0.7, -0.02, 0.03, s * 0.6]], { detail: 2, k: 0.05 }), colors[i % colors.length], [Math.cos(a) * r, s * 0.35, Math.sin(a) * r * 0.85]]]);
 
@@ -40,4 +40,4 @@ const PARTS = {
     diskokula: () => [...onto(mirrorBall(1.02, 7), [0, 1.02, 0], [0.2, 0.4, 0.15]), [cyl, '#c6cedb', [-0.16, 2.06, 0.18], [0.2, 0, 0.15], [0.22, 0.18, 0.22], 1.1], [limb([[-0.18, 2.12, 0.2], [-0.1, 2.5, 0.1], [0.25, 2.55, 0], [0.4, 2.3, 0.1]], 0.035, 6), INK], ...gape(1.25, 0.98, 0.3, 0.18, '#3a2f6a'), ...crumbs(['#f4f7ff', '#ffd9ec', '#a9ecf2', '#ffe9b0'], 1.02, 0.12)],
   },
 };
-export const fallersFor = (name, build) => Object.fromEntries(Object.entries(PARTS[name]).map(([id, parts]) => [id, { type: 'block', move: 'faller', geo: build(parts()) }]));
+export const fallersFor = (name, build) => Object.fromEntries(Object.entries(PARTS[name]).map(([id, parts]) => [id, { type: 'block', move: 'faller', alive: true, geo: build(parts()) }]));

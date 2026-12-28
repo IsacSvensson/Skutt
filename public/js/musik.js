@@ -1,7 +1,7 @@
 /* Musikvärlden: brittisk indierock i moll, med radhusgata, skivaffär, lerig festival, replokal och arena.
    Alla skyltar, instrument och figurer är egna. Högtalare och publik rör sig i en jämn takt. */
 import * as THREE from '/vendor/three/three.module.js';
-import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, curve, ditch, onto } from './former.js';
+import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, curve, onto, eyes } from './former.js';
 import { makeSite } from './mark.js';
 import { makeBeam } from './grafik/yta.js';
 
@@ -54,7 +54,6 @@ export function paintMusicSign(c, w, h) {
 }
 
 export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }) {
-  const eyes = (y, z, d, r, iris = INK) => [-1, 1].flatMap(a => [[ball, WHITE, [a * d, y, z], O, [r, r * 1.15, r * 0.6], 1.05], [dot, iris, [a * d * 0.94, y, z + r * 0.42], O, [r * 0.55, r * 0.68, r * 0.35]], [dot, WHITE, [a * d * 0.94 + r * 0.2, y + r * 0.3, z + r * 0.72], O, [r * 0.18, r * 0.18, r * 0.12], 1.3]]);
   const smile = (y, z, w) => [limb([-1, -0.5, 0, 0.5, 1].map(q => [q * w, y + q * q * w * 0.5, z]), [0.03, 0.06, 0.07, 0.06, 0.03], 7), '#4a1220'], ring = (color, p, r, t = 1, turn = O) => [hoop, color, p, turn, [r, r, t]];
   const jack = (p, w, h, turn = O) => [[rbox(w, h, 0.05, 0.02), WHITE, p, turn], [box, RED, [p[0], p[1], p[2] + 0.02], turn, [w, h * 0.24, 0.05]], [box, RED, [p[0], p[1], p[2] + 0.02], turn, [h * 0.24, h, 0.05]]];
 
@@ -79,17 +78,16 @@ export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }
     gitarr: { type: 'low', geo: build([...onto(guitar(RED), [1.95, 0.66, 0], [0.35, 0, P / 2 + 0.04], 1.62), ...onto(guitar('#2f8fd0', CREAM), [-2.35, 0.55, -0.35], [0.35, 0, -P / 2 - 0.06], 1.05)]) },
     kassettband: { type: 'low', geo: build(onto(tape('#3d3a4e', CREAM), [0, 0.66, 0], [-0.35, 0, 0.02], 0.98)) },
     virveltrummor: { type: 'low', roll: true, geo: build(drum(RED, GOLD), 'form') },
-    lerpol: { type: 'low', flat: true, geo: build([...ditch(box, '#54412f', '#5d8db0', '#e4f6ff'), ...[-1.16, 1.16].flatMap((z, j) => Array.from({ length: 10 }, (_, i) => [lump([[0, 0, 0, 0.26 + 0.08 * Math.sin(i * 2.7 + j)], [0.24, -0.02, 0.06, 0.2]], { detail: 2, k: 0.1, rough: 0.06, freq: 8 }), i % 3 ? '#7a5a3c' : '#8f6c48', [-3.45 + i * 0.76, 0, z + 0.08 * Math.sin(i * 1.9)], O, [1, 0.62, 1]]))]) },
     skylt: { type: 'high', sign: 'musik', signDepth: 0.2, geo: build([...legs, ...truss([-4.3, 3.3, 0], [4.3, 3.3, 0], 0.22), [rbox(7.4, 1.3, 0.34, 0.1), RED, [0, 1.98, 0]], ...[-2.6, 2.6].map(x => [limb([[x, 2.6, 0], [x, 3.2, 0]], 0.05, 5), STEEL]), ...[-3, -1.5, 0, 1.5, 3].flatMap((x, i) => lampCan(x, 3.75, 0.12, [GOLD, PINK, '#7fe6ff', GOLD, PINK][i], -0.6))]) },
     hogtalare: { type: 'high', geo: build([...legs, ...truss([-4.3, 3.3, 0], [4.3, 3.3, 0], 0.22), ...[-2.62, -0.87, 0.87, 2.62].flatMap((x, i) => [...onto(amp(1.68, 1.22, i % 2 ? RED : DARK, i % 2 ? CREAM : '#cdb489', 1, 0.7), [x, 1.44, 0]), ...[-0.55, 0.55].map(q => [limb([[x + q, 2.6, 0], [x + q, 3.15, 0]], 0.03, 4), INK])])]) },
     jattegitarr: { type: 'high', geo: build([...onto(guitar(GOLD, INK), [2.5, 2.05, 0], [0, 0, P / 2], 2.05), ...[-1, 1].flatMap(a => [[turned([[0.72, 0], [0.66, 0.14], [0.12, 0.22]], { sides: 18 }), INK, [a * 4, 0, 0]], [cyl, STEEL, [a * 4, 1.6, -0.1], O, [0.1, 3.1, 0.1]], [ball, RED, [a * 4, 3.2, -0.1], O, [0.2, 0.2, 0.2], 1.1]])]) },
-    telefonkiosk: { type: 'block', geo: build([...booth(), ...eyes(1.62, 0.68, 0.28, 0.17), smile(1.2, 0.68, 0.26)]) },
-    forstarkare: { type: 'block', geo: build([...amp(1.75, 1.42, DARK, '#cdb489', 1, 0.95), ...onto(amp(1.7, 1.2, RED, CREAM, 1, 0.85), [0.03, 1.42, 0], [0, 0.05, 0]), ...onto([...eyes(0, 0, 0.3, 0.17)], [0.03, 2.24, 0.55]), ...onto(vinyl(GOLD), [0.62, 0.42, 0.62], [-0.2, -0.3, 0], 0.4)]) },
-    trumset: { type: 'block', geo: build(kit(TEAL)) },
-    bulldogg: { type: 'block', geo: build(bulldog()) },
+    telefonkiosk: { type: 'block', alive: true, geo: build([...booth(), ...eyes(1.62, 0.68, 0.28, 0.17), smile(1.2, 0.68, 0.26)]) },
+    forstarkare: { type: 'block', alive: true, geo: build([...amp(1.75, 1.42, DARK, '#cdb489', 1, 0.95), ...onto(amp(1.7, 1.2, RED, CREAM, 1, 0.85), [0.03, 1.42, 0], [0, 0.05, 0]), ...onto([...eyes(0, 0, 0.3, 0.17)], [0.03, 2.24, 0.55]), ...onto(vinyl(GOLD), [0.62, 0.42, 0.62], [-0.2, -0.3, 0], 0.4)]) },
+    trumset: { type: 'block', alive: true, geo: build(kit(TEAL)) },
+    bulldogg: { type: 'block', alive: true, geo: build(bulldog()) },
     jukebox: { type: 'block', geo: build(jukebox()) },
-    skoter: { type: 'block', move: 'glid', geo: build(scooter('#7cc4c8')) },
-    mikrofon: { type: 'block', move: 'upp', geo: build(mic()) },
+    skoter: { type: 'block', move: 'glid', alive: true, geo: build(scooter('#7cc4c8')) },
+    mikrofon: { type: 'block', move: 'upp', alive: true, geo: build(mic()) },
     // En kaklad gångtunnel under järnvägen: man ska hålla sig nere hela vägen
     gangtunnel: { type: 'high', tunnel: true, geo: build([...[-1, 1].flatMap(a => [[rbox(1, 1.75, 1.15, 0.06), CREAM, [a * 4.1, 0.8, 0]], [box, TEAL, [a * 4.1, 1.15, 0], O, [1.02, 0.2, 1.17]], ...[0.35, 0.7, 1.45].map(y => [box, '#d5c9ac', [a * 4.1, y, 0], O, [1.015, 0.03, 1.165]])]), [rbox(9.2, 1.1, 1.15, 0.08), BRICK, [0, 2.12, 0]], ...bricks(0, 2.15, 0, 9, 0.75, 1.13, 26, 1), [rbox(9.3, 0.16, 1.25, 0.05), CREAM, [0, 2.72, 0]], [box, TEAL, [0, 1.62, 0], O, [8.3, 0.12, 1.17]], ...[-2.6, 0, 2.6].map(x => [rbox(1.5, 0.1, 0.16, 0.04), GLOW, [x, 1.54, 0.5], O, I, 1.8])]) },
   };

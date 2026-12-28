@@ -273,6 +273,7 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 body:not([data-lage=spel]):not([data-lage=paus]) #hud>:not(#knappar){display:none}
 body:not([data-lage=spel]):not([data-lage=paus]) #pip,body:not(.harKamera) #pip{display:none}
 body:not([data-lage=spel]) .iSpel{display:none}
+body[data-lage=paus] :is(#signal,#vagval){visibility:hidden}   /* inget att göra förrän spelet fortsätter */
 
 /* ---------- Mindre skärmar ---------- */
 @media(max-width:760px){

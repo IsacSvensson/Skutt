@@ -23,7 +23,7 @@ const leap = (s, long, high) => { const k = clamp(1 + s / long, 0, 1); return s 
 const slam = (c, k = 0.55, colors = env.dust) => { shake(k); ring(c.at.x, colors, 26, 9, c.at.z + 1.6); burst(c.at.x, 0.3, c.at.z + 1.8, 26, colors, 9); };
 const side = c => (c.aim > c.at.x + 0.2 ? ['R', 'L', 1] : c.aim < c.at.x - 0.2 ? ['L', 'R', -1] : c.a?.prefer ? ['R', 'L', 1] : ['L', 'R', -1]);
 
-const SNOW = ['#ffffff', '#dcecf8'], PARTY = ['#ffd166', '#ffffff', '#ff8791', '#8fd0ff', '#9be36a'], CANDY = ['#ff5fa8', '#ffe04f', '#58d68a', '#4fc0f5', '#a987ff'], FIRE = ['#ff9420', '#ff3b1f', '#ffe45a'], COLD = ['#59c8ff', '#2f5dff', '#ffffff'];
+const SNOW = ['#ffffff', '#dcecf8'], CANDY = ['#ff5fa8', '#ffe04f', '#58d68a', '#4fc0f5', '#a987ff'], FIRE = ['#ff9420', '#ff3b1f', '#ffe45a'], COLD = ['#59c8ff', '#2f5dff', '#ffffff'];
 
 export const TYPES = {
   /* ---------- Frostjätten: sömnig, tung och förkyld ---------- */

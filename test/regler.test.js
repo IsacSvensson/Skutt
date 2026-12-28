@@ -92,7 +92,7 @@ test('banan drar inte åt något håll', () => {
 });
 test('nästa hinder går att klara i ett steg, med eller utan stjärnorna', () => {
   for (const key of ['fjall', 'tid-90-lugnt']) { const m = modeFrom(key), p = new Planner(); let stars = 0, hands = 0;
-    for (let i = 0; i < 20000; i++) { const from = [...p.maybe], forced = p.force, r = p.next(m.at(i % 500)); const free = [0, 1, 2].filter(l => !r.blocked.includes(l)); for (const l of from) assert.ok(free.some(f => Math.abs(f - l) <= 1), `${from} ${r.blocked}`);
+    for (let i = 0; i < 20000; i++) { const from = [...p.maybe], r = p.next(m.at(i % 500)); const free = [0, 1, 2].filter(l => !r.blocked.includes(l)); for (const l of from) assert.ok(free.some(f => Math.abs(f - l) <= 1), `${from} ${r.blocked}`);
       if (r.star) { r.star.side ? hands++ : stars++; if (r.star.side) assert.ok(r.gapAfter >= 2); assert.equal(p.force, null); } } assert.ok(stars > 1000 && hands > 200); }
 });
 /* Kropp med armar och knän */

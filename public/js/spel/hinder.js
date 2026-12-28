@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 import { clamp, mix, pick, smooth } from '../util.js';
 import { fall, groupOf, introduced, rideBoost, withRide } from '../rules.js';
 import { sound } from '../sound.js';
-import { env, burst, byType, giveBack, kinds, setFade, takeObstacle } from '../world.js';
+import { air, env, burst, byType, giveBack, kinds, setFade, takeObstacle } from '../world.js';
 import { poof, ring } from '../effekter.js';
 import { takeFind } from '../samling.js';
 import { giveStar, takeStar } from '../krafter.js';
@@ -71,10 +71,19 @@ export function placeRow(r, dt) {
     }
     if (k.move === 'glid') o.rotation.z = early > 0 ? 0.09 * Math.sin(early * 9) : o.rotation.z * 0.9;
     o.position.set(x, y, z); o.scale.set(wide, Math.max(0.02, up), wide);
+    if (k.alive) notice(o, x, y ? -99 : z);
+    if (k.live) { near.eta = eta; near.z = z; near.dt = dt; near.side = r.side; near.x = player.x; near.up = player.y; near.t = air.time.value; near.quiet = g.auto; k.live(o, near); }
     o.userData.far(-z - 24); if (k.type === 'high' && z > 0.2 && o.visible) setFade(o, 1 - smooth(0.2, 2.6, z));
     if (k.whirl) o.children.forEach(m => { m.rotation.y -= dt * k.whirl; });
     if (k.roll) o.children.forEach(m => { m.rotation.x += dt * (g.speed * 0.25 + 4); });
   }
+}
+const near = { eta: 0, z: 0, dt: 0, side: 1, x: 0, up: 0, t: 0, quiet: false };   // det som gästerna i dikena behöver veta (se diken.js)
+/* Hindren med ansikte andas, vänder sig mot spelaren och hoppar till när hen smiter förbi. Hoppet rör bara modellen, så hindrets plats är alltid den rätta. */
+function notice(o, x, z) {
+  const beat = Math.sin(air.time.value * 3.4 + x * 2), pass = clamp((z + 2.2) / 3, 0, 1);
+  o.rotation.y = smooth(-22, -9, z) * clamp(Math.atan2(player.x - x, Math.max(1.6, 1.6 - z)), -0.7, 0.7);
+  o.scale.x *= 1 + 0.018 * beat; o.scale.z *= 1 + 0.018 * beat; o.scale.y *= 1 - 0.022 * beat; o.children[0].position.y = 0.24 * Math.sin(pass * Math.PI);
 }
 /* Något har landat framför figuren: en duns, en krans av damm och en liten skakning */
 function landed(x, z) { sound.thud(); shake(0.4); ring(x, env.dust, 16, 5, z); }

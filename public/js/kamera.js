@@ -15,12 +15,14 @@ const SHOTS = {
 export const view = { ang: -2.34, rad: 7.5, h: 1.9, shift: 0, look: V3(0, 1.15, 0), fov: 0, roll: 0, near: 2.6, inside: 0, sx: 0, sy: 0, face: 1, speed: { ang: 0, rad: 0, h: 0, shift: 0, x: 0, y: 0, z: 0, fov: 0, roll: 0, near: 0, inside: 0 } };
 /* Håller kameran innanför vägkanten när den svänger runt figuren, så att inga stolpar eller träd kommer i vägen */
 const KERB = 4, within = x => x / (1 + (x / KERB) ** 4) ** 0.25;
-let turn = -1;      // vilken sida kameran svänger runt på när den visar det som kommer bakifrån
+let turn = -1, faced = false;      // vilken sida kameran svänger runt på när den ska visa figuren framifrån, och om den gör det nu
 
 /* Kritiskt dämpad fjäder: mjuk start, mjukt stopp och aldrig förbi målet */
 function ease(o, key, to, v, vk, soft, dt) {
   const w = 2 / soft, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), d = o[key] - to, t = (v[vk] + w * d) * dt; v[vk] = (v[vk] - w * t) * e; o[key] = to + (d + t) * e;
 }
+/* Så många bildpunkter som är fria ovanför panelen */
+function roomAbove() { const p = document.querySelector('.panel:not([hidden])'), top = p ? p.getBoundingClientRect().top : 0; return Math.max(top, innerHeight * 0.18); }
 let dip = 0, dipV = 0, landed = 0, clock = 0, rush = 0, rise = 0;
 const noise = (t, k) => Math.sin(t * 31 + k * 7.1) * 0.6 + Math.sin(t * 47.3 + k * 3.7) * 0.4;
 
@@ -29,13 +31,16 @@ export function updateCamera(dt) {
   const name = playing ? (scene?.front ? 'bakat' : player.grow > 1.3 && !scene ? 'jatte' : 'spel') : ui.mode === 'kalibrering' && calibration.practice ? 'ovning' : ui.mode === 'ny' ? 'klader' : ui.mode === 'slut' ? 'slut' : 'meny', s = scene?.view ?? SHOTS[name], v = view.speed; clock += dt;
   // Smal skärm: kameran backar så att alla filer får plats
   const far = playing ? clamp(1.15 / aspect, 1, 1.7) : name === 'klader' && narrow ? 1.5 : 1, own = !!scene?.view, soft = calm ? 0.06 : s.soft;
-  if (name === 'bakat' && Math.abs(view.ang) < 0.3) turn = player.lane === 0 ? 1 : -1;
-  ease(view, 'ang', (name === 'bakat' ? s.ang * -turn : s.ang) + (name === 'slut' && !calm ? 0.35 * Math.sin(clock * 0.35) : 0), v, 'ang', soft * 1.15, dt); ease(view, 'rad', s.rad * mix(1, far, s.stay ?? 1), v, 'rad', soft, dt); ease(view, 'h', s.h * mix(1, far, 0.6), v, 'h', soft, dt);
-  const follow = own ? s.follow ?? 0.32 : name === 'spel' || name === 'jatte' ? 0.34 : 0; ease(view, 'shift', s.shift + player.x * follow, v, 'shift', 0.2, dt);
-  ease(view.look, 'x', s.look.x + player.x * Math.min(1, follow * 1.35), v, 'x', 0.17, dt); ease(view.look, 'y', s.look.y, v, 'y', soft, dt); ease(view.look, 'z', s.look.z, v, 'z', soft, dt);
+  // Framifrån: runt på den sida där vägen är bred, eller vidare åt samma håll om kameran redan är på väg
+  const front = Math.abs(s.ang) > 2 && (playing || name === 'slut'); if (front && !faced) turn = Math.abs(view.ang) > 0.3 ? Math.sign(view.ang) : player.x < -1 ? 1 : -1; faced = front;
+  const ang = front ? Math.abs(s.ang) * turn : s.ang; view.ang -= 2 * Math.PI * Math.round((view.ang - ang) / (2 * Math.PI));      // aldrig längsta vägen runt
+  ease(view, 'ang', ang + (name === 'slut' && !calm ? 0.35 * Math.sin(clock * 0.35) : 0), v, 'ang', soft * 1.15, dt); ease(view, 'rad', s.rad * mix(1, far, s.stay ?? 1), v, 'rad', soft, dt); ease(view, 'h', s.h * mix(1, far, 0.6), v, 'h', soft, dt);
+  const follow = own ? s.follow ?? 0.32 : name === 'spel' || name === 'jatte' ? 0.34 : name === 'slut' ? 1 : 0; ease(view, 'shift', s.shift + player.x * follow, v, 'shift', 0.2, dt);
+  const there = clamp(1.35 - Math.abs(view.ang - ang) / 1.2, 0, 1);      // blicken stannar på figuren tills kameran nästan är framme
+  ease(view.look, 'x', mix(player.x, s.look.x + player.x * Math.min(1, follow * 1.35), there), v, 'x', 0.17, dt); ease(view.look, 'y', s.look.y, v, 'y', soft, dt); ease(view.look, 'z', s.look.z * there, v, 'z', soft, dt);
   view.face += ((playing && Math.abs(view.ang) < 1.7 || name === 'ovning' ? 0 : 1) - view.face) * damp(3, dt); if (view.face < 0.002) view.face = 0; updateTheme(0, view.face);   // i menyn lyser solen på ansiktet, i spelet på ryggen
-  // Skjuter bilden åt sidan så att panelen inte täcker figuren
-  const k = damp(3.4, dt); view.sx += ((playing || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing || !narrow ? 0 : 0.27) - view.sy) * k;
+  // Skjuter bilden åt sidan så att panelen inte täcker figuren. På en stående telefon hamnar hen mitt i ytan ovanför panelen.
+  const k = damp(3.4, dt); view.sx += ((playing || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing || !narrow ? 0 : 0.5 - roomAbove() / h / 2) - view.sy) * k;
 
   // Kroppen känns i kameran: den sjunker i landningen, lutar i filbytet och skakar mjukt av en smäll
   if (player.land > landed) dipV -= player.big || player.grow > 2 ? 2.4 : 1.35; landed = player.land;
@@ -44,7 +49,7 @@ export function updateCamera(dt) {
   ease(view, 'roll', s.roll - live * clamp(player.vx * 0.0045, -0.05, 0.05), v, 'roll', 0.14, dt);
   ease(view, 'fov', s.fov + live * (clamp((game.speed - 12) * 0.32, 0, 4.5) + Math.min(9, game.ride?.boost ?? 0) + game.punch * 6), v, 'fov', 0.16, dt);
 
-  ease(view, 'inside', playing && !own ? 1 : 0, v, 'inside', 0.3, dt);
+  ease(view, 'inside', front || playing && !own ? 1 : 0, v, 'inside', 0.2, dt);
   const out = Math.sin(view.ang) * view.rad, px = view.shift + mix(out, within(out), view.inside), pz = Math.cos(view.ang) * view.rad, lift = player.fly;
   rise += (player.y * (own ? s.lift ?? 0 : name === 'jatte' ? 0.4 : 0.07) - rise) * (calm ? 1 : damp(own ? 7 : 40, dt));
   camera.position.set(px + noise(clock, 1) * a * 0.2, view.h + lift * 2.2 + rise + live * dip + noise(clock, 2) * a * 0.2, pz + noise(clock, 3) * a * 0.12);   // följer med upp när figuren flyger

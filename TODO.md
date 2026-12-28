@@ -20,10 +20,6 @@ Att bestämma innan bygget:
 - Ordningen på banorna.
 - Vad som händer med spelare som redan har spelat alla banor, och om en förälder kan låsa upp.
 
-## Medaljerna på servern
-
-Medaljerna från världarnas egna banor sparas per spelare på datorn man spelar på. Spelar ni på flera datorer behöver de ligga på servern, på samma sätt som samlingen.
-
 ## Klart
 
-- Egen speldynamik i alla fem världar, egna bosstrider med final, och en händelse per värld som bara är till för ögat (3.6 och 4.0).
+- Egen speldynamik i alla fem världar, egna bosstrider med final, och en händelse per värld som bara är till för ögat (4.0).

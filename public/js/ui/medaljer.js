@@ -1,19 +1,10 @@
-/* Medaljerna från världarnas egna banor. Den bästa från varje värld sparas på datorn, en omgång per spelare, och visas på världens bild i menyn.
-   Gäster behåller sina så länge sidan är öppen. */
-import { store } from '../util.js';
+/* Medaljerna från världarnas egna banor. Den bästa från varje värld följer med spelaren och visas på världens bild i menyn. */
 import { symbol } from './skarm.js';
 
-export const RANKS = [null, 'brons', 'silver', 'guld'];
-let guest = {};
-const read = who => { if (who.id === null) return guest; try { return JSON.parse(store.get('medalj.' + who.id)) ?? {}; } catch { return {}; } };
-export const medalOf = (who, world) => read(who)[world] ?? null;
+const RANKS = [null, 'brons', 'silver', 'guld'];
+/* Är medaljen a finare än b? Ingen medalj är alltid sämst. */
+export const better = (a, b) => RANKS.indexOf(a ?? null) > RANKS.indexOf(b ?? null);
 export const medalIcon = rank => symbol('medalj', 'medalj ' + rank);
-
-/* Sparar medaljen om den är bättre än den spelaren har */
-export function newMedal(who, world, rank) {
-  const mine = read(who); if (RANKS.indexOf(rank) <= RANKS.indexOf(mine[world] ?? null)) return;
-  mine[world] = rank; if (who.id === null) guest = mine; else store.set('medalj.' + who.id, JSON.stringify(mine)); showMedals(who);
-}
-export function showMedals(who) {
-  const mine = read(who); document.querySelectorAll('input[name=miljo]').forEach(r => { r.parentElement.querySelector('.medalj')?.remove(); if (mine[r.value]) r.parentElement.append(medalIcon(mine[r.value])); });
+export function showMedals({ medals }) {
+  document.querySelectorAll('input[name=miljo]').forEach(r => { r.parentElement.querySelector('.medalj')?.remove(); if (medals[r.value]) r.parentElement.append(medalIcon(medals[r.value])); });
 }
