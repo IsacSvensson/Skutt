@@ -36,7 +36,12 @@ const under = s => !s.gone && Math.abs(player.x - CONFIG.laneX[s.lane]) < C.reac
 /* Kastar upp figuren. from = höjden den lämnar. */
 function launch(HEIGHT, TIME, from, trick = null) { Object.assign(player, { leap: { HEIGHT, TIME, from, trick }, airT: 0, lift: 0 }); }
 function trickNow() { const p = player, name = pick(TRICKS.filter(t => t !== lastTrick)); lastTrick = name; if (name === 'snurr') p.spin = 1; addScore(C.ramp.trickPoints); on.say(SAY[name], 1100); sound.trick(); punch(0.8); burst(p.x, p.y + 1, 0, 26, GOLD, 5); return name; }
-let lastTrick = '', tick = 0, gritty = 0;
+let flight = null, lastTrick = '', tick = 0, gritty = 0;
+
+/* En rad i loggen per ramp och räcke: [nivå, 'ramp', 'trick' | 'flog' | 'forbi']
+   eller [nivå, 'racke', 'klar' | 'av' | 'forbi' | 'avbrutet', sekunder, gånger man rätade upp sig, största lutningen åt rätt håll (1 = gränsen)] */
+const note = (kind, how, ...more) => { const row = [game.level, kind, how, ...more], list = game.tally.tricks; if (list.length < 300) list.push(row); return row; };
+const passed = s => { if (!s.gone && !busy()) note(s.kind === 'ramp' ? 'ramp' : 'racke', 'forbi'); };
 
 /* Ett steg: höjden under figuren, balansen på räcket och manualen */
 export function moveTricks(dt, dist) {
@@ -46,12 +51,12 @@ export function moveTricks(dt, dist) {
     if (busy() && at < 0 && !s.gone) { s.gone = true; if (at > -70) poof(CONFIG.laneX[s.lane], at); hide(s); continue; }
     if (s.kind === 'ramp') {
       if (on0) { s.on = true; ground = slope(at); if (p.airT >= 0 && p.y <= ground) p.airT = -1; }
-      else if (s.on && !s.done && at > s.length) { s.done = true; if (!under(s)) continue; fly(); }
-      if (at > 0) s.done ||= !s.on && at > s.length; continue;
+      else if (s.on && !s.done && at > s.length) { s.done = true; if (!under(s)) { passed(s); continue; } fly(); }
+      if (!s.done && !s.on && at > s.length) { s.done = true; passed(s); } continue;
     }
-    if (on0 && !s.done && !g.grind && at < s.length - 1.5 && p.y <= railHeight(at) + 0.5) { g.grind = { s, balance: new Balance(s.hard, Math.random() < 0.5 ? -1 : 1), from: p.x, t: 0 }; p.airT = -1; p.leap = null; sound.clack(); }
+    if (on0 && !s.done && !g.grind && at < s.length - 1.5 && p.y <= railHeight(at) + 0.5) { g.grind = { s, balance: new Balance(s.hard, Math.random() < 0.5 ? -1 : 1), from: p.x, t: 0, row: note('racke', 'avbrutet', 0, 0, 0) }; p.airT = -1; p.leap = null; sound.clack(); }
     if (g.grind?.s === s) ground = railHeight(at);
-    if (at > s.length) s.done = true;
+    if (at > s.length && !s.done) { s.done = true; if (g.grind?.s !== s) passed(s); }
   }
   if (g.grind) grind(dt); if (g.ride?.manual) manual(dt);
   p.lift = ground > p.lift ? Math.min(ground, p.lift + 14 * dt) : Math.max(ground, p.lift - 9 * dt); while (g.tricks[0] && (g.tricks[0].gone && !g.tricks[0].sink || g.tricks[0].z - g.tricks[0].length > 14)) hide(g.tricks.shift());
@@ -60,12 +65,12 @@ export function moveTricks(dt, dist) {
 function fly() {
   const g = game, p = player, c = C.ramp, trick = !g.auto && g.time - p.lastHop < c.sharp; ring(p.x, env.dust, 14, 4);
   if (g.auto) { p.lift = 0; return launch(0.9, 0.85, c.height); } addScore(c.points); on.nice(c.points); sound.ollie(1); shake(0.25);
-  p.lift = 0; launch(trick ? c.trick : c.up, trick ? c.trickTime : c.time, Math.max(c.height, p.y), trick ? trickNow() : null);
+  p.lift = 0; flight = note('ramp', trick ? 'trick' : 'flog'); launch(trick ? c.trick : c.up, trick ? c.trickTime : c.time, Math.max(c.height, p.y), trick ? trickNow() : null);
 }
 /* Hoppet på brädan. Svarar med true när det är ett trick på en ramp som redan har kastat upp figuren. */
 export function hopOnBoard() {
   const p = player, l = p.leap; if (!l || p.airT < 0) return false;
-  if (!l.trick && l.TIME === C.ramp.time && p.airT < C.ramp.sharp / l.TIME && !game.auto && !game.scene) { const y = arc(p.airT, l); l.trick = trickNow(); l.HEIGHT = C.ramp.trick; const was = l.TIME; l.TIME = C.ramp.trickTime; p.airT *= was / l.TIME; for (let i = 0; i < 8; i++) l.from += y - arc(p.airT, l); }     // höjden är densamma just nu, men bågen blir högre
+  if (!l.trick && l.TIME === C.ramp.time && p.airT < C.ramp.sharp / l.TIME && !game.auto && !game.scene) { const y = arc(p.airT, l); l.trick = trickNow(); if (flight) flight[2] = 'trick'; l.HEIGHT = C.ramp.trick; const was = l.TIME; l.TIME = C.ramp.trickTime; p.airT *= was / l.TIME; for (let i = 0; i < 8; i++) l.from += y - arc(p.airT, l); }     // höjden är densamma just nu, men bågen blir högre
   return true;
 }
 /* Hur mycket spelaren lutar just nu: axlarna framför kameran, eller en pil på tangentbordet */
@@ -73,11 +78,11 @@ const leaning = b => (game.auto ? b.want : clamp(player.lean, -2, 2) + (game.tim
 export function nudge(way) { if (!game.byCamera && way) Object.assign(player, { leanKey: Math.sign(way), leanAt: game.time }); }
 function grind(dt) {
   const g = game, p = player, q = g.grind, { s, balance: b } = q, x = CONFIG.laneX[s.lane]; q.t += dt; p.lane = s.lane; p.lastHop = -9;
-  const said = b.update(dt, leaning(b)); if (g.auto) { if (s.z > s.length - 0.2) { g.grind = null; launch(0.35, 0.45, C.rail.height); } return; }
+  const lean = leaning(b), row = q.row; if (b.want) row[5] = Math.max(row[5], +(lean * b.want).toFixed(2)); const said = b.update(dt, lean); row[3] = +q.t.toFixed(1); row[4] = b.saves; if (g.auto) { if (s.z > s.length - 0.2) { g.grind = null; launch(0.35, 0.45, C.rail.height); } return; }
   if ((tick += dt) > C.rail.tick) { tick = 0; addScore(C.rail.points); sound.gate(2 + Math.min(5, b.saves)); }
   if (said === 'rak') { addScore(C.rail.save); on.nice(C.rail.save); burst(p.x, p.y + 1.2, 0, 14, GOLD, 4); }
-  if (said === 'av') { s.done = s.sink = true; g.grind = null; launch(0.3, 0.4, p.lift); on.say('Hoppsan!', 900); sound.hurt(); return; }
-  if (s.z > s.length - 0.2) { s.done = true; g.grind = null; launch(0.7, 0.6, C.rail.height); addScore(C.rail.done); on.nice(C.rail.done, true); on.say('Boardslide!', 1200); sound.trick(); cheer(); ring(x, GOLD, 22, 5); }
+  if (said === 'av') { row[2] = 'av'; s.done = s.sink = true; g.grind = null; launch(0.3, 0.4, p.lift); on.say('Hoppsan!', 900); sound.hurt(); return; }
+  if (s.z > s.length - 0.2) { row[2] = 'klar'; s.done = true; g.grind = null; launch(0.7, 0.6, C.rail.height); addScore(C.rail.done); on.nice(C.rail.done, true); on.say('Boardslide!', 1200); sound.trick(); cheer(); ring(x, GOLD, 22, 5); }
 }
 
 /* ---------- Manualen ---------- */

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../public/js/config.js';
-import { measure, PoseReader, Settle, PowerReader, RunMeter, StandStill, Practice } from '../public/js/reader.js';
+import { eased, measure, PoseReader, Settle, PowerReader, RunMeter, StandStill, Practice } from '../public/js/reader.js';
 import { ATTACKS, attacks, Fight } from '../public/js/boss/regler.js';
 import { modeFrom, Planner, Chase, Bonus, Events, bonusPlan, fall, freeLane, introduced, withRide, rideBoost } from '../public/js/rules.js';
 import { Recorder } from '../public/js/recorder.js';
@@ -81,6 +81,17 @@ test('loggen förklarar varför ett hinder missades', () => {
   assert.equal(make('high', bump(0.3, -0.25)).why, 'sen'); assert.equal(make('block', () => ({}), false, [1]).why, 'ingen'); assert.equal(make('block', t => ({ lane: t > 0.2 ? 2 : 1 }), false, [1]).why, 'sen');
   const good = make('low', bump(-0.1, 0.2), true); assert.equal(good.why, null); assert.equal(good.curve, null); assert.ok(Math.abs(good.actionMs + 100) < 40);
   assert.ok(JSON.stringify(make('low', bump(0.3, 0.2)).curve).length < 1200);
+});
+
+test('precis när hindret är framme räcker en lite mindre rörelse, men inte annars', () => {
+  const limits = { jump: 0.08, duck: 0.18, lane: 0.25 }, go = (ease, fn) => { const r = calibrated(0.55, limits); r.ease = ease; return run(r, 1.4, fn, 0.55); };
+  const small = t => ({ up: t > 0.5 && t < 0.9 ? Math.min(0.074, (t - 0.5) * 0.6) : 0 }), dip = depth => t => ({ down: t > 0.5 && t < 1 ? Math.min(depth, (t - 0.5) * 1.5) : 0 });
+  const low = { type: 'low', kind: 'log' }, high = { type: 'high', kind: 'skylt' }, palm = { type: 'high', kind: 'palmsvep' };
+  assert.equal(go(null, small).jumps.length, 0); assert.equal(go(high, small).jumps.length, 0); assert.equal(go(low, small).jumps.length, 1);
+  assert.equal(go(null, dip(0.13)).ducks, 0); assert.equal(go(high, dip(0.13)).ducks, 0); assert.equal(go(high, dip(0.165)).ducks, 1); assert.equal(go(palm, dip(0.13)).ducks, 1);
+  for (const ease of [low, high, palm]) { const o = go(ease, () => ({})); assert.equal(o.jumps.length + o.ducks, 0, 'att stå still räknas aldrig'); }
+  for (let i = 0; i < 20; i++) { const r = calibrated(0.55, limits); r.ease = low; const o = run(r, 2, hop(0.2), 0.55); assert.equal(o.jumps.length, 1); assert.equal(o.ducks, 0); }
+  assert.equal(eased({ duck: 0.09 }, 'high', 'palmsvep'), 0.08); assert.equal(eased({ duck: 0.07 }, 'high', 'palmsvep'), 0.07);
 });
 
 /* Samma slumptal varje gång. Annars slår gränserna fel av ren otur någon gång på tusentals körningar. */

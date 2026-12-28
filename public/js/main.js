@@ -9,7 +9,7 @@ import { restLife, updateLife } from './liv/liv.js';
 import { moveAmbience } from './liv/ljudmiljo.js';
 import { updatePal } from './samling.js';
 import { updateAvatar } from './avatar.js';
-import { player, game, jump, setLane, step, show, nextCue, powerReady, usePower, runStep } from './game.js';
+import { arriving, player, game, jump, setLane, step, show, nextCue, powerReady, usePower, runStep } from './game.js';
 import { bigText, showError, ui } from './ui/skarm.js';
 import { people, showPlayers } from './ui/spelare.js';
 import { chooseMiljo, goMenu } from './ui/meny.js';
@@ -52,6 +52,7 @@ function advance(dt, playing) {
 /* En bild: läs av spelaren, för spelet framåt, uppdatera gränssnittet och rita */
 function tick(real, now = performance.now(), visible = true) {
   const playing = ui.mode === 'spel', still = ui.mode === 'paus' || game.waiting;
+  reader.ease = playing ? arriving() : null;       // precis när hindret är framme räcker en lite mindre rörelse
   reader.want = playing && round.counting <= 0 ? nextCue()?.lane ?? null : null;   // hjälper tolkningen när ett kliv hamnar mitt på gränsen
   try { track(performance.now()); } catch (e) { console.error(e); goMenu(); showError('menyFel', 'Kroppsspårningen stannade. Starta kameran igen.'); }
   // Vänta om spelaren har gått ur bild

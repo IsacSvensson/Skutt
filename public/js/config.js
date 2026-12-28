@@ -160,6 +160,8 @@ export const CONFIG = {
   practice: { SHARE: 0.55, TIMEOUT: 14, jump: [0.05, 0.08], duck: [0.09, 0.18], lane: [0.15, 0.30] },
 
   hit: { EARLY: 0.4, LATE: 0.18 },     // tidsmarginal runt hindret, väger upp kamerans fördröjning
+  // Precis när ett hinder är framme räcker en lite mindre rörelse. TIME = sekunder innan, near = del av den vanliga gränsen, kinds = hinder som är snällare än så.
+  ease: { TIME: 0.55, near: 0.85, kinds: { palmsvep: 0.6 }, duckMin: 0.08 },
   jump: { HEIGHT: 1.55, TIME: 0.78 },
   mediapipe: { bundle: vendor('mediapipe/vision_bundle.mjs'), loader: vendor('mediapipe/vision_wasm_module_internal.js'),
     wasm: vendor('mediapipe/vision_wasm_module_internal.wasm'), model: vendor('mediapipe/pose_landmarker_lite.task') },
