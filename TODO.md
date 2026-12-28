@@ -107,8 +107,25 @@ Med några minuters mellanrum delar sig vägen i tre, och man väljer genom att 
 - **När:** två gånger på 10 minuter, fyra på 20 och sex på 30. Det kommer alltid under marschen, och aldrig i början eller slutet.
 - **Ett steg i taget.** Musiken byter takt mjukt. Är man redan på högsta eller lägsta nivån visas bara de vägar som finns.
 - **Landskapet visar valet:** vänster går längs vattnet, mitten rakt fram och höger uppför backen. Alla vägar är lika fina och ger lika många mynt.
-- **Nivån i menyn är bara starten.** Efter passet föreslår spelet nästa pass efter den nivå man slutade på, så ingen fråga behövs efteråt.
+- **Nivån i menyn är bara starten.** Vägvalen ändrar den under passet.
 - **Lugna stunden** har inga vägskäl.
+
+### Avstämning och historik
+
+Efter nedvarvningen kommer en enda fråga: *Hur kändes passet?* Man svarar som i vägskälet, genom att kliva: lätt till vänster, lagom i mitten, tungt till höger. Det går också att trycka på skärmen eller hoppa över frågan.
+
+Svaret och vägvalen bygger nästa förslag tillsammans:
+
+| Kändes | Valde mest *Mer* | Blandat eller rakt fram | Valde mest *Lugnare* |
+|---|---|---|---|
+| Lätt | ett steg tyngre | ett steg tyngre | samma, en gång till |
+| Lagom | börja på nivån man slutade på | nästa pass i tabellen | börja på nivån man slutade på |
+| Tungt | samma, en gång till | ett steg lättare | ett steg lättare |
+
+- **Svaret väger tyngst.** Kändes det tungt blir nästa pass aldrig svårare, vad man än valde på vägen.
+- **Förslaget förklaras kort,** till exempel *Förra passet kändes lätt, så i dag går vi 20 minuter*.
+- **Historiken** visar varje pass med datum, sort, minuter, steg eller repetitioner, vägval och hur det kändes. En enkel kurva visar minuter per vecka. Luckor markeras inte.
+- **Man kan ändra ett svar** eller ta bort ett pass i historiken.
 
 ### Från noll
 
@@ -124,7 +141,7 @@ Resan är 30 pass i egen takt, fem i varje värld. Den har både promenader och 
 | 6 | 30 min, raskt tempo | 20 min, hård |
 
 - **Man väljer var man börjar.** Den som redan är igång kan gå direkt till värld 3 eller 5.
-- **Vägvalen styr nästa förslag.** Valde man mer föreslås ett tyngre pass, valde man lugnare ett lättare. Annars följer det tabellen.
+- **Tabellen är grunden.** Avstämningen avgör om nästa pass följer den, blir lättare eller tyngre.
 - **En sak i taget blir svårare:** längden, tempot eller styrkan, aldrig flera på en gång i samma sorts pass.
 - **Vila:** spelet föreslår en dag mellan två kraftpass, och en promenad eller lugn stund däremellan.
 - **Efter ett uppehåll** föreslår spelet ett kortare pass, utan att nämna hur länge sedan det var. Datum spelar ingen roll, och man förlorar aldrig sin plats.
@@ -166,7 +183,7 @@ Hopp är avstängt från början och slås på med ett val i menyn. Då byts nå
 - Inga kalorier. Utan puls och vikt blir siffran en gissning. Steg och minuter går att mäta.
 - Spelet säger inget om hur kroppen ser ut och bedömer inte rygg eller knän.
 - Före första passet visas en kort text: avbryt om det gör ont eller om du blir yr, och rådfråga vården först om du är osäker på om du bör träna. Knappen *Avsluta lugnt* finns alltid och går direkt till nedvarvningen.
-- Vägvalen är privata. De syns inte för andra spelare och följer inte med i loggen från föräldrasidan.
+- Vägvalen, svaren och historiken är privata. De syns inte för andra spelare och följer inte med i loggen från föräldrasidan.
 - Menyn och färgerna är lugnare än i barnens lägen. Inga skakningar, blixtar eller stora utrop.
 
 ### Så kan det byggas
@@ -180,7 +197,7 @@ Hopp är avstängt från början och slås på med ett val i menyn. Då byts nå
 - **Musiken görs i koden,** som i Taktbanan. Där finns redan trummor och bas som följer en takt. Ett pass på 30 minuter behöver betydligt mer variation än den banan har.
 - **Rösten är datorns egen.** Den räcker för *Nu knälyft*, men låter troligen för stel för yoga. Alternativet är att spela in en egen röst, och då får spelet sina första ljudfiler.
 - **Passet är en scen** (`scener/scen.js`) med reglerna i en egen fil utan three.js.
-- **Läget får egna nycklar,** till exempel `promenad-20-lagom`, `kraft-10-latt` och `lugn-10`. De behövs i `modeFrom` i `rules.js` och i `MODE` i `server/db.js`. Steg, minuter, nivån man slutade på och platsen i Resan sparas per spelare, på servern och i `statisk/api.js`.
+- **Läget får egna nycklar,** till exempel `promenad-20-lagom`, `kraft-10-latt` och `lugn-10`. De behövs i `modeFrom` i `rules.js` och i `MODE` i `server/db.js`. Varje pass sparas med sort, minuter, steg eller repetitioner, vägval, slutnivå och svaret, och platsen i Resan sparas per spelare. Det görs på servern och i `statisk/api.js`.
 - **Svårigheten i Fjälltoppen** påverkas aldrig av passen.
 - **Mynt:** blir butiken av ger ett pass 4 mynt per minut, som Fjälltoppen.
 
@@ -206,7 +223,8 @@ Steg 1 avgör om resten är värt att bygga.
 - [ ] Gör den strängare kalibreringen, paus, *Hoppa över* och säkerhetstexten.
 - [ ] Stäng av superkrafter, hinder, topplista och svårighet i läget.
 - [ ] Bygg vägskälet med tre vägar, med test, och låt takten och musiken följa valet.
-- [ ] Bygg *Avsluta lugnt*, och visa steg och minuter efteråt.
+- [ ] Bygg *Avsluta lugnt*, avstämningen, och visa steg och minuter efteråt.
+- [ ] Spara passen från början i `server/db.js` och `statisk/api.js`, så att historiken blir hel, och utöka `test/statisk.test.js`.
 
 **3. Kraftpasset**
 
@@ -221,11 +239,11 @@ Steg 1 avgör om resten är värt att bygga.
 - [ ] Lägg till resten av rörelserna och passen på 20 och 30 minuter.
 - [ ] Mer musik, så att 30 minuter inte blir enformigt.
 - [ ] Låt världen svara på takten.
-- [ ] Spara steg och minuter per spelare i `server/db.js` och `statisk/api.js`, och utöka `test/statisk.test.js`.
+- [ ] Gör historiken, med kurvan för minuter per vecka.
 
 **5. Resan**
 
-- [ ] Skriv reglerna för nästa förslag i en egen fil, med test för mer, lugnare och uppehåll.
+- [ ] Skriv reglerna för nästa förslag i en egen fil, med test för alla nio rutorna i tabellen och för uppehåll.
 - [ ] Planera de 30 passen efter tabellen.
 - [ ] Gör en karta där man ser hur långt man har kommit.
 
