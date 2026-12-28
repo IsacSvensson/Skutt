@@ -18,7 +18,17 @@ export function chooseMiljo(name) {
   setMiljo(name); document.body.dataset.varld = env.name; $('energi').querySelector('use').setAttribute('href', env.name === 'musik' ? '#i-not' : '#i-stjarna'); $('bollNamn').textContent = env.ball; dress(people.who); showFace(); showTurns(); resetRound({ auto: true });
   document.querySelector(`input[name=miljo][value=${env.name}]`).checked = true;
 }
-document.querySelectorAll('input[name=miljo]').forEach(r => { r.onchange = () => { store.set('miljo', r.value); chooseMiljo(r.value); }; });
+/* Bytet tonas. Webbläsaren sköter toningen själv, så att den flyter på medan den nya världen byggs.
+   Trycker någon på något annat under tiden görs bytet klart först, så att en runda aldrig börjar i fel värld. */
+let wanted = null;
+function finishChange() {
+  if (!wanted) return; const name = wanted; wanted = null; chooseMiljo(name);
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (!wanted) delete document.body.dataset.byter; }));
+}
+document.querySelectorAll('input[name=miljo]').forEach(r => { r.onchange = () => {
+  store.set('miljo', wanted = r.value); Object.assign(document.body.dataset, { varld: r.value, byter: '' }); setTimeout(() => { if (wanted === r.value) finishChange(); }, 170);
+}; });
+addEventListener('click', e => { if (!e.target.closest?.('.varldar')) finishChange(); }, true);
 
 /* Valen av bossar, äventyr, jakter och bonusbanor sparas också på datorn */
 for (const id of ['egen', 'bonus', 'jakter', 'bossar']) { $(id).checked = store.get(id) !== 'av'; $(id).onchange = () => store.set(id, $(id).checked ? 'på' : 'av'); }

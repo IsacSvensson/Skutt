@@ -72,7 +72,7 @@ const orient = (mesh, right, up) => { const z = tmp.crossVectors(right, up).norm
 export const twirl = spin => (spin > 0 ? smooth(0, 1, 1 - spin) * Math.PI * 2 : 0);
 
 let riding = 0, rideKind = 'skateboard', deck = 0, sway = 0, bob = 0, bobV = 0, lastY = 0, tall = 1, tallV = 0, own = 0, ownName = 'vila', gesture = null, gestureAt = 0, hopping = false, hop = 0, hopSide = -1, watch = 0, watchFor = 1, yaw = 0;
-/* Fötternas nedslag sedan förra bilden: [x, sida]. Används för spår och damm. */
+/* Fötternas nedslag sedan förra bilden: [x, sida], där sidan är −1 eller 1 gånger figurens storlek. Används för spår och damm. */
 export const steps = [];
 
 /* p = { x, y, vx, air 0-1, airT, duck, stumble, fly, spin, turn, ride, cadence, auto, idle } och det som scener kan ändra, se freeBody i spel/lage.js */
@@ -117,7 +117,7 @@ export function updateAvatar(dt, p) {
     spot.copy(chest).addScaledVector(s.shoulders, sign[n] * LEN.shoulder); chain('uarm' + n, 'farm' + n, LEN.uarm);
     spot.set(sign[n] * LEN.hip, hipY, 0); chain('thigh' + n, 'shin' + n, LEN.thigh);
     parts['foot' + n].position.copy(parts['shin' + n].position).addScaledVector(s.dirs['shin' + n], LEN.shin); parts['foot' + n].quaternion.setFromEuler(twist.set(s.foot[n], sign[n] * -0.1, 0));
-    if (!p.idle && !w && air < 0.05 && !fly && own < 0.5) { const f = n === 'L' ? 0 : 0.5; if (Math.floor(was - f) !== Math.floor(c.g - f)) steps.push([p.x + sign[n] * LEN.hip, sign[n]]); }
+    if (!p.idle && !w && air < 0.05 && !fly && own < 0.5) { const f = n === 'L' ? 0 : 0.5; if (Math.floor(was - f) !== Math.floor(c.g - f)) steps.push([p.x + sign[n] * LEN.hip * (p.size ?? 1), sign[n] * (p.size ?? 1)]); }
   }
   tmp3.copy(s.torso).lerp(UP, 0.72).normalize(); parts.head.position.copy(chest).addScaledVector(s.torso, 0.085); orient(parts.head, s.head, tmp3);
 

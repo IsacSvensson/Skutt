@@ -6,7 +6,7 @@ import { sound } from '../sound.js';
 import { burst, env, setTheme, themeFor } from '../world.js';
 import { ring } from '../effekter.js';
 import { drawBonus, hideBonus, showBonus } from '../bonus.js';
-import { addEnergy, addScore, cheer, game, heal, on, player } from '../spel/lage.js';
+import { addEnergy, addScore, cheer, game, heal, on, player, steady } from '../spel/lage.js';
 import { clearAhead } from '../spel/hinder.js';
 import { Scene } from './scen.js';
 
@@ -29,8 +29,8 @@ export class BonusTrack extends Scene {
   step(dt, dist, clear) {
     const g = game, p = player, f = this.rules, c = CONFIG.bonus, now = super.step(dt, dist, clear);
     if (now === 'in') {
-      f.fill(bonusPlan(p.lane, g.hearts < g.mode.hearts)); for (const i of f.items) { i.z = -g.speed * (c.intro + i.t); i.x = CONFIG.laneX[i.lane] + i.side * 0.65; }
-      showBonus(g.speed, c.intro); setTheme(CONFIG.miljo[env.name].glow); sound.bonus(); on.say(CONFIG.miljo[env.name].bonus + '!', 1900); this.tell('in');
+      f.fill(bonusPlan(p.lane, g.hearts < g.mode.hearts)); const speed = steady(); for (const i of f.items) { i.z = -speed * (c.intro + i.t); i.x = CONFIG.laneX[i.lane] + i.side * 0.65; }
+      showBonus(speed, c.intro); setTheme(CONFIG.miljo[env.name].glow); sound.bonus(); on.say(CONFIG.miljo[env.name].bonus + '!', 1900); this.tell('in');
     }
     for (const i of f.items) {
       i.z += dist; if (i.taken !== undefined || i.gone || i.z < (i.free ? -g.speed * 0.22 : -0.3)) continue;

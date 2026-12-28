@@ -15,4 +15,11 @@ export function photo(scene, camera, w, h = w) {
 }
 /* Studioljus: en varm lampa snett framifrån och ljus från himmel och golv */
 export function studioLights(scene, from = [-2, 3, -4]) { const key = new THREE.DirectionalLight('#fff1dc', 3.1); key.position.set(...from); scene.add(key, new THREE.HemisphereLight('#dcecff', '#c8b4b0', 1.7)); return key; }
+/* Bilden av en enda sak. Alla fyller sin ruta lika mycket. shade = ett material i stället för sakens eget, till exempel en skugga. */
+const booth = new THREE.Scene(), eye = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
+export function snapshot(thing, size, shade = null) {
+  if (!booth.children.length) studioLights(booth, [-2, 4, 4]);
+  booth.add(thing); booth.overrideMaterial = shade; const b = new THREE.Box3().setFromObject(thing, true), mid = b.getCenter(new THREE.Vector3()), big = b.getSize(new THREE.Vector3());
+  eye.position.set(mid.x, mid.y + 0.15, mid.z + big.z / 2 + Math.max(big.x, big.y) * 2.65); eye.lookAt(mid); const shot = photo(booth, eye, size); booth.remove(thing); return shot;
+}
 export function toCanvas(img, className = '') { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; if (className) c.className = className; c.setAttribute('aria-hidden', 'true'); c.getContext('2d').putImageData(img, 0, 0); return c; }

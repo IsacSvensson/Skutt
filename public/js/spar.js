@@ -20,7 +20,7 @@ const attr = name => { const a = new THREE.InstancedBufferAttribute(new Float32A
 const flat = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, uniforms = { uBend: air.bend, uShape: { value: 0 }, uGrow: { value: 0 }, uSize: { value: 0.2 }, uSide: { value: 1 } };
 const print = new THREE.ShaderMaterial({ ...flat, uniforms,
   vertexShader: `attribute vec4 aPlace, aTint; uniform vec2 uBend; uniform float uGrow, uSize; varying vec2 vAt; varying float vAge; varying vec4 vTint;
-    void main() { vAge = aPlace.w; if (vAge >= 1.) { gl_Position = vec4(3.); return; } vAt = position.xz * vec2(sign(aPlace.y), 1.); vTint = aTint; float s = uSize * (1. + uGrow * (1. - (1. - vAge) * (1. - vAge)));
+    void main() { vAge = aPlace.w; if (vAge >= 1.) { gl_Position = vec4(3.); return; } vAt = position.xz * vec2(sign(aPlace.y), 1.); vTint = aTint; float s = uSize * abs(aPlace.y) * (1. + uGrow * (1. - (1. - vAge) * (1. - vAge)));
       vec4 mvPosition = viewMatrix * vec4(position.x * s + aPlace.x, .022, position.z * s * (uGrow > 0. ? 1. : 1.5) + aPlace.z, 1.); ${BEND} gl_Position = projectionMatrix * mvPosition; }`,
   fragmentShader: `uniform float uShape; varying vec2 vAt; varying float vAge; varying vec4 vTint;
     float oval(vec2 p, vec2 r) { return smoothstep(1.06, .94, length(p / r)); }

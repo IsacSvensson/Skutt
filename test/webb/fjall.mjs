@@ -7,7 +7,7 @@ try {
   await page.evaluate(() => { P.jump = 0.12; P.play = true; snospurten.CONFIG.climb.levelTime = 7; snospurten.CONFIG.boss.every = 99; });  // ett barn som hoppar lågt, snabba nivåer
   await page.click('#startKamera'); await mode(page, 'kalibrering'); await hands(page, 'räknar'); await mode(page, 'spel', 40000);
   const limits = await page.evaluate(() => snospurten.who.limits); console.log('gränser efter övningen', limits); assert.ok(limits.jump < 0.09 && limits.duck > 0.12 && limits.duck < 0.2 && limits.lane < 0.25);
-  await page.waitForFunction(() => snospurten.game.level >= 6 || document.body.dataset.lage === 'slut', null, { timeout: 120000 });
+  await page.waitForFunction(() => snospurten.game.level >= 6 || document.body.dataset.lage === 'slut', null, { timeout: 200000 });
   const mid = await page.evaluate(() => ({ level: snospurten.game.level, cleared: snospurten.game.cleared, total: snospurten.game.total, hearts: snospurten.game.hearts, jumps: snospurten.reader.jumps, early: snospurten.reader.earlyJumps, fel: snospurten.reader.falseStarts, fps: Math.round(snospurten.tracker.fps) })); console.log('mitt i', mid);
   assert.ok(mid.level >= 6 && mid.cleared / mid.total > 0.9, 'spelaren klarade inte banan');
   await page.evaluate(() => { P.play = false; }); await mode(page, 'slut', 90000); await page.waitForSelector('#placering:not([hidden])'); console.log(await page.textContent('#slutRubrik'), '|', await page.textContent('#placering'));

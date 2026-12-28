@@ -35,6 +35,7 @@ export class Scene {
   get view() { return null; }                  // egen kameravinkel, se grafik/tagning.js
 
   /* ---------- Gången ---------- */
+  next = null;                                 // scenen som tar vid direkt efter den här
   begin() {}
   /* Räknar ett steg. clear = banan är fri från vanliga hinder. Svarar med det nya läget när det ändras. */
   step(dt, dist, clear) { return this.rules.update(dt, clear); }

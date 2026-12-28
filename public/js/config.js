@@ -43,6 +43,9 @@ export const CONFIG = {
      calm = hur ofta en nivå är utan händelse, other = hur ofta det blir den andra sorten än sist.
      Händelsen börjar någonstans mellan after[0] och after[1] av nivån. Den första kommer tidigt (first), så att även den som får korta rundor hinner vara med. */
   events: { from: 2, calm: 0.3, other: 0.65, first: [0.02, 0.12], after: [0.15, 0.6] },
+  /* Vägskälet: från nivån from får man ofta (share) välja mellan två saker. Portarna står time sekunder bort, och close sekunder innan man är framme är valet gjort.
+     secret = samma sak för den hemliga porten i en frågebubbla. */
+  paths: { from: 3, share: 0.55, time: 4.6, close: 0.6, secret: 2.6 },
 
   /* Bonusbanan: inga hinder, bara saker att samla. rest = sekunder mellan två grupper, step = mellan två saker i en grupp.
      Det som är i luften tas med ett hopp (jump = hur sent det räknas) eller en uppsträckt hand. På slutet kommer en skatt som alla får.
@@ -60,6 +63,12 @@ export const CONFIG = {
   /* Livet runt banan, bara för ögat: flockar som sitter på vägen och lyfter när någon kommer, och skådespel i världen.
      first = sekunder till det första i rundan, every = sekunder mellan dem. Tiden går bara när inget annat pågår. */
   liv: { flock: { first: 7, every: [13, 24] }, show: { first: 17, every: [30, 48] }, weather: { first: 32, every: [40, 65] } },
+
+  /* Frågebubblorna: de svävar i en fil mellan hindren, och ingen vet vad som är i dem.
+     first = sekunder till den första i rundan, every = sekunder mellan dem, again = om man missade den, cue = så länge i förväg pilen visas. share = hur ofta varje sak kommer.
+     jatte = man växer till size och trampar sönder allt i time sekunder. Var apart:e meter kommer något extra att trampa på, och ett hopp skakar sönder det som är närmare än quake meter. magnet = alla stjärnor inom reach meter flyger till en,
+     och det regnar stars extra. skold = tål en krock. port = en hemlig väg till bonusbanan. */
+  gifts: { first: 14, every: [26, 42], again: [9, 15], cue: 1.8, points: 10, share: { jatte: 3, magnet: 3, skold: 2.5, hjarta: 2, port: 1 }, jatte: { time: 6, size: 3.4, quake: 18, near: 12, apart: 4, points: 5, leap: { HEIGHT: 3.4, TIME: 0.95 } }, magnet: { time: 9, reach: 18, pull: 0.5, stars: 24 } },
 
   /* Jakten: något kommer bakifrån. Banan är fri och man springer på stället i run sekunder.
      Varje rörelse ger försprång (push), och jägaren tar in hela tiden (drag). I loggen ger spelarna ungefär en rörelse i sekunden,

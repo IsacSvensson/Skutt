@@ -42,6 +42,18 @@ export function fit() {
   const q = kvalitet.now, ratio = Math.min(devicePixelRatio || 1, 2, MOST / Math.max(w, h)); size = { w, h };
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); bild.resize(w * ratio, h * ratio, q); return size;
 }
+/* Ritar saker en gång på en yta av några få bildpunkter. Då har grafikkortet redan form, färger och program på plats när de ska synas på riktigt.
+   Annars står bilden still ett ögonblick första gången, för varje ny sorts yta måste översättas till kortets eget språk. */
+let thumb = null;
+export async function preload(things) {
+  if (!things.length || !bild.target) return; const samples = bild.samples; if (thumb?.samples !== samples) { thumb?.dispose(); thumb = new THREE.WebGLRenderTarget(4, 4, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, samples, resolveDepthBuffer: false }); }
+  // Kan webbläsaren översätta vid sidan om väntar vi på den, annars görs det direkt
+  const aside = renderer.extensions.has('KHR_parallel_shader_compile'); renderer.setRenderTarget(thumb); const ready = things.map(t => (aside ? renderer.compileAsync(t, camera, scene) : renderer.compile(t, camera, scene))); renderer.setRenderTarget(null); await Promise.all(ready);
+  const was = [], loose = things.filter(t => !t.parent), hide = scene.children.filter(c => c.visible && !c.isLight); for (const c of hide) c.visible = false; if (loose.length) scene.add(...loose);
+  for (const t of things) t.traverse(o => { was.unshift([o, o.visible, o.frustumCulled, o.count]); o.visible = true; o.frustumCulled = false; if (o.isInstancedMesh) o.count ||= 1; });
+  renderer.setRenderTarget(thumb); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  for (const [o, visible, culled, count] of was) { o.visible = visible; o.frustumCulled = culled; if (o.isInstancedMesh) o.count = count; } for (const c of hide) c.visible = true; if (loose.length) scene.remove(...loose);
+}
 const lit = new THREE.Color();
 /* Ljuset på partiklarna: ungefär det en vit yta får på framsidan */
 export function draw(dt) {

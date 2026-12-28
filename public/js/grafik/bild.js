@@ -65,10 +65,13 @@ export class Bild {
   }
   /* Släcker ljuset: 1 = tänt, 0 = svart. Anropas för varje bild så länge det ska vara släckt, sedan tänds det igen av sig självt. */
   dim(v) { this.look.fade.value = v; this.dimmed = true; }
+  /* Ett ljussken över hela bilden som tonar bort på time sekunder. Färgen blandas ut med vitt, så att det aldrig blir en stark färgad blink. */
+  flash(color, v = 0.85, time = 0.5) { const c = new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.7); this.look.flash.value.set(c.r, c.g, c.b, v); this.fading = v / time; }
   draw(material, to) { this.tri.material = material; this.renderer.setRenderTarget(to); this.renderer.render(this.flat, this.eye); }
   render(dt = 0) {
     const { renderer: r, target, steps, look } = this; r.info.reset(); look.time.value = (look.time.value + dt) % 600;
     if (this.dimmed) this.dimmed = false; else if (look.fade.value < 1) look.fade.value = Math.min(1, look.fade.value + dt * 2.6);
+    const f0 = look.flash.value; if (f0.w > 0) f0.w = Math.max(0, f0.w - dt * this.fading);
     r.setRenderTarget(target); r.clear(); r.render(this.scene, this.camera);
     if (steps.length && look.glow.value > 0.01) {
       let from = target; for (const s of steps) { const q = this.down.uniforms; q.tMap.value = from.texture; q.uPx.value.set(1 / from.width, 1 / from.height); q.uMasked.value = from === target ? 1 : 0; this.draw(this.down, s); from = s; }

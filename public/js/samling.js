@@ -2,7 +2,7 @@
    Bara för nöjet. Ingenting här påverkar poäng, fart eller hinder. Vilka som hör till vilken värld står i config.js. */
 import { clamp, damp, calmMotion } from './util.js';
 import { THREE, Mesh, Group, scene, build, matte, makeMatte } from './world.js';
-import { photo, studioLights, toCanvas } from './grafik/foto.js';
+import { snapshot, toCanvas } from './grafik/foto.js';
 import { lump, limb, blade, rbox, turned, spin, fade, swirlBall, striped, onto, tier } from './former.js';
 
 const O = [0, 0, 0], I = [1, 1, 1], P = Math.PI, WHITE = '#ffffff', INK = '#22212e', GOLD = '#ffc63a', RED = '#e0314a';
@@ -69,21 +69,18 @@ const PALS = {
 
 /* ---------- Former och bilder ---------- */
 const geos = {}, geoOf = (id, parts) => (geos[id] ??= build(parts(), 'form'));
-const findGeo = id => geoOf(id, FINDS[id]);
+export const findGeo = id => geoOf(id, FINDS[id]);
 export function makePal(id, material = matte) {
   const g = new Group(), p = PALS[id], add = (name, parts, at = O) => { const m = new Mesh(geoOf(id + name, parts), material); m.position.set(...at); m.castShadow = true; g.add(m); return m; };
   add('', p.body); g.userData = { legs: p.at.map(at => add('.ben', p.leg, at)), tail: p.tail ? add('.svans', p.tail[1], p.tail[0]) : null }; return g;
 }
 /* Små bilder till menyn, ritade med spelets egna former. Den som inte är hittad visas som en skugga. */
-const booth = new THREE.Scene(), eye = new THREE.PerspectiveCamera(24, 1, 0.1, 20), shade = new THREE.MeshBasicMaterial({ color: '#a9c9e0' }), icons = {}, SIZE = 144;
-studioLights(booth, [-2, 4, 4]);
+const shade = new THREE.MeshBasicMaterial({ color: '#a9c9e0' }), icons = {};
 export function icon(id, known = true) {
   const img = icons[id + known] ??= (() => {
     const pal = !!PALS[id], thing = pal ? makePal(id, makeMatte()) : new Mesh(findGeo(id), makeMatte());
     if (pal) { thing.rotation.y = P + 0.6; } else thing.rotation.set(0.12, -0.35, 0);
-    booth.add(thing); booth.overrideMaterial = known ? null : shade; const b = new THREE.Box3().setFromObject(thing, true), mid = b.getCenter(new THREE.Vector3()), big = b.getSize(new THREE.Vector3());   // alla fyller sin ruta lika mycket
-    eye.position.set(mid.x, mid.y + 0.15, mid.z + big.z / 2 + Math.max(big.x, big.y) * 2.65); eye.lookAt(mid);
-    const shot = photo(booth, eye, SIZE); booth.remove(thing); return shot;
+    return snapshot(thing, 144, known ? null : shade);
   })();
   return toCanvas(img, 'bild');
 }

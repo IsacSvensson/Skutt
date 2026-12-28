@@ -1,0 +1,95 @@
+# Så är spelet byggt
+
+För den som ska ändra i koden. Hur man spelar och installerar står i `README.md`.
+
+## Grunden
+
+- Vanliga ES-moduler direkt i webbläsaren, inget byggsteg. `npm run vendor` kopierar three.js, MediaPipe och typsnitten till `public/vendor`, så att spelet klarar sig helt utan internet.
+- Kamerabilden tolkas i webbläsaren och lämnar aldrig datorn. Inga anrop går någon annanstans än till den egna servern, och webbtesterna kontrollerar det.
+- Alla modeller, bilder och ljud räknas fram i koden. Det finns inga modell- eller ljudfiler.
+- Reglerna är skilda från bilden. `rules.js`, `reader.js` och alla filer som heter `regler.js` vet inget om three.js eller ljudet och testas i Node.
+- Alla värden som är tänkta att justeras finns i `config.js`, med tider i sekunder och avstånd i meter.
+
+## En bild i taget
+
+`main.js` driver allt i `tick()`:
+
+1. `track()` läser av kameran. `reader.js` gör om kroppspunkterna till hopp, duckning och fil.
+2. `step(dt)` i `game.js` räknar framåt i små steg utan att rita: fart, hinder, scen, figur, omdöme och poäng.
+3. `show(dt)` ställer allt på plats, en gång per bild.
+4. Effekter, djurliv, följeslagare, HUD, bakgrundsljud och kamera uppdateras.
+5. `draw(dt)` i `grafik/ritare.js` ritar.
+
+Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet anropar till exempel `on.heart()`, och `ui/hud.js` bestämmer hur det syns.
+
+## Var saker finns
+
+| Mapp eller fil | Innehåll |
+|---|---|
+| `game.js`, `spel/` | Rundans gång, läget just nu och hindren |
+| `rules.js` | Svårighetskurvan, vilka hinder som kommer, jakten, bonusbanan, vägskälen och vad som händer på varje nivå |
+| `tracker.js`, `reader.js`, `recorder.js` | Kameran, rörelsetolkningen och loggen |
+| `scener/` | Det som tar över banan en stund: boss, jakt, bonusbana och vägskäl |
+| `egna/` | Världarnas egna banor: Slalombacken, Lianerna, Geléhoppet, 2D-läget och Taktbanan |
+| `boss/` | Bossarnas regler, anfall, former och personligheter |
+| `gavor/` | Frågebubblorna: jätten, magneten, skölden, hjärtat och den hemliga porten |
+| `portal.js` | Portarna i vägskälen |
+| `liv/` | Allt som bara är till för ögat och örat: djur, skådespel, väder som drar förbi och bakgrundsljud |
+| `vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js` | De fem världarna: hinder, landmärken och växter |
+| `world.js`, `teman.js`, `himmel.js`, `mark.js`, `bana.js` | Banan, byte av värld, de 20 temana, himlarna och marken |
+| `former.js`, `grafik/bygg.js` | Grundformerna, och hur de slås ihop till en modell med färg, skuggor och blankhet i varje hörn |
+| `grafik/` | Ytor, bildkedja, himmel, väder, vatten, partiklar, kvalitet och fotostudion |
+| `karaktar.js`, `ansikte.js`, `rorelser.js`, `avatar.js`, `tyg.js` | Figurerna: utseende, min, hållningar, rörelser och tyg |
+| `kamera.js`, `grafik/tagning.js` | Kameraregin. Varje läge är en tagning som beskrivs från figuren. |
+| `effekter.js`, `spar.js`, `krafter.js`, `samling.js` | Skärvor, damm, spår, superkrafter, färdmedel, fynd och följeslagare |
+| `forbered.js` | Bygger det som annars hade byggts mitt i spelet |
+| `ui/` | Menyer, spelare, kalibrering, runda, HUD, resultat och tangentbord |
+
+## Scener
+
+Bossen, jakten, bonusbanan, vägskälet och de egna banorna är scener. Spelet känner bara till gränssnittet i `scener/scen.js`: om vanliga hinder får komma, vad signalen visar, hur kameran står, när det är slut och vilken scen som tar vid. En ny scen är en ny klass i en egen fil och en rad i `scener/scener.js`.
+
+En egen bana ärver från `OwnTrack` i `egna/bana.js`. Reglerna är en lista med moment i `egna/regler.js`, med en tid och en rörelse var. Loggen, medaljen, signalerna och poängen följer med.
+
+## Rörelser som får användas
+
+Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stället. Superkrafternas rörelser, armarna rakt ut och händerna på huvudet, läses bara av när kraften är laddad och ingen scen pågår. En ny mekanik ska bygga på det som finns och aldrig gå att förväxla med något annat som kan göras samtidigt.
+
+## Grafiken
+
+- **En modell är ett ritanrop.** `build()` slår ihop alla delar och bakar in skuggning. Många likadana saker läggs i en `InstancedMesh` med `scatter()` eller `many()`.
+- **Alla ytor kommer från `makeMatte()`** i `grafik/yta.js`. Där finns skuggkanten, blänket, glittret, vinden och vägens krökning. En egen shader måste ha med `BEND`, annars ligger den fel mot marken.
+- **Glöd är en mask, inte en ljusstyrka.** Bildens fjärde kanal säger hur mycket varje punkt glöder. Därför lyser lyktor och neon men aldrig snön.
+- **Hela bilden ändras på ett ställe,** `bild.look` i `grafik/bild.js`: färgton per tema, värmedaller, fartlinjer, frost, rutor och mörker.
+- **Partiklar** skrivs en gång och räknas sedan av grafikkortet, i två ritanrop oavsett antal. Använd `spray()`.
+- **Kvaliteten anpassar sig.** `grafik/kvalitet.js` sänker upplösning, skuggor och glöd när datorn inte hinner med, och höjer bara igen i menyn. Spelet startar på lägsta nivån när det saknas ett riktigt grafikkort.
+- **Sektioner långt bort ritas med grövre former** (`detailOf`), och omgivningen är fem sektioner som flyttas fram i stället för att byggas nya.
+
+## Minne och hack
+
+- Inget skapas per bild i onödan. Hinder, stjärnor, partiklar och skärvor återanvänds ur förråd.
+- Det tunga byggs en gång och sparas. `forbered.js` gör det i menyn när datorn har tid över, och låter grafikkortet rita varje sak en gång på en pytteliten yta. Första gången en ny sorts yta ritas måste den nämligen översättas till kortets eget språk, och då hackar bilden. En ny scen eller effekt som bygger något stort ska ha en `warm`-funktion och en rad där.
+
+## Trygghet för barnen
+
+- Inget stort på skärmen får blinka fler än tre gånger i sekunden. Portarnas ljussken är en enda mjuk toning och visas inte alls när datorn är inställd på mindre rörelse.
+- Signaler ska gå att läsa från två meter och visas i god tid. Marginalerna finns i `cue` och `hit` i `config.js`.
+- Ingen kan förlora i en jakt, en bonusbana, en egen bana eller ett vägskäl.
+
+## Lägga till något nytt
+
+| Vad | Hur |
+|---|---|
+| Ett hinder | En rad i världens `kinds`: `type` (low, high eller block), `geo` och eventuellt `move`, `roll` eller `flat` |
+| En sak i frågebubblan | Ett namn med vikt i `CONFIG.gifts.share`, en rad i `START` och `possible` i `gavor/gavor.js`, och en text i `ui/hud.js` |
+| Ett skådespel | En fil i `liv/` med `{ time, make() }` och en rad i `SHOWS` i `liv/liv.js` |
+| Ett bossanfall | En rad i `ATTACKS` i `boss/regler.js` och en form i `boss/anfall.js` |
+| En värld | En fil som de andra världarna, en rad i `ENV` i `world.js`, fyra teman i `teman.js` och en rad i `CONFIG.miljo`. Sedan behövs också kläder, boss, jägare, egen bana, flock och skådespel. |
+
+Efter ändringar i en världs utseende: `node scripts/varldsbilder.mjs vinter` gör om bilden i menyn. Det kräver Playwright.
+
+## Tester
+
+- `npm test` kör reglerna, rörelsetolkningen och servern på några sekunder.
+- `test/webb/` spelar hela spelet i en webbläsare, med en påhittad spelare vars kroppspunkter går genom samma kedja som kamerans. Alla webbtester kontrollerar att inget anrop går ut från datorn och att konsolen är tyst.
+- `snospurten` i webbläsarens konsol ger läget just nu, till exempel `snospurten.reader.rise`. Med `snospurten.loop.held = true` går det att stega fram med `snospurten.loop.tick(1 / 60)`.

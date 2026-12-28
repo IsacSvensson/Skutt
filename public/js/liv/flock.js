@@ -35,7 +35,7 @@ const KINDS = {
 };
 
 const made = {}, blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.75, 0.75).rotateX(-P / 2), new THREE.MeshBasicMaterial({ map: dot, color: '#0c2338', transparent: true, opacity: 0.4, depthWrite: false }), N); blob.frustumCulled = false; blob.visible = false; scene.add(blob);
-const birds = Array.from({ length: N }, () => ({ state: '' })); let now = null;
+const birds = Array.from({ length: N }, () => ({ state: '' })); let now = null, landed = 0;
 function make(name) {
   const K = KINDS[name], geo = build(K.parts(), 'form'), m = many(geo, N, { material: makeMatte({ wings: true, side: THREE.DoubleSide }), colour: true, shadow: false }), wings = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); geo.setAttribute('aWing', wings);
   if (K.tint) for (let i = 0; i < N; i++) m.setColorAt(i, new THREE.Color(K.tint[i % K.tint.length])); m.visible = false; scene.add(m); return { m, wings, K };
@@ -57,7 +57,7 @@ export function hideFlock() { if (now) now.m.visible = blob.visible = false; now
 
 /* scared = något skrämmer upp alla på en gång */
 export function moveFlock(dt, dist, game, player, scared = false) {
-  if (!now) return; const alarm = 4.5 + game.speed * 0.62, thump = player.land === 1; let left = 0;
+  if (!now) return; const alarm = (4.5 + game.speed * 0.62) * player.grow, thump = player.land > landed; landed = player.land; let left = 0;
   const list = birds.map((b, i) => {
     b.t += dt;
     if (b.state === 'sitter') {

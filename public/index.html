@@ -7,7 +7,7 @@
 <link rel="icon" href="/ikon.svg">
 <link rel="stylesheet" href="/css/spel.css">
 </head>
-<body data-lage="vem" data-varld="vinter">
+<body data-lage="vem" data-varld="vinter" data-byter>
 
 <canvas id="scen" aria-label="Spelbanan i 3D"></canvas>
 
@@ -50,6 +50,7 @@
   <symbol id="i-hopp" viewBox="0 0 48 48"><path d="M8 10l14 14L8 38M26 10l14 14-14 14"/></symbol>
   <symbol id="i-rost" viewBox="0 0 48 48"><path d="M6 8h36v24H24l-10 9v-9H6zM15 17h18M15 24h11"/></symbol>
   <symbol id="i-sikte" viewBox="0 0 48 48"><circle cx="24" cy="24" r="13"/><path d="M24 3v10M24 35v10M3 24h10M35 24h10"/></symbol>
+  <symbol id="i-valj" viewBox="0 0 48 48"><path d="M14 13L4 24l10 11M34 13l10 11-10 11M4 24h15M44 24H29"/></symbol>
   <symbol id="i-paus" viewBox="0 0 48 48"><path d="M17 11v26M31 11v26"/></symbol>
 </svg>
 
@@ -71,6 +72,8 @@
     <div id="tid" role="img" aria-label="Tid kvar"><i></i></div>
     <div id="signal" hidden><div><svg class="ikon" aria-hidden="true"><use href="#i-hoppa"/></svg></div><span></span></div>
   </div>
+  <!-- Vägskälet: vad som väntar bakom portarna till vänster och höger -->
+  <div id="vagval" hidden></div>
   <div id="knappar">
     <button class="rund iSpel" id="kalibreraOm" aria-label="Kalibrera om" title="Kalibrera om (C)" hidden><svg class="ikon" aria-hidden="true"><use href="#i-sikte"/></svg></button>
     <button class="rund" id="ljud" aria-label="Ljud på" aria-pressed="true" title="Ljud (M)"><svg class="ikon" viewBox="0 0 48 48"><path d="M7 18v12h8l11 9V9L15 18z"/><path id="ljudVag" d="M33 17c4 4 4 10 0 14M39 11c8 7 8 19 0 26"/></svg></button>
@@ -85,6 +88,7 @@
 <!-- Vem ska spela? -->
 <section class="panel" data-panel="vem"><div class="inre">
   <h1><span>Snö</span><span>spurten</span></h1>
+  <div class="laddar" role="status" aria-label="Laddar"><i></i><i></i><i></i></div>
   <h2 class="fraga">Vem ska spela?</h2>
   <p class="fel" id="vemFel" role="alert" hidden></p>
   <div class="spelare" id="spelare"></div>

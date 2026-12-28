@@ -144,6 +144,32 @@ export function makeMatte({ sway = false, flap = false, wings = false, hop = fal
   return m;
 }
 
+/* En såpbubbla som skimrar i alla färger längs kanten. body = hur tät den bortre väggen är (0-1), så att det som är i bubblan syns mot en mörk botten.
+   wobble = hur mycket den gungar. Den skriver inget i glödmasken, annars skulle hela bubblan lysa. */
+export function makeBubble({ body = 0, wobble = 1 } = {}) {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: body > 0 ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: false, uniforms: { uBend: air.bend, uTime: air.time, uBody: { value: body }, uWobble: { value: wobble } },
+    blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: `uniform vec2 uBend; uniform float uTime, uWobble; varying vec3 vN, vV, vP;
+      void main() { vec3 p = position * (1. + uWobble * .025 * (sin(uTime * 5. + position.y * 4.) + sin(uTime * 4.1 + position.x * 5.))); vec4 mvPosition = modelViewMatrix * vec4(p, 1.); vV = -mvPosition.xyz; vN = normalMatrix * normal; vP = position; ${BEND} gl_Position = projectionMatrix * mvPosition; }`,
+    fragmentShader: `uniform float uTime, uBody; varying vec3 vN, vV, vP;
+      void main() { vec3 n = normalize(vN); float side = 1. - abs(dot(n, normalize(vV))), edge = smoothstep(.25, .95, side), h = side * 1.3 + vP.y * .3 + .1 * sin(uTime * 1.7 + vP.x * 4.) + uTime * .07;
+        #ifdef FLIP_SIDED
+          gl_FragColor = vec4(mix(vec3(.1, .02, .5), vec3(.75, .03, .5), smoothstep(-.7, .9, vP.y + .25 * sin(uTime * 1.3 + vP.x * 3.))), uBody);
+          #include <colorspace_fragment>
+          return;
+        #endif
+        vec3 film = .5 + .5 * cos(6.2832 * (h + vec3(0., .33, .67)));
+        float shine = smoothstep(.93, .975, dot(n, normalize(vec3(-.45, .62, .62)))) + .5 * smoothstep(.965, .985, dot(n, normalize(vec3(.5, -.45, .74))));
+        gl_FragColor = vec4(film + shine, clamp(mix(.09, .92, edge * edge) + shine, 0., 1.));
+        #include <colorspace_fragment>
+      }` });
+}
+/* En jämntjock kant runt en form: samma form en gång till, lite större och vänd ut och in. width i meter. */
+export const makeEdge = (color = '#ffffff', width = 0.045) => new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uBend: air.bend, uColor: colour(color), uWidth: { value: width } },
+  vertexShader: `uniform vec2 uBend; uniform float uWidth; void main() { vec4 mvPosition = modelViewMatrix * vec4(position, 1.); mvPosition.xyz += normalize(normalMatrix * normal) * uWidth; ${BEND} gl_Position = projectionMatrix * mvPosition; }`,
+  fragmentShader: `uniform vec3 uColor; void main() { gl_FragColor = vec4(uColor, .12);
+    #include <colorspace_fragment>
+  }` });
 /* Ljuskägla: tätast i mitten och närmast lampan, mjuk i kanten. Den tonar ut när kameran kommer nära, så att den aldrig bländar. */
 export function makeBeam(color, opacity = 0.4) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uBend: air.bend, uColor: colour(color), uOpacity: { value: opacity } },

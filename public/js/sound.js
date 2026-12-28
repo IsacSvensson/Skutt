@@ -93,6 +93,17 @@ export const sound = {
   ready() { [523, 784, 1047, 1568].forEach((f, i) => this.tone(f, { at: i * 0.08, len: 0.3, vol: 0.22 })); voice.say('Superkraft!'); },
   power() { this.tone(262, { to: 1047, len: 0.5, vol: 0.28 }); this.noise(0.5, 0.4, 3000); },
   lost() { this.noise(0.4, 0.6, 1800); this.tone(520, { to: 130, len: 0.4, vol: 0.26 }); this.tone(330, { to: 90, len: 0.3, vol: 0.2, at: 0.12 }); },
+  /* Bubblan spricker, och sedan låter det som det som var i den */
+  pop() { this.tone(420, { to: 1500, len: 0.09, type: 'sine', vol: 0.24 }); this.noise(0.09, 0.3, 4200, { at: 0.02 }); },
+  /* Jätten trampar på något. Tonen stiger för varje sak. */
+  crunch(k) { this.noise(0.16, 0.42, 900 + 60 * Math.min(k, 12)); this.tone(92, { to: 50, len: 0.14, type: 'square', vol: 0.07 }); this.tone(523 * 2 ** ([0, 2, 4, 7, 9][k % 5] / 12 + Math.min(2, Math.floor(k / 5))), { len: 0.16, vol: 0.16, at: 0.03 }); },
+  quake() { this.noise(0.75, 0.85, 260); this.tone(78, { to: 28, len: 0.7, type: 'sine', vol: 0.5 }); this.noise(0.5, 0.3, 1100, { at: 0.06 }); },
+  gift(what) {
+    this.pop(); ({ jatte: () => { this.tone(62, { to: 186, len: 0.75, type: 'sawtooth', vol: 0.13, at: 0.08 }); [131, 196, 262, 392].forEach((f, i) => this.tone(f, { at: 0.1 + i * 0.11, len: 0.35, vol: 0.2 })); this.noise(0.6, 0.5, 240, { at: 0.5 }); },
+      magnet: () => { for (let i = 0; i < 4; i++) this.tone(330 + i * 110, { to: 660 + i * 160, len: 0.16, type: 'sine', vol: 0.18, at: 0.08 + i * 0.13 }); }, skold: () => [523, 784, 1047, 1319, 1568].forEach((f, i) => this.tone(f, { len: 0.5, vol: 0.12, type: 'sine', at: 0.06 + i * 0.05, room: 0.6 })),
+      hjarta: () => this.heart(), port: () => [392, 466, 587, 740, 932].forEach((f, i) => this.tone(f, { len: 1.1, vol: 0.11, type: 'sine', at: 0.08 + i * 0.09, room: 0.7 })) })[what]?.();
+    voice.say({ jatte: 'Jätte!', magnet: 'Stjärnmagnet!', skold: 'Sköld!', hjarta: 'Ett hjärta!', port: 'Hemlig port!' }[what]);
+  },
   jump() { this.tone(330, { to: 620, len: 0.16, type: 'sine', vol: 0.16 }); },
   land(big = 0) { this.noise(big ? 0.4 : 0.12, big ? 0.8 : 0.28, big ? 900 : 700); this.tone(big ? 150 : 170, { to: 60, len: big ? 0.3 : 0.1, type: 'sine', vol: big ? 0.35 : 0.2 }); },
   smash() { this.noise(0.3, 0.7, 1300); this.tone(140, { to: 45, len: 0.28, type: 'square', vol: 0.14 }); this.tone(880, { to: 1320, len: 0.12, vol: 0.12, at: 0.06 }); },
@@ -101,6 +112,10 @@ export const sound = {
   thud() { this.noise(0.28, 0.65, 520); this.tone(125, { to: 42, len: 0.26, type: 'sine', vol: 0.38 }); },
   boss() { [98, 98, 131, 87].forEach((f, i) => this.tone(f, { at: i * 0.22, len: 0.3, type: 'sawtooth', vol: 0.2 })); this.noise(0.7, 0.5, 400); },
   rumble(k) { this.noise(0.75, 0.25 + 0.6 * k, 170 + 120 * k); },
+  /* Portarna växer upp. names = vad man får välja mellan, null = den hemliga porten. */
+  paths(names) { [262, 330, 392, 523, 659, 784].forEach((f, i) => this.tone(f, { at: i * 0.06, len: 0.9, vol: 0.12, type: 'sine', room: 0.6 })); if (names) voice.say(`Välj väg! ${names[0]} eller ${names[1].toLowerCase()}?`); },
+  choose(pick) { if (pick !== null) this.tone(pick ? 784 : 659, { len: 0.16, vol: 0.36, pan: pick ? 0.7 : -0.7 }); },
+  warp() { this.tone(180, { to: 1400, len: 0.55, type: 'sine', vol: 0.3, room: 0.6 }); this.noise(0.6, 0.5, 2600, { room: 0.5 }); [784, 1175, 1568].forEach((f, i) => this.tone(f, { at: 0.2 + i * 0.06, len: 0.6, vol: 0.12, type: 'sine', room: 0.7 })); },
   bonus() { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => this.tone(f, { at: i * 0.09, len: 0.3, vol: 0.24 })); voice.say('Bonusbana!'); },
   gate(n) { const s = [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, (n ?? 1) - 1)], f = 784 * 2 ** (s / 12); this.tone(f, { len: 0.3, vol: 0.2, type: 'sine' }); this.tone(f * 2.76, { len: 0.12, vol: 0.05, type: 'sine' }); this.noise(0.14, 0.3, 3600); },
   whoosh() { this.noise(0.9, 0.7, 1400); this.tone(180, { to: 620, len: 0.8, type: 'sine', vol: 0.16 }); },

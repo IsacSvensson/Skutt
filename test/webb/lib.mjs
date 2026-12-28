@@ -6,7 +6,8 @@ import { openDatabase } from '../../server/db.js';
 import { createApp } from '../../server/server.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-export async function start({ w = 480, h = 360, body = true, url, args = [] } = {}) {
+/* gifts = frågebubblor på banan. De är avstängda annars, för då går det inte att veta vad som händer i rundan. */
+export async function start({ w = 480, h = 360, body = true, gifts = false, url, args = [] } = {}) {
   let db, app;
   if (!url) { db = openDatabase(':memory:'); app = createApp(db); await new Promise(r => app.listen(0, r)); url = `http://localhost:${app.address().port}`; }
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...args] });
@@ -15,6 +16,7 @@ export async function start({ w = 480, h = 360, body = true, url, args = [] } = 
   page.on('pageerror', e => log.push('FEL ' + String(e.stack ?? e).slice(0, 500)));
   page.on('request', r => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
   if (body) await page.addInitScript(fakePlayer);
+  if (!gifts) await page.addInitScript(() => { const t = setInterval(() => { if (window.snospurten) { snospurten.CONFIG.gifts.first = 1e9; clearInterval(t); } }, 10); });
   if (process.env.DJUR) await page.addInitScript(id => { setInterval(async () => { if (!window.snospurten) return; const s = await import('/js/samling.js'); if (!s.palOnTrack()) s.setPal(id); }, 300); }, process.env.DJUR);   // DJUR=rav ger en följeslagare i vilket test som helst
   await page.goto(url);
   return { page, db, url, log, outside, close: async () => { await browser.close(); app?.close(); app?.closeAllConnections(); } };
@@ -57,7 +59,7 @@ function fakePlayer() {
     const end = S.game.boss?.state === 'final' ? S.game.boss.step : null; if (end === 'ladda') { P.up = P.ended = true; return; } if (P.ended) { P.up = P.ended = false; if (end === 'kasta') setTimeout(() => P.do('jump'), 250); } if (end) return;
     const star = S.game.stars.find(s => !s.done && s.side); P.hand = star && -star.z / S.game.speed < 0.8 ? star.side : 0;
     P.pose = S.game.boss?.tired || (S.game.chase?.running && !P.lazy) ? 'snoboll' : P.power && S.powerReady() ? P.power : null;
-    const f = S.nextCue(); if (f?.find && P.finds !== false && f.lane !== S.player.lane) P.goal = (f.lane - 1) * 0.38;   // kliver till sakerna i samlingen
+    const f = S.nextCue(); if ((f?.find || f?.gift) && P.finds !== false && f.lane !== S.player.lane) P.goal = (f.lane - 1) * 0.38;   // kliver till sakerna i samlingen och till frågebubblorna
     const r = S.game.rows.find(r => !r.done); if (r?.then && !r.jumped && r.acted && -r.z / S.game.speed < 0.5) { r.jumped = true; P.long = 0; P.do(r.then === 'low' ? 'jump' : 'duck'); } if (!r || r.acted || S.game.power) return; const eta = -r.z / S.game.speed;
     if (r.type !== 'block' && eta < 0.45 + Math.random() * 0.1) { r.acted = true; P.long = r.hold || 0; P.do(r.type === 'low' ? 'jump' : 'duck'); }
     if (r.type === 'block' && eta < 1.1) { r.acted = true; const l = S.player.lane; if (r.blocked.includes(l)) P.goal = ([0, 1, 2].filter(x => !r.blocked.includes(x)).sort((a, b) => Math.abs(a - l) - Math.abs(b - l))[0] - 1) * 0.38; }

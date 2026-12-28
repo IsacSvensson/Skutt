@@ -18,12 +18,13 @@ body[data-varld=musik]{--varld:#d9681a;--varld2:#97410a;--varldljus:#ffeedd;--ka
 
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;overflow:hidden;background:#7fb0d4;color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:var(--varld);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 h1,h2,p,dl,dd,fieldset{margin:0;padding:0;border:0}
 h1,h2{font-family:var(--rubrik);font-weight:400;line-height:1.05}
 h2{font-size:clamp(28px,4vw,36px)}
 [hidden]{display:none!important}
-#scen{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#scen{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .16s ease-out}
+body[data-byter] #scen{opacity:0}
 svg.ikon{fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .liten{font-size:14px;line-height:1.4}
 /* Text direkt på banan: vit med mörk kontur, så att den syns lika bra mot snö som mot natt */
@@ -76,6 +77,12 @@ h1 span{display:block}h1 span+span{padding-left:.42em;color:var(--gul)}
 [data-panel=vem]{top:auto;bottom:max(28px,calc(5*var(--vh)));transform:none}
 [data-panel=vem] .inre{max-height:min(calc(56*var(--vh)),480px)}
 .fraga{font-size:28px}
+/* Medan spelet laddar syns bara loggan och tre studsande bollar. Bara transform används, så att de studsar även när datorn bygger världen. */
+.laddar{display:none;justify-content:center;align-items:end;gap:14px;height:64px}
+.laddar i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,var(--varld) 78%);animation:studsa .62s cubic-bezier(.3,0,.5,1) infinite alternate}
+.laddar i:nth-child(2){animation-delay:-.2s}.laddar i:nth-child(3){animation-delay:-.4s}
+body[data-byter] .laddar{display:flex}
+body[data-byter] .laddar~*{display:none}
 .spelare{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px 12px;padding-bottom:6px}
 .spelare button{flex-direction:column;gap:6px;padding:12px 6px 10px;border-radius:22px;font:400 19px/1.1 var(--rubrik);overflow-wrap:anywhere}
 .spelare .figur{width:84px;height:84px}
@@ -90,7 +97,7 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 #menyFigur .figur{width:66px;height:66px;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--varld)}
 .varldar>div{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:3px}
 .varldar label{position:relative;cursor:pointer}
-.varldar span{display:block;text-align:center;font:400 16px/1 var(--rubrik);border-radius:20px;padding:4px 4px 9px;background:#fff;border:3px solid var(--is2);box-shadow:0 4px 0 var(--is2);transition:transform .16s,background .16s}
+.varldar span{display:block;text-align:center;font:400 16px/1 var(--rubrik);border-radius:20px;padding:4px 4px 9px;background:#fff;border:3px solid var(--is2);box-shadow:0 4px 0 var(--is2);transition:transform .16s}
 .varldar span::before{content:"";display:block;aspect-ratio:1;border-radius:14px;background:var(--is) center/cover;margin-bottom:7px}
 .varldar [value=vinter]+span::before{background-image:url(/bild/vinter.webp)}.varldar [value=djungel]+span::before{background-image:url(/bild/djungel.webp)}.varldar [value=godis]+span::before{background-image:url(/bild/godis.webp)}.varldar [value=spel]+span::before{background-image:url(/bild/spel.webp)}.varldar [value=musik]+span::before{background-image:url(/bild/musik.webp)}
 .varldar label:hover span{transform:translateY(-2px)}
@@ -221,6 +228,14 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 #signal.nu div{transform:scale(1.12)}
 #signal.nu svg{background:var(--f);color:#fff}
 .medBoss #signal{position:absolute;left:77%;top:70px;translate:-50% 0}   /* så att bossen syns */
+#signal[data-cue=valj]{--f:var(--lila)}
+/* Vägskälet: ett kort på var sida om signalen. Det man står för blir stort och får guldkant. */
+#vagval{--sida:clamp(104px,calc(23*var(--vh)),250px);position:absolute;left:0;right:0;top:clamp(58px,calc(9*var(--vh)),100px);display:flex;justify-content:center;gap:clamp(120px,calc(33*var(--vh)),360px)}
+#vagval>div{width:var(--sida);text-align:center;transition:transform .22s cubic-bezier(.3,1.7,.5,1),opacity .2s}
+#vagval canvas{display:block;width:78%;margin:0 auto;aspect-ratio:1;border-radius:50%;border:5px solid #fff;background:radial-gradient(#fff,var(--f));box-shadow:0 6px 0 #14284b55;padding:5%}
+#vagval b{display:inline-block;position:relative;margin-top:-14px;font:400 clamp(16px,calc(3.3*var(--vh)),34px)/1.1 var(--rubrik);color:#fff;background:var(--ink);border:3px solid #fff;border-radius:14px;padding:5px 13px;white-space:nowrap}
+#vagval.har>div{opacity:.72;transform:scale(.86)}#vagval.har>.vald{opacity:1;transform:scale(1.14)}
+#vagval .vald canvas{border-color:var(--gul)}#vagval .vald b{background:var(--gul);color:var(--ink)}
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #fx b{position:absolute;font:400 48px/1 var(--rubrik);animation:upp .9s ease-out forwards}
 #fx b.stjarna{color:#ffd95e}#fx b.krock{color:#ffb3bb}
@@ -274,7 +289,7 @@ body:not([data-lage=spel]) .iSpel{display:none}
   .panel{left:12px;right:12px;width:auto!important;top:auto;bottom:12px;transform:none}
   .inre{max-height:min(calc(calc(100*var(--vh)) - 140px),calc(calc(100*var(--dvh)) - 140px));padding:26px 18px 20px;gap:14px;border-radius:26px}
   #kalPanel .inre{max-height:calc(calc(100*var(--dvh)) - 60px)}#nyPanel .inre{max-height:calc(56*var(--vh))}
-  #mitten{top:158px}#signal div{width:92px}.medBoss #signal{left:50%;top:calc(69*var(--vh) - 158px)}   /* under figuren, så att bossen syns */
+  #vagval{--sida:min(116px,calc(31*var(--vw)));top:206px;gap:calc(27*var(--vw))}#vagval b{font-size:15px;padding:4px 10px;border-width:2px}#signal[data-cue=valj] span{font-size:22px}#mitten{top:158px}#signal div{width:92px}.medBoss #signal{left:50%;top:calc(69*var(--vh) - 158px)}   /* under figuren, så att bossen syns */
 }
 @media(max-width:560px){#samling>div{grid-template-columns:repeat(6,1fr)}#samling strong{grid-column:1/-1}#samling small{display:inline;margin-left:8px}.van{font-size:0;padding:0}.van .bild{width:100%}}
 @media(max-width:420px){.val{grid-template-columns:1fr}.lagen strong{font-size:17px}.lagen span{grid-template-columns:30px 1fr;padding:8px 9px}.lagen .ikon{width:30px;height:30px}.bricka span{font-size:13px}}
@@ -308,6 +323,7 @@ body:not([data-lage=spel]) .iSpel{display:none}
 @keyframes in{from{opacity:0;translate:-36px 0;scale:.96}}
 @media(max-width:760px) and (orientation:portrait){@keyframes in{from{opacity:0;translate:0 40px}}}
 @keyframes fram{from{opacity:0;transform:translateY(14px)}}
+@keyframes studsa{from{transform:translateY(0) scale(1.12,.86)}30%{transform:none}to{transform:translateY(-34px)}}
 @keyframes ploppa{from{transform:scale(.5);opacity:0}}
 @keyframes puls{to{transform:scale(1.24) rotate(9deg)}}
 @keyframes upphopp{from{transform:translateY(3px)}to{transform:translateY(-6px)}}

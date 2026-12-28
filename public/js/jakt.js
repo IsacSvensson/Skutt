@@ -116,11 +116,13 @@ const CHASERS = {
 };
 
 const made = {}; let shown = null, z = 60, clock = 0, sink = 0, puff = 0, rumble = 0, ended = false;
+/* Bygger en jägare i förväg och svarar med det som ska synas */
+export function warmChaser(kind) { if (!made[kind]) { made[kind] = CHASERS[kind](); made[kind].root.visible = false; scene.add(made[kind].root); } return made[kind].root; }
 export function hideChase() { if (shown) shown.root.visible = false; shown = null; }
 /* Jägaren kommer bakifrån, håller avståndet som försprånget anger och ger till sist upp och blir efter */
 export function drawChase(dt, game) {
   const f = game.chase, on = f?.turned;
-  if (on && !shown) { shown = made[f.kind] ??= CHASERS[f.kind](); if (!shown.root.parent) scene.add(shown.root); shown.root.visible = true; shown.start?.(); z = 58; clock = 0; sink = 0; ended = false; }
+  if (on && !shown) { warmChaser(f.kind); shown = made[f.kind]; shown.root.visible = true; shown.start?.(); z = 58; clock = 0; sink = 0; ended = false; }
   const c = shown; if (!c) return;
   clock += dt; const over = !on || f.state === 'ut', calm = calmMotion.matches;
   if (!over) z += (mix(c.near, c.far, f.lead) - z) * damp(f.state === 'in' ? 1.9 : 1.6, dt);

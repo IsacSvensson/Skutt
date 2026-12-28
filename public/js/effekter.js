@@ -62,10 +62,10 @@ function moveClouds(dt, fly) {
 const N = 70, chips = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), makeMatte(), N), bits = Array.from({ length: N }, () => ({ y: -99, s: 0 })); let bitAt = 0;
 { const n = chips.geometry.attributes.position.count; chips.geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array(n * 3).fill(1), 3)); for (let i = 0; i < N; i++) chips.setColorAt(i, new Color('#fff')); }
 chips.frustumCulled = false; scene.add(chips);
-export function shatter(o, n = 14, power = 6, forward = 0) {
+export function shatter(o, n = 14, power = 6, forward = 0, size = 1) {
   const colors = kinds[o.userData.kind].geo.attributes.color, wide = kinds[o.userData.kind].type === 'block' ? 1.3 : 6;
   for (let i = 0; i < n; i++, bitAt = (bitAt + 1) % N) {
-    Object.assign(bits[bitAt], { x: o.position.x + (Math.random() - 0.5) * wide, y: 0.3 + Math.random() * 1.6, z: o.position.z, vx: (Math.random() - 0.5) * power * 1.5, vy: (0.5 + Math.random()) * power, vz: -Math.random() * power - forward, s: 0.07 + Math.random() * 0.12, r: Math.random() * 6, spin: 4 + Math.random() * 9 });
+    Object.assign(bits[bitAt], { x: o.position.x + (Math.random() - 0.5) * wide, y: 0.3 + Math.random() * 1.6, z: o.position.z, vx: (Math.random() - 0.5) * power * 1.5, vy: (0.5 + Math.random()) * power, vz: -Math.random() * power - forward, s: (0.07 + Math.random() * 0.12) * size, r: Math.random() * 6, spin: 4 + Math.random() * 9 });
     const k = Math.floor(Math.random() * colors.count); chips.setColorAt(bitAt, tone.setRGB(colors.getX(k), colors.getY(k), colors.getZ(k)));
   }
   chips.instanceColor.needsUpdate = true;
@@ -88,8 +88,17 @@ export function confetti(x = 0, n = 24, z = 0) { spray({ x, y: 4.6, z, n, shape:
 /* Mjuk skugga rakt under figuren. Den krymper med höjden, så att hoppet blir lätt att läsa av. */
 const under = new Mesh(new THREE.PlaneGeometry(1.6, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dot, color: '#0c2338', transparent: true, depthWrite: false })); under.position.y = 0.02; scene.add(under);
 
+/* Ett moln där något på vägen just försvann */
+export function poof(x, z) { spray({ x, y: 0.8, z, n: 4, shape: 'moln', color: ['#ffffff', '#fffaf0', env.dust[0]], area: 0.75, speed: 1.4, up: [0.6, 2], size: [0.7, 1.5], life: 0.6, gravity: -0.4, drag: 2, spin: 1, alpha: 0.75 }); spray({ x, y: 0.8, z, n: 3, shape: 'blink', color: '#ffffff', area: 0.9, speed: 1.4, up: 1.2, size: [0.5, 0.05], life: 0.5, gravity: 0, glow: true }); }
 /* En krans av snö eller damm längs marken */
 export function ring(x, colors, n = 18, power = 4, z = 0) { for (let i = 0; i < n; i++) burst(x, 0, z, 1, colors, power, i / n * P * 2); }
+
+/* En tryckvåg som rullar ut över marken från x, z. Tre räcker, de används om vartannat. */
+const waves = Array.from({ length: 3 }, () => { const m = new Mesh(new THREE.TorusGeometry(1, 0.05, 6, 72).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 2; m.userData.t = 1; scene.add(m); return m; }); let waveAt = 0;
+export function shock(x = 0, z = 0, reach = 12, color = '#ffffff', time = 0.55) { const m = waves[waveAt = (waveAt + 1) % waves.length]; m.position.set(x, 0.05, z); m.material.color.set(color); Object.assign(m.userData, { t: 0, reach, time }); }
+function moveWaves(dt, dist) {
+  for (const m of waves) { const u = m.userData; if (u.t >= 1) { m.visible = false; continue; } u.t = Math.min(1, u.t + dt / u.time); const r = 0.4 + u.reach * (1 - (1 - u.t) ** 2); m.visible = true; m.scale.set(r, 5 + 9 * u.t, r); m.position.z += dist * 0.5; m.material.opacity = 0.75 * (1 - u.t) ** 1.2; }
+}
 
 /* Gröna pilar på marken i den fria filen, så att signalen också finns i själva banan */
 const arrows = canvasTexture(128, 128, (c, w, h) => { c.lineJoin = c.lineCap = 'round'; for (const [col, lw] of [['#ffffff', 42], ['#12984f', 28]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(24, 92); c.lineTo(64, 40); c.lineTo(104, 92); c.stroke(); } }); arrows.wrapT = THREE.RepeatWrapping;
@@ -119,11 +128,11 @@ function drawSpots(game) {
 }
 
 export function updateEffects(dt, game, player, dist, cue) {
-  drawGuide(dt, cue, game.speed); drawSpots(game); updateTracks(dt, game, player, dist);
+  drawGuide(dt, cue, game.speed); moveWaves(dt, dist); drawSpots(game); updateTracks(dt, game, player, dist);
   const t = air.time.value, want = env.sky === 'norrsken' ? 1 : 0, on = aurora.material.uniforms.uOn;
   on.value += (want - on.value) * damp(0.8, dt); aurora.visible = on.value > 0.02;
   // Träden skakar när den stora bollen rullar förbi
   gustBy(game.power?.name === 'snoboll' ? 2.2 : Math.min(1, (game.ride?.boost ?? 0) / 20));
   moveBirds(t); moveSmoke(dt); moveClouds(dt, player.fly); moveBits(dt, dist);
-  const high = clamp(player.y / 4, 0, 1); under.position.x = player.x; under.scale.setScalar(1 - high * 0.45); under.material.opacity = 0.42 * (1 - high * 0.65);
+  const high = clamp(player.y / 4, 0, 1); under.position.x = player.x; under.scale.setScalar((1 - high * 0.45) * player.size * player.grow); under.material.opacity = 0.42 * (1 - high * 0.65);
 }

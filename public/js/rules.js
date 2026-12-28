@@ -121,10 +121,22 @@ export class Chase {
 
 /* Bestämmer vad som händer på varje nivå mellan bossarna, så att två rundor inte blir likadana.
    kinds = det som är valt i menyn, last = det som kom först i förra rundan, start = det som ska komma först, till exempel världens egen bana när världen är ny */
+/* Vägskälet. n = antal portar. Man väljer genom att stå på ena sidan, och kan ändra sig ända tills portarna är nära. Den som står i mitten får en av dem. */
+export class Crossing {
+  constructor(n, random = Math.random) { Object.assign(this, { n, random, state: 'vanta', t: 0, pick: null, closed: false }); }
+  go(state) { this.state = state; this.t = 0; return state; }
+  /* ready = banan är fri, eller sedan: figuren är framme. eta = sekunder kvar till portarna. */
+  update(dt, ready, lane, eta) {
+    this.t += dt; if (this.state === 'vanta') return ready ? this.go('in') : null;
+    const before = this.pick; if (!this.closed) { this.pick = this.n < 2 ? 0 : lane === 1 ? null : lane ? 1 : 0; if (eta <= CONFIG.paths.close) { this.closed = true; this.pick ??= this.random() < 0.5 ? 0 : 1; } }
+    return ready ? 'slut' : this.pick !== before ? 'valt' : null;
+  }
+}
 export class Events {
-  constructor(kinds, bosses = true, last = '', random = Math.random, start = null) { Object.assign(this, { kinds, bosses, last, random, start, past: [] }); }
+  constructor(kinds, bosses = true, last = '', random = Math.random, start = null) { Object.assign(this, { kinds, bosses, last, random, start, past: [], other: null }); }
+  /* Vad som händer på nivån, eller null. other = det andra man kan välja, om det blir ett vägskäl. */
   at(level) {
-    const c = CONFIG.events, p = this.past, first = level <= c.from; if (level < c.from || !this.kinds.length || (this.bosses && level % CONFIG.boss.every === 0)) return null;
+    this.other = null; const c = CONFIG.events, p = this.past, first = level <= c.from; if (level < c.from || !this.kinds.length || (this.bosses && level % CONFIG.boss.every === 0)) return null;
     const same = p.at(-1) && p.at(-1) === p.at(-2) ? p.at(-1) : null, before = p.findLast(Boolean) ?? this.last, list = this.kinds.filter(k => k !== same), others = list.filter(k => k !== before);
     let what = null;
     if (!p.length && this.kinds.includes(this.start)) what = this.start;
@@ -132,8 +144,11 @@ export class Events {
       const recent = p.filter(Boolean).slice(-3), rare = recent.length > 1 ? list.filter(k => !recent.includes(k)) : [];   // det som inte har varit med på de tre senaste gångerna kommer nu
       const from = rare.length ? rare : others.length && (others.length === list.length || this.random() < c.other) ? others : list.filter(k => k === before); what = from[Math.floor(this.random() * from.length)];
     }
-    p.push(what); return what;
+    p.push(what); const w = CONFIG.paths, more = this.kinds.filter(k => k !== what); if (what && level >= w.from && more.length && this.random() < w.share) this.other = more[Math.floor(this.random() * more.length)];
+    return what;
   }
+  /* Spelaren valde något annat i vägskälet */
+  chose(what) { this.past[this.past.length - 1] = what; }
 }
 
 /* Bonusbanans innehåll: grupper av saker, t = sekunder från början. Man behöver aldrig kliva mer än en fil i taget.

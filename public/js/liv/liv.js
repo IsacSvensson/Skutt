@@ -18,10 +18,12 @@ import { tag } from './tag.js';
 const SHOWS = { vinter: { slade }, djungel: { elefanter }, godis: { tag }, spel: { klossbygge }, musik: { fyrverkeri } }, made = {};
 let director = new Director(), round = null, act = null, joy = 0, spin = 0, world = '';
 
+/* Bygger världens skådespel i förväg och svarar med det som ska synas */
+export const warmShows = world => Object.keys(SHOWS[world]).map(name => { if (!made[name]) { made[name] = SHOWS[world][name].make(); made[name].root.visible = false; scene.add(made[name].root); } return made[name].root; });
 /* Börjar ett skådespel. Svarar false om det inte finns något i den här världen. */
 export function startShow(name = director.choose(Object.keys(SHOWS[env.name]))) {
   const show = SHOWS[env.name][name]; if (!show) return false;
-  endShow(); const m = made[name] ??= show.make(); if (!m.root.parent) scene.add(m.root); m.root.visible = true; m.start?.(Math.random() < 0.5 ? -1 : 1); act = { name, m, t: 0, time: show.time }; return true;
+  endShow(); warmShows(env.name); const m = made[name]; m.root.visible = true; m.start?.(Math.random() < 0.5 ? -1 : 1); act = { name, m, t: 0, time: show.time }; return true;
 }
 export function endShow() { if (!act) return; act.m.stop?.(); act.m.root.visible = false; act = null; }
 

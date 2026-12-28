@@ -20,6 +20,7 @@ import './ui/samling.js';
 import './ui/topplista.js';
 import './ui/styrning.js';
 import { updateCamera, view } from './kamera.js';
+import { prepare, prepared } from './forbered.js';
 
 /* I omklädningsrummet och på resultatskärmen står banan still men lever, och figuren visar upp sig framför kameran.
    I omklädningsrummet vänder hen sig runt då och då, så att även ryggsäcken syns. */
@@ -29,6 +30,10 @@ function rest(dt, t) {
   RESTING.x = player.x; RESTING.turn = done ? 0.32 : 0.35 * Math.sin(t * 0.7) + Math.PI * 2 * smooth(0, 1, clamp((t % 14 - 9) / 4, 0, 1)); RESTING.gesture = done && t < 2.6 ? 'jubel' : undefined; updateAvatar(dt, RESTING);
   if (done && (party -= dt) < 0) { party = t < 3 ? 0.35 : round.record ? 0.9 : 4; confetti(player.x, t < 3 ? 22 : 9); }
 }
+
+/* Det som hör till världen byggs i förväg när den har valts, men aldrig mitt i en runda */
+let built = '';
+function buildAhead() { if (env.name === built) return; built = env.name; prepare(() => ui.mode !== 'spel' || round.counting > 0).catch(e => console.error(e)); }
 
 /* ---------- Spelloopen ---------- */
 const STEP = 0.02;                       // simuleringen räknas i små steg, så att den blir likadan på en långsam dator
@@ -50,12 +55,12 @@ function tick(real, now = performance.now(), visible = true) {
   if (running()) { for (let n = Math.ceil(dt / STEP), i = 0; i < n && running(); i++) step(dt / n); const dist = game.dist; show(dt); updateEffects(dt, game, player, dist, playing && round.counting <= 0 ? nextCue() : null); updateLife(dt, game, player, dist); updatePal(dt, player, game); }
   else if (!still) rest(real, (now - ui.since) / 1000);
   if (ui.mode === 'spel') updateHud(); moveAmbience(real, playing && !lost ? (game.scene ? 0.45 : 1) : 0);
-  updateCamera(real); if (visible) draw(dt); if (!loop.held) kvalitet.frame(real, ui.mode !== 'spel');
+  updateCamera(real); if (visible) draw(dt); if (!loop.held) { kvalitet.frame(real, ui.mode !== 'spel'); buildAhead(); }
 }
 
 chooseMiljo(store.get('miljo') ?? 'vinter');
-showPlayers();
 requestAnimationFrame(frame);
+showPlayers().finally(() => requestAnimationFrame(() => requestAnimationFrame(() => { delete document.body.dataset.byter; })));      // banan tonas fram när allt är på plats
 
 // Handtag för felsökning och tester, till exempel snospurten.reader.rise i konsolen
-window.snospurten = { env, loop, kvalitet, bild, setWeather, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss: runStep, runStep, get counting() { return round.counting; }, get who() { return people.who; } };
+window.snospurten = { env, loop, prepared, kvalitet, bild, setWeather, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, usePower, powerReady, hitBoss: runStep, runStep, get counting() { return round.counting; }, get who() { return people.who; } };

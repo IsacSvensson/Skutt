@@ -4,9 +4,10 @@ import { clamp, mix, pick, smooth } from '../util.js';
 import { fall, groupOf, introduced, rideBoost, withRide } from '../rules.js';
 import { sound } from '../sound.js';
 import { env, burst, byType, giveBack, kinds, setFade, takeObstacle } from '../world.js';
-import { ring } from '../effekter.js';
+import { poof, ring } from '../effekter.js';
 import { takeFind } from '../samling.js';
 import { giveStar, takeStar } from '../krafter.js';
+import { takeGift } from '../gavor/gavor.js';
 import { cruise, game, player, shake } from './lage.js';
 
 export function addRow() {
@@ -34,11 +35,13 @@ export function addRow() {
   row.side = row.prefer ? 1 : -1; placeRow(row, 0);
   g.rows.push(row);
   // Då och då ligger en sak till samlingen mitt bland stjärnorna. Bara en i taget.
-  const find = row.star && !row.star.side && !g.auto && g.finds.length && g.time + eta > g.findAt && !g.stars.some(s => s.find) ? pick(g.finds) : null;
+  const find = row.star && !row.star.side && !g.auto && g.finds.length && g.time + eta > g.findAt && !g.stars.some(s => s.find || s.gift) ? pick(g.finds) : null;
   if (find) g.findAt = g.time + eta + mix(...CONFIG.finds.every, Math.random());
-  if (row.star) for (const i of row.star.side || find ? [0] : [-1, 0, 1]) {
-    const it = i === 0 && find, s = { ...row.star, find: it || null, mesh: it ? takeFind(it) : takeStar(!!row.star.side), z: z - d.speed * (row.gapAfter * 0.45 + i * 0.13), done: false, n: i + 1 };
-    g.stars.push(s); if (!it) g.tally[s.side ? 'handsTotal' : 'starsTotal']++;
+  // Och ibland svävar en frågebubbla där i stället
+  const gift = !find && row.star && !row.star.side && !g.auto && g.gifts.due(g.time + eta) && !g.stars.some(s => s.find || s.gift); if (gift) g.gifts.placed(g.time + eta);
+  if (row.star) for (const i of row.star.side || find || gift ? [0] : [-1, 0, 1]) {
+    const it = i === 0 && find, s = { ...row.star, find: it || null, gift, mesh: gift ? takeGift() : it ? takeFind(it) : takeStar(!!row.star.side), z: z - d.speed * (row.gapAfter * 0.45 + i * 0.13), done: false, n: i + 1 };
+    g.stars.push(s); if (!it && !gift) g.tally[s.side ? 'handsTotal' : 'starsTotal']++;
   }
   g.nextZ -= d.speed * row.gapAfter;
 }
@@ -76,10 +79,18 @@ export function placeRow(r, dt) {
 /* Något har landat framför figuren: en duns, en krans av damm och en liten skakning */
 function landed(x, z) { sound.thud(); shake(0.4); ring(x, env.dust, 16, 5, z); }
 
-/* Tar bort hinder och stjärnor längre bort än from sekunder. Nästa hinder kommer om next sekunder, räknat i speed. */
-export function clearAhead(from, next, speed = game.speed) {
+/* En bubbla eller en sak till samlingen som ingen hann ta kommer snart igen */
+export function missed(s) { const g = game; if (s.gift) g.gifts.missed(g.time); if (s.find) g.findAt = g.time + mix(...CONFIG.finds.again, Math.random()); }
+
+/* Tar bort hindren längre bort än from sekunder. Nästa hinder kommer om next sekunder, räknat i speed. De som syns bra försvinner i ett moln.
+   keep = stjärnorna, bubblorna och sakerna fram till nästa hinder ligger kvar, för de går ju att ta ändå */
+export function clearAhead(from, next, { speed = game.speed, keep = false } = {}) {
   const g = game, ahead = x => !x.done && x.z < -g.speed * from;
-  g.rows.filter(ahead).forEach(x => { x.items.forEach(giveBack); if (x.news) g.met.delete(x.news); }); g.rows = g.rows.filter(x => !ahead(x));
-  g.stars.filter(ahead).forEach(x => giveStar(x.mesh)); g.stars = g.stars.filter(x => !ahead(x));
+  for (const x of g.rows.filter(ahead)) {
+    if (x.z > -60 && !g.demo) for (const o of x.items) if (o.visible) for (const at of x.type === 'block' ? [o.position.x] : [-2.4, 0, 2.4]) poof(at, x.z);
+    x.items.forEach(giveBack); if (x.news) g.met.delete(x.news);
+  }
+  g.rows = g.rows.filter(x => !ahead(x));
+  const free = keep ? (next - 0.6) * speed : 0; for (const x of g.stars.filter(x => ahead(x) && -x.z >= free)) { x.gone = true; missed(x); giveStar(x.mesh); } g.stars = g.stars.filter(x => !x.gone);
   Object.assign(g.planner, { lane: player.lane, maybe: [player.lane], force: null }); g.nextZ = -speed * next;
 }

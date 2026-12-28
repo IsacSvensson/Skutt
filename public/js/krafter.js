@@ -22,14 +22,14 @@ export const pickGeo = (name, big = false) => (name === 'musik' ? noteGeo(big) :
 export function takeStar(big) {
   let g = pool[big].pop();
   if (!g) { g = new Group(); const m = new Mesh(starGeo, gold); m.scale.setScalar(big ? 0.38 : 0.24); g.add(m); if (big) g.add(new Mesh(ringGeo, halo)); g.userData.big = big; scene.add(g); }
-  g.children[0].geometry = pickGeo(env.name, big); g.children[0].material = env.name === 'musik' ? shiny : gold; g.visible = true; return g;
+  g.children[0].geometry = pickGeo(env.name, big); g.children[0].material = env.name === 'musik' ? shiny : gold; g.visible = true; g.scale.setScalar(1); return g;
 }
 export const giveStar = g => { g.visible = false; if (!g.userData.find) pool[g.userData.big].push(g); };
 
 export const BALL_Z = -3.4;
 /* Den stora bollen byggs första gången den behövs */
 const balls = {};
-const bigBall = name => (balls[name] ??= (() => { const m = new Mesh(ballGeo(name), matte); m.castShadow = true; scene.add(m); return m; })());
+const bigBall = name => (balls[name] ??= (() => { const m = new Mesh(ballGeo(name), matte); m.castShadow = true; m.visible = false; scene.add(m); return m; })());
 
 /* ---------- Färdmedel ---------- */
 // Rör mellan två punkter i sidled-fri led (y, z), och hjul som står i åkriktningen
@@ -46,6 +46,8 @@ const models = {
 };
 const vehicles = {}; let shown = null, size = 0, tumble = null;
 const vehicle = name => (vehicles[name] ??= (() => { const m = new Mesh(build(models[name]), matte); m.castShadow = true; m.visible = false; scene.add(m); return m; })());
+/* Bygger den stora bollen och färdmedlen i förväg */
+export const warmPowers = name => [bigBall(name), ...Object.keys(models).map(vehicle)];
 function drawRide(dt, game, player) {
   const name = game.ride?.name ?? null;
   if (name !== shown) {
