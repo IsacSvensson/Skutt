@@ -40,6 +40,12 @@ export function createApp(db, tls) {
     ['DELETE', /^\/api\/profiles\/(\d+)$/, (req, [id]) => db.removeProfile(+id)],
     ['POST', /^\/api\/rounds$/, async req => db.addRound(await readJson(req))],
     ['GET', /^\/api\/toplist$/, (req, m, p) => db.toplist(p.get('mode'), p.get('scope') ?? 'alla')],
+    ['GET', /^\/api\/training\/(\d+)$/, (req, [id]) => db.training(+id)],
+    ['PATCH', /^\/api\/training\/(\d+)$/, async (req, [id]) => db.changeTraining(+id, await readJson(req))],
+    ['POST', /^\/api\/training\/(\d+)$/, async (req, [id]) => db.importTraining(+id, await readJson(req))],
+    ['POST', /^\/api\/passes$/, async req => db.addPass(await readJson(req))],
+    ['PATCH', /^\/api\/passes\/([0-9a-f-]{36})$/, async (req, [id]) => db.changePass(id, await readJson(req))],
+    ['DELETE', /^\/api\/passes\/([0-9a-f-]{36})$/, (req, [id]) => db.removePass(id)],
     ['GET', /^\/api\/stats\/(\d+)$/, (req, [id], p) => db.stats(+id, +(p.get('days') ?? 30))],
     ['GET', /^\/api\/export$/, (req, m, p, res) => { res.setHeader('content-disposition', `attachment; filename="skutt-${new Date().toISOString().slice(0, 10)}.json"`); return db.exportAll(); }],
   ];

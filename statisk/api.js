@@ -1,8 +1,9 @@
 /* Den statiska versionen har ingen server. Spelarna, deras svårighet och topplistan sparas i webbläsaren på datorn ni spelar på.
    Bygget lägger filen i stället för public/js/api.js. Svaren är desamma som serverns (server/db.js), och test/statisk.test.js kontrollerar det. */
 import { store } from './util.js';
+import { cleanFelt, cleanPass, cleanSettings, franFil, MEST, STANDARD } from './traning/format.js';
 
-export const TEXT = { players: 'Webbläsaren kan inte spara något här, så poäng försvinner. Det går att spela som gäst.', retry: 'Webbläsaren kunde inte spara. Kontrollera att den får spara data för sidan.', round: 'Webbläsaren kunde inte spara rundan.' };
+export const TEXT = { players: 'Webbläsaren kan inte spara något här, så poäng försvinner. Det går att spela som gäst.', retry: 'Webbläsaren kunde inte spara. Kontrollera att den får spara data för sidan.', round: 'Webbläsaren kunde inte spara rundan.', pass: 'Webbläsaren kunde inte spara passet.', where: 'Passen sparas bara i den här webbläsaren. Spara dem som fil ibland, så finns de kvar även om du rensar den.' };
 const MOST = 1000, LOOK = { hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', foot: 'regular' }, FIELDS = ['jacket', 'hat', ...Object.keys(LOOK), 'limits', 'skill', 'found', 'pal', 'medals'];
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -30,7 +31,7 @@ function changePlayer(id, body) {
   Object.assign(p, only(body, FIELDS)); write('spelarna', all); return p;
 }
 function removePlayer(id) {
-  const all = people(); find(all.list, id); write('rundor', rounds().filter(r => r.profileId !== id)); write('spelarna', { ...all, list: all.list.filter(p => p.id !== id) }); return { ok: true };
+  const all = people(); find(all.list, id); write('rundor', rounds().filter(r => r.profileId !== id)); store.set('pass.' + id, null); store.set('traning.' + id, null); write('spelarna', { ...all, list: all.list.filter(p => p.id !== id) }); return { ok: true };
 }
 
 const byScore = (a, b) => b.score - a.score || a.startedAt - b.startedAt;
@@ -52,6 +53,18 @@ function toplist(mode, scope, now = new Date()) {
   return rounds().filter(r => r.mode === mode && r.score > 0 && r.startedAt >= since).sort(byScore).slice(0, 10).map(({ mode, ...r }) => ({ ...r, ...only(find(list, r.profileId), ['name', 'jacket', 'hat', ...Object.keys(LOOK)]) }));
 }
 
+/* ---------- Träningen för vuxna. Varje spelares pass ligger för sig, nyast först. ---------- */
+const passes = id => read('pass.' + id, []), newest = (a, b) => b.startedAt - a.startedAt || (a.id < b.id ? -1 : 1), known = id => find(people().list, id);
+const settingsOf = id => ({ ...STANDARD, ...read('traning.' + id, {}) });
+function training(id) { known(id); return { settings: settingsOf(id), passes: passes(id) }; }
+function changeTraining(id, body) { known(id); const next = cleanSettings(body, settingsOf(id)); write('traning.' + id, next); return next; }
+const ownerOf = pass => people().list.map(p => p.id).find(id => passes(id).some(p => p.id === pass)) ?? fail(404, 'Passet finns inte.');
+function putPasses(id, list) { const all = passes(id), had = new Set(people().list.flatMap(p => passes(p.id).map(q => q.id))), fresh = list.filter(p => !had.has(p.id) && had.add(p.id)); write('pass.' + id, [...all, ...fresh].sort(newest).slice(0, MEST)); return fresh.length; }
+function addPass(body) { known(body.profileId); return { added: putPasses(body.profileId, [cleanPass(body)]) > 0 }; }
+function changePass(pass, body) { const felt = cleanFelt(body.felt), id = ownerOf(pass); write('pass.' + id, passes(id).map(p => (p.id === pass ? { ...p, felt } : p))); return { felt }; }
+function removePass(pass) { const id = ownerOf(pass); write('pass.' + id, passes(id).filter(p => p.id !== pass)); return { ok: true }; }
+function importTraining(id, body) { known(id); const file = franFil(body), added = putPasses(id, file.passes); if (file.settings) changeTraining(id, file.settings); return { added, skipped: file.passes.length - added }; }
+
 /* Samma anrop som till servern */
 export async function api(method, path, body) {
   const url = new URL(path, 'http://x'), [what, id] = url.pathname.slice(1).split('/');
@@ -61,10 +74,17 @@ export async function api(method, path, body) {
     case 'PATCH profiles': return changePlayer(+id, body);
     case 'DELETE profiles': return removePlayer(+id);
     case 'POST rounds': return addRound(body);
+    case 'GET training': return training(+id);
+    case 'PATCH training': return changeTraining(+id, body);
+    case 'POST training': return importTraining(+id, body);
+    case 'POST passes': return addPass(body);
+    case 'PATCH passes': return changePass(id, body);
+    case 'DELETE passes': return removePass(id);
     case 'GET toplist': return toplist(url.searchParams.get('mode'), url.searchParams.get('scope') ?? 'alla');
     default: return fail(404, 'Finns inte.');
   }
 }
 /* Svarar med placeringen, eller null om det inte gick att spara */
 export async function saveRound(round) { try { return await api('POST', 'rounds', round); } catch (e) { console.warn('Rundan sparades inte:', e.message); return null; } }
-export const sendQueue = () => {};
+export async function savePass(pass) { try { await api('POST', 'passes', pass); return true; } catch (e) { console.warn('Passet sparades inte:', e.message); return false; } }
+export const dropPasses = () => {}, sendQueue = () => {};

@@ -23,25 +23,25 @@ export const sound = {
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
   },
-  // En ton som startar på from Hz och glider till to Hz. at = sekunder tills den låter, pan = −1 vänster till 1 höger, room = efterklang
-  tone(from, { to = from, len = 0.15, vol = 0.3, type = 'triangle', at = 0, pan = 0, room = 0 } = {}) {
+  // En ton som startar på from Hz och glider till to Hz. at = sekunder tills den låter, pan = −1 vänster till 1 höger, room = efterklang, rise = sekunder tills den är som starkast, out = en egen volym
+  tone(from, { to = from, len = 0.15, vol = 0.3, type = 'triangle', at = 0, pan = 0, room = 0, rise = 0.012, out = this.out } = {}) {
     if (!this.on || !this.ctx) return;
     const t = this.ctx.currentTime + at, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(from, t);
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + len);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(vol, t + rise);
     g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    const p = this.ctx.createStereoPanner(); p.pan.value = pan; osc.connect(g).connect(p).connect(this.out); if (room) this.echo(p, room);
+    const p = this.ctx.createStereoPanner(); p.pan.value = pan; osc.connect(g).connect(p).connect(out); if (room) this.echo(p, room);
     osc.start(t); osc.stop(t + len + 0.03);
   },
   // Filtrerat brus, låter som snö som yr. type = 'highpass' ger cymbaler, 'bandpass' handklapp.
-  noise(len, vol, freq, { at = 0, type = 'lowpass', room = 0 } = {}) {
+  noise(len, vol, freq, { at = 0, type = 'lowpass', room = 0, out = this.out } = {}) {
     if (!this.on || !this.ctx) return;
     const t = this.ctx.currentTime + at, src = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
     src.buffer = this.hiss; src.loop = true; f.type = type; f.frequency.value = freq; g.gain.setValueCurveAtTime(FADE.map(v => v * vol), t, len);
-    src.connect(f).connect(g).connect(this.out); if (room) this.echo(g, room);
+    src.connect(f).connect(g).connect(out); if (room) this.echo(g, room);
     src.start(t, Math.random() * 1.9); src.stop(t + len + 0.02);
   },
   /* En röst: en sågtand genom två filter som formar munnen till a, o, u, e eller i. rough = hur mycket den morrar, 0 till 1. */
@@ -173,8 +173,9 @@ export const sound = {
 export const voice = {
   on: store.get('rost') !== 'av',
   find() { return globalThis.speechSynthesis?.getVoices().find(v => v.localService && /^sv/i.test(v.lang)); },
-  say(text) {
-    const v = text && this.on && sound.on ? this.find() : null; if (!v) return;
-    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 1.25; speechSynthesis.speak(u);
+  /* rate = hur fort, own = läget har ett eget val för rösten och frågar inte menyns */
+  say(text, { rate = 1.25, own = false } = {}) {
+    const v = text && (own || this.on) && sound.on ? this.find() : null; if (!v) return;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = rate; speechSynthesis.speak(u);
   },
 };

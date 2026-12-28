@@ -170,6 +170,18 @@ export const CONFIG = {
     steg: { on: 0.032, off: 0.013, fot: 0.6, smooth: 0.045, window: 3, rest: 0.2, share: 0.5, gap: 0.08 },
     reps: { up: 0.6, down: 0.3, rest: 0.5, learn: 0.3, smooth: 0.07, boj: { range: [0, 0.12] }, utfall: { range: [0, 0.12], gap: 0.45 }, armar: { range: [-0.24, 0.03] }, armbage: { range: [-0.15, 0] }, sidben: { range: [3, 14] }, kna: { range: [0, 0.14] } },
     val: { edge: 0.22, dead: 0.04, before: 2 },
+    /* tempo = steg i minuten i promenadens tre nivåer. kraft: arbete = sekunder av varje minut, i varje nivå. */
+    tempo: [100, 115, 125], kraft: { bpm: 100, arbete: [30, 40, 45] },
+    /* gang: start och varm = takten i uppvärmningens två halvor, glid = sekunder före passet då takten går mot nivån, glidning = slag i minuten per sekund,
+       mjukt = sekunder som en rörelse visas i den lättare varianten, visa och snart = sekunder före bytet som nästa rörelse syns och sägs.
+       vagval: varsel = sekunder innan man kan välja, stang = då är det för sent, hold = så länge man står kvar för att välja, efter = sekunder tills kameran vänder tillbaka. */
+    gang: { start: 90, varm: 100, glid: 10, glidning: 2, mjukt: 8, visa: 10, snart: 8, vagval: { varsel: 6, stang: 20, hold: 1.5, efter: 2.5 } },
+    /* musik: volym = i lägena tyst, svag och vanlig, rost = så mycket av den som är kvar medan rösten talar */
+    musik: { volym: [0, 0.35, 0.8], rost: 0.35 },
+    /* hopp: from = tidigast så många sekunder in i passet, len = sekunder åt gången, most = gånger per pass */
+    hopp: { from: 300, len: 20, most: 2 },
+    /* Ett andetag i den lugna stunden, och i nedvarvningen. med = när kameran räknar någon som med i ställningen. */
+    yoga: { in: 4, ut: 6, ned: [3, 5], med: { upp: 0.3, famn: 0.75, lut: 0.06, bred: 0.42, lag: 0.05, kna: 0.08 } },
   },
 
   hit: { EARLY: 0.4, LATE: 0.18 },     // tidsmarginal runt hindret, väger upp kamerans fördröjning

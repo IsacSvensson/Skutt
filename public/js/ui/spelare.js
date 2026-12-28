@@ -1,7 +1,7 @@
 /* Spelarna: vem som spelar, omklädningsrummet, vems tur det är och det som sparas på servern. */
 import { CONFIG } from '../config.js';
 import { $, store } from '../util.js';
-import { api, sendQueue, TEXT } from '../api.js';
+import { api, dropPasses, sendQueue, TEXT } from '../api.js';
 import { sound } from '../sound.js';
 import { plus } from '../figur.js';
 import { portrait, LOOK } from '../karaktar.js';
@@ -92,12 +92,12 @@ $('nyPanel').onsubmit = async e => {
   catch (err) { showError('nyFel', err.status ? err.message : TEXT.retry); }
 };
 /* Ta bort spelaren, efter en fråga */
-$('taBort').onclick = () => { $('bortText').textContent = `Ta bort ${dressing.name} och alla poäng, medaljer och fynd? Det går inte att ångra.`; $('bortDialog').showModal(); };
+$('taBort').onclick = () => { $('bortText').textContent = `Ta bort ${dressing.name} och alla poäng, medaljer, fynd och träningspass? Det går inte att ångra.`; $('bortDialog').showModal(); };
 $('bortNej').onclick = () => $('bortDialog').close();
 $('bortJa').onclick = async () => {
   const { id } = dressing; $('bortDialog').close();
   try { await api('DELETE', 'profiles/' + id); } catch (err) { return showError('nyFel', err.status ? err.message : TEXT.retry); }
-  for (const key of ['fynd.', 'medalj.', 'jakt.']) store.set(key + id, null); setPlayer(GUEST); resetRound({ auto: true }); showPlayers();
+  for (const key of ['fynd.', 'medalj.', 'jakt.']) store.set(key + id, null); dropPasses(id); setPlayer(GUEST); resetRound({ auto: true }); showPlayers();
 };
 $('nyAvbryt').onclick = () => { dress(people.who); if (dressing) goMenu(); else { resetRound({ auto: true }); showPlayers(); } };
 $('gast').onclick = () => { GUEST.skill = null; choosePlayer(GUEST); };      // en gäst kan vara vem som helst, så svårigheten börjar om
