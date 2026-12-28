@@ -74,119 +74,121 @@ Att bestämma innan bygget:
 - Vad de som redan har spelat länge ska börja med. Förslag: alla får 50 mynt första gången, så att man snart kan prova butiken.
 - Om en förälder ska kunna ge mynt på föräldrasidan. Den finns bara på den egna servern.
 
-## Träningspass för vuxna
+## Träningsläge för vuxna
 
-Ett eget läge bredvid Fjälltoppen och Tidsrunda, inte en sjunde värld. En värld kräver kläder, boss, jägare, egen bana, djur och hinder, och inget av det ger bättre träning. Som läge går passet att köra i alla sex världar.
+För en vuxen som är van vid Grow with Jo och Yoga with Adriene. Det ska kännas som att följa med på ett pass, inte som intervaller med mål och poäng. Rörelserna är stående och skonsamma, utan hopp, och ingen utrustning behövs.
 
-### Så går passet till
+Det blir ett eget läge bredvid Fjälltoppen och Tidsrunda, inte en sjunde värld. De sex världarna blir platser att gå igenom. Vi gör egna pass och kopierar inga av deras.
 
-Man väljer längd, nivå och om det får vara hopp. Varje minut är en övning: först arbete, sedan vila. Under vilan springer figuren lugnt och man kan ta stjärnor genom att kliva åt sidan.
+### Två sorters pass
 
-| Längd | Uppvärmning | Övningar | Nedvarvning |
-|---|---|---|---|
-| 10 minuter | 2 min | 6 övningar, 1 varv | 2 min |
-| 20 minuter | 3 min | 5 övningar, 3 varv | 2 min |
-| 30 minuter | 3 min | 6 övningar, 4 varv | 3 min |
-
-| Nivå | Arbete | Vila |
+| | Promenaden | Lugna stunden |
 |---|---|---|
-| Lugn | 30 s | 30 s |
-| Lagom | 40 s | 20 s |
-| Hård | 45 s | 15 s |
+| Som | inomhuspromenad till musik | mjuk stående yoga |
+| Längd | 10, 20 eller 30 minuter | 5, 10 eller 15 minuter |
+| Grunden | marsch på stället hela tiden, med en ny rörelse varje minut | en ställning i taget, hållen i några lugna andetag |
+| Kameran | räknar steg | ser om man är i ställningen, men bedömer den aldrig |
+| Banan | figuren går genom världen i samma takt | figuren står still på en vacker plats, till exempel under norrskenet |
+| Ljud | musik med tydlig takt | tyst musik och lugn röst |
 
-- Passet har inga hjärtan och går inte att förlora. Man kan pausa eller hoppa över en övning när som helst.
-- Världens boss är sista övningen. Varje repetition är ett kast.
-- I uppvärmningen gör man varje övning två gånger. Då lär sig spelet hur djupt och högt just den personen kommer.
+Efter en promenad får man frågan om man vill avsluta med en lugn stund.
 
-### Övningar
+### Promenaden
 
-Kameran står framför en och ser en person i taget. Därför börjar vi med stående övningar.
+- **Början och slutet:** de två första och två sista minuterna är lugn marsch och mjuka armrörelser.
+- **Mitten:** en minut rörelse, sedan en halv minut marsch. Man stannar aldrig helt. Ingen rörelse kommer två gånger förrän alla har varit med.
+- **Tempo:** lugnt, lagom eller raskt. Börja med 100, 115 och 130 steg i minuten och justera efter provet.
+- **Rörelser:** marsch, kliv åt sidan, hälspark, knälyft, knä mot motsatt hand, benlyft åt sidan, grunda knäböj, slag framåt och armar upp. De görs medan man går, eller mellan stegen.
+- **Det som visas:** steg, tid och nästa rörelse. Fötterna räknas även när armarna gör något annat.
+- **Världen svarar:** när man håller takten tänds lyktor, djuren går med och landskapet blir färggladare. Inget händer om man tappar takten.
+- **Extra svårt för den som vill:** ett val i menyn lägger till hopp och djupare knäböj.
 
-| Övning | Så räknas den | Utan hopp |
-|---|---|---|
-| Knäböj | höfterna ned till det egna djupet och upp igen | samma |
-| Jumping jacks | händerna över huvudet och fötterna isär samtidigt | kliv ut med ett ben i taget |
-| Höga knän | knäna växelvis upp mot höfthöjd | marsch på stället |
-| Skridskohopp | från sida till sida, landa på ett ben | långa kliv åt sidan |
-| Sidoutfall | höfterna ned och åt sidan, växelvis | samma |
-| Knä mot armbåge | knäet möter motsatt armbåge | samma |
-| Axelpress, gärna med vikter eller vattenflaskor | händerna från axlarna till rakt upp | samma |
-| Upphopp | knäböj som slutar med ett hopp | knäböj med tåhävning, där bara knäböjen räknas |
+### Lugna stunden
 
-Armhävningar, planka och situps väntar. När man ligger ned framför en kamera på ett bord syns kroppen dåligt, och måtten i `reader.js` utgår från att man står. De kan komma som övningar på tid, utan räkning.
+- **Ställningar som kameran kan se:** sträckning uppåt, sidosträckning, krigare II, trädet, stolen och gudinnan. De två balanserna finns nästan redan: att stå på ett ben (`OneLeg`) och att luta sig (`lean`).
+- **Framåtfällning** får vara med utan att kameran tittar, för då syns inte axlarna säkert.
+- **Andningen** visas som en mjuk ring som växer och krymper långsamt.
+- **Tonen:** förslag i stället för order, till exempel *Böj knäna om det känns bättre*. Varje ställning har en lättare variant, och trädet får ha tårna i golvet.
+- **Ingen räkning, inga rätt och fel.** Är man i ställningen ljusnar himlen lite.
+- **Golvyoga ingår inte.** På mattan syns kroppen dåligt, och man ser inte skärmen. Där är en riktig lärare på video bättre.
 
-### Så hålls det lagom jobbigt
+### Resan
 
-- Varje övning har ett mål, till exempel 18 knäböj. Målet är det man klarade förra gången, och en till när det gick bra två pass i rad.
-- Passet har sin egen utveckling och påverkar aldrig svårigheten i Fjälltoppen.
-- Spelet kommenterar bara det som kameran ser säkert: djup, takt och antal. Det säger *Lite djupare* men bedömer inte rygg eller knän.
-- Inga kalorier. Utan puls och vikt blir siffran en gissning.
+Trettio pass i egen takt, fem i varje värld. Varje pass har ett ord för dagen och är antingen en promenad, en lugn stund eller båda. Man går vidare när man har gjort ett pass, inte när datumet ändras, så en missad dag spelar ingen roll. Alla pass går också att välja fritt.
+
+### Hållning
+
+- Ingen kan förlora, och det finns ingen topplista. Man kan pausa, hoppa över eller sluta när som helst, och tiden räknas ändå.
+- Inga kalorier. Utan puls och vikt blir siffran en gissning. Steg och minuter går att mäta.
+- Spelet säger inget om hur kroppen ser ut och bedömer inte rygg eller knän.
 - Före första passet visas en kort text: avbryt om det gör ont, och rådfråga vården först om du är osäker på om du bör träna.
-
-### Så ser det ut
-
-- **Under passet:** övningens namn, tiden som är kvar, antalet och målet, stort nog att läsas från tre meter. Figuren visar rörelsen. Nästa övning visas under vilan.
-- **Ljud:** rösten säger övningen, *halvvägs* och de tre sista sekunderna. Finns ingen svensk röst på datorn används signaler.
-- **Efteråt:** antal per övning jämfört med förra passet, och hur många pass man har gjort den här veckan. Ingen topplista, för man tävlar mot sig själv.
-- **Veckomål:** till exempel tre pass. En missad vecka tar inte bort något.
-- **Utan kamera:** passet går på klocka, utan räkning.
+- Menyn och färgerna är lugnare än i barnens lägen. Inga skakningar, blixtar eller stora utrop.
 
 ### Så kan det byggas
 
-- **Räkningen blir en egen läsare.** `PoseReader` går inte att använda rakt av: den som är nere i 10 sekunder antas ha flyttat sig, och då ändras normalläget. Gränsen för en duckning är dessutom högst 18 % av kroppslängden, för lite för ett knäböj. Den nya läsaren använder samma kroppspunkter men håller normalläget fast under övningen.
-- **En räknare för alla övningar:** varje övning ger ett tal från 0 (utgångsläge) till 1 (hela rörelsen). En repetition är upp över en övre gräns och tillbaka under en nedre, så att darr inte räknas.
-- **Superkrafterna är avstängda.** Armarna ut och händerna på huvudet förekommer i övningarna och skulle annars starta dem.
-- **Kalibreringen är strängare:** fötterna måste synas, och det ska finnas plats över huvudet för uppsträckta händer. Räkna med ungefär tre meter till kameran.
-- **Varje övning är en scen,** som jakten och bossen (`scener/scen.js`), med reglerna i en egen fil utan three.js.
-- **Läget får en egen nyckel,** till exempel `pass-20-lagom`. Den behövs i `modeFrom` i `rules.js` och i `MODE` i `server/db.js`. Antal och mål sparas per spelare, både på servern och i `statisk/api.js`.
-- **Mynt:** blir butiken av ger passet 4 mynt per minut arbete och vila, gånger andelen av målen man nådde.
+- **Stegräknaren** kan bygga på `RunMeter` i `reader.js`, men bara med knän och fötter. I dag räknas också händerna, och de rör sig för sig själva här.
+- **Ställningarna får en egen läsare.** `PoseReader` antar att den som är låg i 10 sekunder har flyttat sig, och ändrar då normalläget. Under en hållen ställning ska det ligga fast.
+- **Superkrafterna är avstängda.** Marsch, armarna ut och händerna på huvudet skulle annars starta dem.
+- **Kalibreringen är strängare:** fötterna måste synas, och det ska finnas plats för händerna över huvudet. Räkna med ungefär tre meter till kameran.
+- **Musiken görs i koden,** som i Taktbanan. Där finns redan trummor och bas som följer en takt. Ett pass på 30 minuter behöver betydligt mer variation än den banan har.
+- **Rösten är datorns egen.** Den räcker för *Nu knälyft*, men låter troligen för stel för yoga. Alternativet är att spela in en egen röst, och då får spelet sina första ljudfiler.
+- **Passet är en scen** (`scener/scen.js`) med reglerna i en egen fil utan three.js.
+- **Läget får egna nycklar,** till exempel `promenad-20-lagom` och `lugn-10`. De behövs i `modeFrom` i `rules.js` och i `MODE` i `server/db.js`. Steg, minuter och platsen i Resan sparas per spelare, på servern och i `statisk/api.js`.
+- **Svårigheten i Fjälltoppen** påverkas aldrig av passen.
+- **Mynt:** blir butiken av ger ett pass 4 mynt per minut, som Fjälltoppen.
 
 ### Att göra
 
 Steg 1 avgör om resten är värt att bygga.
 
-**1. Prova räkningen**
+**1. Prova det osäkra**
 
-- [ ] Skriv räknaren och måtten för knäböj, jumping jacks och höga knän i `public/js/pass/rakna.js`, med test i Node.
-- [ ] Gör en enkel provsida som visar talet och antalet live.
-- [ ] Låt två vuxna göra 20 av varje framför kameran och räkna själva. Klart när spelet räknar högst en fel på 20.
+- [ ] Skriv stegräknaren för knän och fötter, med test i Node.
+- [ ] Gör en enkel provsida med stegräknare, takt och tre rörelser: marsch, kliv åt sidan och knälyft.
+- [ ] Låt personen gå 200 steg och räkna själv. Klart när spelet är högst 10 steg fel i alla tre tempon.
+- [ ] Låt personen lyssna på datorns röst med några yogainstruktioner, och bestäm om den duger.
+- [ ] Fråga om fem minuter på provsidan kändes roligt nog att göra igen.
 
-**2. Ett helt pass**
+**2. Första promenaden**
 
-- [ ] Lägg längder, nivåer och övningar i `config.js`, och reglerna för passets gång i `public/js/pass/regler.js` med test.
+- [ ] Lägg längder, tempon och rörelser i `config.js`, och reglerna för passets gång i en egen fil med test.
 - [ ] Lägg till läget i menyn, `modeFrom` och `MODE`.
-- [ ] Bygg scenen för en övning: klocka, antal, mål och nästa övning.
-- [ ] Gör hållningar för de tre övningarna i `rorelser.js`, så att figuren kan visa dem.
-- [ ] Gör den strängare kalibreringen och de två provrepetitionerna i uppvärmningen.
-- [ ] Bygg vilan med stjärnor, uppvärmningen och nedvarvningen.
-- [ ] Lägg in röst och signaler, paus och *Hoppa över övningen*.
-- [ ] Visa säkerhetstexten före första passet.
-- [ ] Stäng av superkrafterna, topplistan och svårigheten från Fjälltoppen i läget.
+- [ ] Gör gång och de första rörelserna i `rorelser.js`, så att figuren visar dem i takt.
+- [ ] Bygg scenen: figuren går genom världen, med steg, tid och nästa rörelse på skärmen.
+- [ ] Gör musik som håller i 10 minuter, i tre tempon.
+- [ ] Gör den strängare kalibreringen, paus, *Hoppa över* och säkerhetstexten.
+- [ ] Stäng av superkrafter, hinder, topplista och svårighet i läget.
+- [ ] Visa steg och minuter efteråt.
 
-**3. Utveckling över tid**
+**3. Hela promenaden**
 
-- [ ] Spara antal och mål per övning i `server/db.js` och `statisk/api.js`, och utöka `test/statisk.test.js`.
-- [ ] Räkna fram nästa mål och visa jämförelsen efter passet.
-- [ ] Lägg till veckomål och en enkel historik.
+- [ ] Lägg till resten av rörelserna och passen på 20 och 30 minuter.
+- [ ] Mer musik, så att 30 minuter inte blir enformigt.
+- [ ] Låt världen svara på takten.
+- [ ] Spara steg och minuter per spelare i `server/db.js` och `statisk/api.js`, och utöka `test/statisk.test.js`.
 
-**4. Mer variation**
+**4. Lugna stunden**
 
-- [ ] Lägg till de fem andra övningarna, en i taget. Var och en provas som i steg 1.
-- [ ] Lägg till valet *Utan hopp* för alla övningar.
-- [ ] Gör bossen till passets sista övning.
-- [ ] Låt den som vill välja bort övningar.
-- [ ] Prova golvövningar på tid.
+- [ ] Skriv läsaren för ställningar, med test.
+- [ ] Gör andningsringen och en lugn plats i två världar.
+- [ ] Skriv texterna till ett pass på 5 minuter, och låt personen prova det.
+- [ ] Lägg till 10 och 15 minuter, och frågan efter promenaden.
 
-**5. Klart att släppa**
+**5. Resan**
 
-- [ ] Gör ett webbtest där den påhittade spelaren kör ett kort pass.
-- [ ] Kontrollera att allt går att läsa från tre meter, även på en liten skärm.
+- [ ] Planera de 30 passen och orden för dagen.
+- [ ] Gör en karta där man ser hur långt man har kommit.
+
+**6. Klart att släppa**
+
+- [ ] Gör ett webbtest där den påhittade spelaren går en kort promenad.
+- [ ] Kontrollera att allt går att läsa från tre meter.
 - [ ] Skriv om läget i `README.md` och `ARKITEKTUR.md`.
 
 Att bestämma innan bygget:
 
-- Om golvövningar är viktiga redan från början. Då behöver kameran stå lågt och vid sidan, och det ska provas i steg 1.
-- Om två vuxna ska kunna träna ihop. Kameran följer en person i dag, så förslaget är att börja med att turas om vartannat varv.
+- Vilken sort används mest i dag? Planen börjar med promenaden, för där tillför kameran mest.
+- Ska yogan ha datorns röst, en inspelad röst eller bara text och andningsring?
 
 ## Klart
 
