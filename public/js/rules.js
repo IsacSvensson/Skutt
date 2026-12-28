@@ -108,20 +108,20 @@ export class Stages {
 }
 
 /* Jakten: spelaren springer på stället för att hålla försprånget lead (0 = precis bakom, 1 = långt efter).
-   state: vanta = de sista hindren passerar, in = jägaren kommer, spring = nu springer man, ut = jägaren ger upp */
+   state: vanta = de sista hindren passerar, in = jägaren kommer, spring = nu springer man, ut = jägaren ger upp, eller har tagit spelaren */
 export class Chase extends Stages {
-  constructor(level, kind, heat = 0) { super(); Object.assign(this, { level, kind, heat, time: 0, lead: CONFIG.chase.start, steps: 0, won: null }); }
+  constructor(level, kind, heat = 0) { super(); Object.assign(this, { level, kind, heat, time: 0, lead: CONFIG.chase.start, steps: 0, won: null, still: 0, caught: false }); }   // still = sekunder med jägaren ikapp, caught = tagen
   get running() { return this.state === 'spring'; }
   get turned() { return this.state !== 'vanta'; }      // kameran visar figuren framifrån
   get rushing() { const r = CONFIG.chase.rush; return this.running && this.heat > 0 && r.at.some(a => this.t >= a && this.t < a + r.time); }
   get nextHeat() { const h = CONFIG.chase.heat; return this.won === null ? this.heat : !this.won ? Math.max(0, this.heat - 1) : this.lead > h.easy ? Math.min(h.max, this.heat + 1) : this.heat; }
-  step() { if (!this.running) return false; this.steps++; this.lead += CONFIG.chase.push * (1 - this.lead); return true; }
+  step() { if (!this.running) return false; this.steps++; this.still = 0; this.lead += CONFIG.chase.push * (1 - this.lead); return true; }
   /* clear = banan är fri. Svarar med det nya läget när det ändras, 'slut' när allt är över. */
   update(dt, clear) {
     const c = CONFIG.chase; this.t += dt; if (this.turned) this.time += dt;
     if (this.state === 'vanta') return clear ? this.go('in') : null;
     if (this.state === 'in' && this.t >= c.intro) return this.go('spring');
-    if (this.running) { this.lead = Math.max(0, this.lead - (c.drag + c.heat.step * this.heat) * (this.rushing ? c.rush.times : 1) * dt); if (this.t >= c.run) { this.won = this.lead >= c.safe; return this.go('ut'); } }
+    if (this.running) { this.lead = Math.max(0, this.lead - (c.drag + c.heat.step * this.heat) * (this.rushing ? c.rush.times : 1) * dt); this.still = this.lead > 0 ? 0 : this.still + dt; this.caught = this.still >= c.caught; if (this.caught || this.t >= c.run) { this.won = this.lead >= c.safe; return this.go('ut'); } }
     return this.state === 'ut' && this.t >= c.outro ? 'slut' : null;
   }
 }

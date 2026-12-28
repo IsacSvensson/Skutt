@@ -4,7 +4,7 @@ import { clamp } from '../util.js';
 import { Chase } from '../rules.js';
 import { sound } from '../sound.js';
 import { chaseBurst, chaseKind, drawChase, hideChase } from '../jakt.js';
-import { addEnergy, addScore, cheer, game, heal, on, player } from '../spel/lage.js';
+import { addEnergy, addScore, cheer, game, heal, hurt, on, player, slowDown } from '../spel/lage.js';
 import { clearAhead } from '../spel/hinder.js';
 import { Scene } from './scen.js';
 
@@ -23,20 +23,21 @@ export class Hunt extends Scene {
 
   begin() { clearAhead(1, 9); }
   step(dt, dist, clear) {
-    const f = this.rules, c = CONFIG.chase, before = f.rushing, now = super.step(dt, dist, clear);
+    const f = this.rules, c = CONFIG.chase, before = f.rushing, near = f.still > 0, now = super.step(dt, dist, clear);
     if (now === 'in') { player.lane = 1; sound.boss(); on.say(this.title + ' kommer!', 1900); this.tell('in'); }
     if (now === 'spring') { on.say('Spring!'); this.tell('spring'); }
     if (now === 'ut') {
-      if (f.won) { addScore(c.points); heal(); sound.win(); } else sound.level();
-      cheer(); on.say(f.won ? 'Du kom undan!' : 'Puh, det var nära!', 2000); this.tell('ut');
+      if (f.caught) { sound.crash(); slowDown(0.12, 0.03); hurt(); } else { if (f.won) { addScore(c.points); heal(); sound.win(); } else sound.level(); cheer(); }
+      on.say(f.caught ? `${this.title} tog dig!` : f.won ? 'Du kom undan!' : 'Puh, det var nära!', 2000); this.tell('ut');
     }
     if (f.rushing && !before) { sound.rush(); on.say('Fortare!'); }
+    if (f.running && f.still > 0 && !near) { sound.rush(); on.say('Spring!'); }                  // sista chansen
     if (f.running) this.tell('nu');
     if (now === 'slut') addEnergy(c.energy);
     return now;
   }
   draw(dt) { drawChase(dt, game); }
   hide() { hideChase(); }
-  // Nivå, jägare, om man kom undan, rörelser, försprånget på slutet och hettan
-  log() { const f = this.rules; game.heat = f.nextHeat; return ['chases', [f.level, f.kind, f.won, f.steps, +f.lead.toFixed(2), f.heat]]; }
+  // Nivå, jägare, om man kom undan, rörelser, försprånget på slutet, hettan och om man blev tagen
+  log() { const f = this.rules; game.heat = f.nextHeat; return ['chases', [f.level, f.kind, f.won, f.steps, +f.lead.toFixed(2), f.heat, f.caught]]; }
 }

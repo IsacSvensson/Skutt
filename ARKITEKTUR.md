@@ -96,7 +96,7 @@ Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stä
 
 - Inget stort på skärmen får blinka fler än tre gånger i sekunden. Portarnas ljussken är en enda mjuk toning och visas inte alls när datorn är inställd på mindre rörelse.
 - Signaler ska gå att läsa från två meter och visas i god tid. Marginalerna finns i `cue` och `hit` i `config.js`.
-- Ingen kan förlora i en jakt, en bonusbana, en egen bana eller ett vägskäl.
+- Ingen kan förlora i en bonusbana, en egen bana eller ett vägskäl. I en jakt förlorar man ett hjärta bara om man står still.
 
 ## Lägga till något nytt
 

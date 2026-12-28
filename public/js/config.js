@@ -1,7 +1,7 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 const vendor = file => new URL('../vendor/' + file, import.meta.url).href;      // räknas från den här filen, så att spelet kan ligga i en undermapp
 export const CONFIG = {
-  version: '4.2.2',
+  version: '4.2.3',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -85,10 +85,11 @@ export const CONFIG = {
 
   /* Jakten: något kommer bakifrån. Banan är fri och man springer på stället i run sekunder.
      Varje rörelse ger försprång (push), och jägaren tar in hela tiden (drag). I loggen ger spelarna ungefär en rörelse i sekunden,
-     och det räcker precis för att komma undan (safe). Ingen kan förlora. Nivåns klocka står still under tiden.
+     och det räcker precis för att komma undan (safe). Står man still är jägaren ikapp efter sex sekunder. Rör man sig då inte på caught sekunder blir man tagen, och det kostar ett hjärta.
+     Varje rörelse räddar en, så den som försöker blir aldrig tagen även om kameran missar några steg. Nivåns klocka står still under tiden.
      För variationens skull turas jägarna om.
      Varje spelare har sin egen hetta (heat): den ökar när man kommer undan lätt och minskar när det var nära. Från hetta 1 spurtar jägaren två gånger (rush). */
-  chase: { heat: { step: 0.04, max: 5, easy: 0.72 }, rush: { at: [3.5, 8], time: 1.8, times: 2.6 }, intro: 2.6, run: 14, outro: 2.2, push: 0.2, drag: 0.075, start: 0.45, safe: 0.45, points: 50, stepPoints: 2, energy: 3,
+  chase: { heat: { step: 0.04, max: 5, easy: 0.72 }, rush: { at: [3.5, 8], time: 1.8, times: 2.6 }, intro: 2.6, run: 14, outro: 2.2, push: 0.2, drag: 0.075, start: 0.45, safe: 0.45, caught: 1.5, points: 50, stepPoints: 2, energy: 3,
     names: { lavin: 'Lavinen', boll: 'Jättesnöbollen', sten: 'Jättestenen', karamell: 'Karamellfloden', godisboll: 'Jättekaramellen', dino: 'Dinosaurien', tornado: 'Tornadon', buss: 'Turnébussen', trumma: 'Jättetrumman', bulldogg: 'Superbulldoggen', sopmaskin: 'Sopmaskinen' } },
 
   // Miljöerna följer samma regler. themes = himlar som byts varannan nivå i Fjälltoppen, start = himlen i menyn och tidsrundan

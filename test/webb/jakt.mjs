@@ -1,4 +1,4 @@
-/* Jakten: kommer på nivå 2, kameran vänder sig, man springer på stället och ingen kan förlora. MILJO=, JAGARE= och BILDER= går att välja. */
+/* Jakten: kommer på nivå 2, kameran vänder sig, man springer på stället, och den som står still förlorar ett hjärta. MILJO=, JAGARE= och BILDER= går att välja. */
 import assert from 'node:assert/strict';
 import { start, mode } from './lib.mjs';
 const t = await start(), { page } = t, miljo = process.env.MILJO ?? 'vinter', want = process.env.JAGARE, dir = process.env.BILDER, ev = (f, a) => page.evaluate(f, a), shot = n => dir && page.screenshot({ path: `${dir}/jakt-${want ?? miljo}-${n}.png` });
@@ -21,9 +21,9 @@ try {
   assert.equal(await ev(() => skutt.game.hearts), 3); assert.ok(Math.abs(await ev(() => skutt.game.clock) - clock) < 0.6, 'klockan stod still'); assert.ok(await page.isVisible('#niva'));
   const total = await ev(() => { skutt.game.safeUntil = 0; return skutt.game.total; }); await page.waitForTimeout(500); assert.ok(await ev(() => skutt.game.rows.length > 0));
   await page.waitForFunction(n => skutt.game.total >= n + 2, total, { timeout: 15000 }); await shot('efter'); console.log('spelet fortsätter', await ev(() => [skutt.game.cleared, skutt.game.total]));
-  // Andra jakten: spelaren står still, förlorar inget hjärta och går vidare ändå
-  await ev(() => { P.lazy = true; const g = skutt.game; g.safeUntil = 1e9; g.clock = 89.5; g.hearts = 2; g.heartCount = -99; }); await state('spring', 30000); assert.equal(await ev(() => skutt.game.level), 4); await page.waitForTimeout(9000); await shot('nara');
-  await state('ut'); assert.deepEqual(await ev(() => [skutt.game.chase.won, skutt.game.hearts]), [false, 2]); await state('ingen'); const log = await ev(() => skutt.game.tally.chases); console.log('logg', JSON.stringify(log)); assert.equal(log.length, 2);
+  // Andra jakten: spelaren står still, blir tagen, förlorar ett hjärta och springer vidare
+  await ev(() => { P.lazy = true; const g = skutt.game; g.safeUntil = 1e9; g.clock = 89.5; g.hearts = 2; g.heartCount = -99; }); await state('spring', 30000); assert.equal(await ev(() => skutt.game.level), 4); await page.waitForFunction(() => skutt.game.chase.still > 0.3, null, { timeout: 15000 }); await shot('nara');
+  await state('ut'); assert.deepEqual(await ev(() => [skutt.game.chase.won, skutt.game.chase.caught, skutt.game.hearts]), [false, true, 1]); assert.match(await page.textContent('#stort'), /tog dig!/); await shot('tagen'); await state('ingen'); const log = await ev(() => skutt.game.tally.chases); console.log('logg', JSON.stringify(log)); assert.equal(log.length, 2);
   assert.deepEqual(log.map(l => l[5]), [0, 1]); assert.equal(await ev(() => localStorage.getItem('skutt.jakt.' + skutt.who.id)), null); assert.equal(await ev(() => skutt.game.heat), 0);
   // Avstängda jakter kommer inte
   await page.keyboard.press('Escape'); await page.click('#pausMeny'); await mode(page, 'meny'); for (const r of ['#egenRad', '#jaktRad', '#bonusRad']) await page.click(r); await page.click('#startTangent'); await mode(page, 'spel'); await ev(() => { skutt.game.safeUntil = 1e9; skutt.game.clock = 37; }); await page.waitForTimeout(2500); assert.equal(await ev(() => skutt.game.chase ?? skutt.game.bonus ?? skutt.game.eventDue), null);

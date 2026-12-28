@@ -38,6 +38,8 @@ export function addEnergy(n) {
 /* Ett hjärta tillbaka, om något saknas. I slutspurten kommer inga fler. */
 export const canHeal = () => game.hearts < game.mode.hearts && !(game.curve && game.time >= CONFIG.adaptive.goal);
 export function heal() { if (!canHeal()) return false; game.hearts++; on.heart(); on.score(); return true; }
+/* Ett hjärta mindre, när en scen har vunnit över spelaren. Efteråt är man skyddad en stund, precis som efter en krock. */
+export function hurt() { const g = game; g.streak = 0; g.heartCount = 0; player.stumble = 1; g.shake = 1; if (g.mode.climb) { g.hearts--; g.safeUntil = g.time + difficulty().guard; } on.crash(); on.score(); }
 export function cheer() { if (!calmMotion.matches) player.spin = 1; }
 export const shake = v => { game.shake = Math.max(game.shake, v); };
 /* Bilden rycker framåt ett ögonblick, när något stort händer */
