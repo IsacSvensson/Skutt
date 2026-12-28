@@ -26,6 +26,6 @@ try {
   await state('ut'); assert.deepEqual(await ev(() => [snospurten.game.chase.won, snospurten.game.hearts]), [false, 2]); await state('ingen'); const log = await ev(() => snospurten.game.tally.chases); console.log('logg', JSON.stringify(log)); assert.equal(log.length, 2);
   assert.deepEqual(log.map(l => l[5]), [0, 1]); assert.equal(await ev(() => localStorage.getItem('snospurten.jakt.' + snospurten.who.id)), null); assert.equal(await ev(() => snospurten.game.heat), 0);
   // Avstängda jakter kommer inte
-  await page.keyboard.press('Escape'); await page.click('#pausMeny'); await mode(page, 'meny'); await page.click('#jaktRad'); await page.click('#bonusRad'); await page.click('#startTangent'); await mode(page, 'spel'); await ev(() => { snospurten.game.safeUntil = 1e9; snospurten.game.clock = 37; }); await page.waitForTimeout(2500); assert.equal(await ev(() => snospurten.game.chase ?? snospurten.game.bonus ?? snospurten.game.eventDue), null);
-  assert.deepEqual(t.outside, []); assert.deepEqual(t.log, []); console.log('KLART');
+  await page.keyboard.press('Escape'); await page.click('#pausMeny'); await mode(page, 'meny'); for (const r of ['#egenRad', '#jaktRad', '#bonusRad']) await page.click(r); await page.click('#startTangent'); await mode(page, 'spel'); await ev(() => { snospurten.game.safeUntil = 1e9; snospurten.game.clock = 37; }); await page.waitForTimeout(2500); assert.equal(await ev(() => snospurten.game.chase ?? snospurten.game.bonus ?? snospurten.game.eventDue), null);
+  assert.deepEqual(t.outside, []); assert.deepEqual([...new Set(t.log)], []); console.log('KLART');
 } catch (e) { console.log('FEL', e.message, t.log.slice(-5)); process.exitCode = 1; await shot('fel'); } finally { await t.close(); }

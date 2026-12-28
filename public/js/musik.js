@@ -1,16 +1,11 @@
 /* Musikvärlden: brittisk indierock i moll, med radhusgata, skivaffär, lerig festival, replokal och arena.
    Alla skyltar, instrument och figurer är egna. Högtalare och publik rör sig i en jämn takt. */
 import * as THREE from '/vendor/three/three.module.js';
-import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, swirl, striped, curve, ditch, onto } from './former.js';
+import { lump, limb, sag, blade, rbox, turned, spin, dusted, fade, curve, onto, eyes } from './former.js';
 import { makeSite } from './mark.js';
+import { makeBeam } from './grafik/yta.js';
 
 /* Världen går i moll: kväll, regn och dis. low = ljuset som dröjer kvar vid horisonten, disc = en blek sol i diset. */
-export const MUSIC_THEMES = {
-  blatimmen: { music: true, low: '255,142,120', cotton: '#4b4f80', sky: ['#0e1738', '#1f3062', '#434f86', '#a3657f', '#6a5c88'], ridge: ['#46527a', '#262f56'], stars: 0.6, hemi: ['#b6c4f4', '#726c9c', 1.6], sun: ['#ffb492', 1.7] },
-  regnkvall: { music: true, rain: true, low: '150,176,190', cotton: '#3b4a5c', sky: ['#111824', '#222f3e', '#3b4c5a', '#586c76', '#4c5f6b'], ridge: ['#3e515a', '#22303a'], stars: 0, hemi: ['#b0c6da', '#66768a', 1.6], sun: ['#ffe2b6', 1.2] },
-  dimma: { music: true, low: '255,160,86', disc: '#ffcf96', cotton: '#74484f', sky: ['#1e162c', '#412c48', '#774a50', '#c07c50', '#8e5e54'], ridge: ['#6c4a52', '#3a2840'], stars: 0.1, hemi: ['#f6cfb8', '#7c6078', 1.6], sun: ['#ffac66', 1.9] },
-  scenljus: { music: true, beams: true, sky: ['#07061a', '#120d36', '#2b1656', '#68226c', '#4a2868'], ridge: ['#4a367e', '#20163e'], stars: 1, hemi: ['#bcb0f6', '#6c5696', 1.65], sun: ['#dccaff', 1.5] },
-};
 const RED = '#d4213d', CREAM = '#f7ecd4', NAVY = '#24306a', GOLD = '#f2b32c', TEAL = '#1fa5a0', ORANGE = '#ff7a2e', INK = '#22212e', DARK = '#33313f', STEEL = '#c6cedb', WOOD = '#c88848', BRICK = '#ab5540', WHITE = '#fbfaf5', PINK = '#ff6f9c', GREEN = '#3f9a55';
 const P = Math.PI, R = Math.random, O = [0, 0, 0], I = [1, 1, 1], GLOW = '#ffe39a';
 const cyl = new THREE.CylinderGeometry(1, 1, 1, 18), box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(1, 18, 12), dot = new THREE.IcosahedronGeometry(1, 1), hoop = new THREE.TorusGeometry(1, 0.06, 6, 26);
@@ -59,7 +54,6 @@ export function paintMusicSign(c, w, h) {
 }
 
 export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }) {
-  const eyes = (y, z, d, r, iris = INK) => [-1, 1].flatMap(a => [[ball, WHITE, [a * d, y, z], O, [r, r * 1.15, r * 0.6], 1.05], [dot, iris, [a * d * 0.94, y, z + r * 0.42], O, [r * 0.55, r * 0.68, r * 0.35]], [dot, WHITE, [a * d * 0.94 + r * 0.2, y + r * 0.3, z + r * 0.72], O, [r * 0.18, r * 0.18, r * 0.12], 1.3]]);
   const smile = (y, z, w) => [limb([-1, -0.5, 0, 0.5, 1].map(q => [q * w, y + q * q * w * 0.5, z]), [0.03, 0.06, 0.07, 0.06, 0.03], 7), '#4a1220'], ring = (color, p, r, t = 1, turn = O) => [hoop, color, p, turn, [r, r, t]];
   const jack = (p, w, h, turn = O) => [[rbox(w, h, 0.05, 0.02), WHITE, p, turn], [box, RED, [p[0], p[1], p[2] + 0.02], turn, [w, h * 0.24, 0.05]], [box, RED, [p[0], p[1], p[2] + 0.02], turn, [h * 0.24, h, 0.05]]];
 
@@ -84,28 +78,27 @@ export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }
     gitarr: { type: 'low', geo: build([...onto(guitar(RED), [1.95, 0.66, 0], [0.35, 0, P / 2 + 0.04], 1.62), ...onto(guitar('#2f8fd0', CREAM), [-2.35, 0.55, -0.35], [0.35, 0, -P / 2 - 0.06], 1.05)]) },
     kassettband: { type: 'low', geo: build(onto(tape('#3d3a4e', CREAM), [0, 0.66, 0], [-0.35, 0, 0.02], 0.98)) },
     virveltrummor: { type: 'low', roll: true, geo: build(drum(RED, GOLD), 'form') },
-    lerpol: { type: 'low', flat: true, geo: build([...ditch(box, '#54412f', '#5d8db0', '#e4f6ff'), ...[-1.16, 1.16].flatMap((z, j) => Array.from({ length: 10 }, (_, i) => [lump([[0, 0, 0, 0.26 + 0.08 * Math.sin(i * 2.7 + j)], [0.24, -0.02, 0.06, 0.2]], { detail: 2, k: 0.1, rough: 0.06, freq: 8 }), i % 3 ? '#7a5a3c' : '#8f6c48', [-3.45 + i * 0.76, 0, z + 0.08 * Math.sin(i * 1.9)], O, [1, 0.62, 1]]))]) },
     skylt: { type: 'high', sign: 'musik', signDepth: 0.2, geo: build([...legs, ...truss([-4.3, 3.3, 0], [4.3, 3.3, 0], 0.22), [rbox(7.4, 1.3, 0.34, 0.1), RED, [0, 1.98, 0]], ...[-2.6, 2.6].map(x => [limb([[x, 2.6, 0], [x, 3.2, 0]], 0.05, 5), STEEL]), ...[-3, -1.5, 0, 1.5, 3].flatMap((x, i) => lampCan(x, 3.75, 0.12, [GOLD, PINK, '#7fe6ff', GOLD, PINK][i], -0.6))]) },
     hogtalare: { type: 'high', geo: build([...legs, ...truss([-4.3, 3.3, 0], [4.3, 3.3, 0], 0.22), ...[-2.62, -0.87, 0.87, 2.62].flatMap((x, i) => [...onto(amp(1.68, 1.22, i % 2 ? RED : DARK, i % 2 ? CREAM : '#cdb489', 1, 0.7), [x, 1.44, 0]), ...[-0.55, 0.55].map(q => [limb([[x + q, 2.6, 0], [x + q, 3.15, 0]], 0.03, 4), INK])])]) },
     jattegitarr: { type: 'high', geo: build([...onto(guitar(GOLD, INK), [2.5, 2.05, 0], [0, 0, P / 2], 2.05), ...[-1, 1].flatMap(a => [[turned([[0.72, 0], [0.66, 0.14], [0.12, 0.22]], { sides: 18 }), INK, [a * 4, 0, 0]], [cyl, STEEL, [a * 4, 1.6, -0.1], O, [0.1, 3.1, 0.1]], [ball, RED, [a * 4, 3.2, -0.1], O, [0.2, 0.2, 0.2], 1.1]])]) },
-    telefonkiosk: { type: 'block', geo: build([...booth(), ...eyes(1.62, 0.68, 0.28, 0.17), smile(1.2, 0.68, 0.26)]) },
-    forstarkare: { type: 'block', geo: build([...amp(1.75, 1.42, DARK, '#cdb489', 1, 0.95), ...onto(amp(1.7, 1.2, RED, CREAM, 1, 0.85), [0.03, 1.42, 0], [0, 0.05, 0]), ...onto([...eyes(0, 0, 0.3, 0.17)], [0.03, 2.24, 0.55]), ...onto(vinyl(GOLD), [0.62, 0.42, 0.62], [-0.2, -0.3, 0], 0.4)]) },
-    trumset: { type: 'block', geo: build(kit(TEAL)) },
-    bulldogg: { type: 'block', geo: build(bulldog()) },
+    telefonkiosk: { type: 'block', alive: true, geo: build([...booth(), ...eyes(1.62, 0.68, 0.28, 0.17), smile(1.2, 0.68, 0.26)]) },
+    forstarkare: { type: 'block', alive: true, geo: build([...amp(1.75, 1.42, DARK, '#cdb489', 1, 0.95), ...onto(amp(1.7, 1.2, RED, CREAM, 1, 0.85), [0.03, 1.42, 0], [0, 0.05, 0]), ...onto([...eyes(0, 0, 0.3, 0.17)], [0.03, 2.24, 0.55]), ...onto(vinyl(GOLD), [0.62, 0.42, 0.62], [-0.2, -0.3, 0], 0.4)]) },
+    trumset: { type: 'block', alive: true, geo: build(kit(TEAL)) },
+    bulldogg: { type: 'block', alive: true, geo: build(bulldog()) },
     jukebox: { type: 'block', geo: build(jukebox()) },
-    skoter: { type: 'block', move: 'glid', geo: build(scooter('#7cc4c8')) },
-    mikrofon: { type: 'block', move: 'upp', geo: build(mic()) },
+    skoter: { type: 'block', move: 'glid', alive: true, geo: build(scooter('#7cc4c8')) },
+    mikrofon: { type: 'block', move: 'upp', alive: true, geo: build(mic()) },
     // En kaklad gångtunnel under järnvägen: man ska hålla sig nere hela vägen
     gangtunnel: { type: 'high', tunnel: true, geo: build([...[-1, 1].flatMap(a => [[rbox(1, 1.75, 1.15, 0.06), CREAM, [a * 4.1, 0.8, 0]], [box, TEAL, [a * 4.1, 1.15, 0], O, [1.02, 0.2, 1.17]], ...[0.35, 0.7, 1.45].map(y => [box, '#d5c9ac', [a * 4.1, y, 0], O, [1.015, 0.03, 1.165]])]), [rbox(9.2, 1.1, 1.15, 0.08), BRICK, [0, 2.12, 0]], ...bricks(0, 2.15, 0, 9, 0.75, 1.13, 26, 1), [rbox(9.3, 0.16, 1.25, 0.05), CREAM, [0, 2.72, 0]], [box, TEAL, [0, 1.62, 0], O, [8.3, 0.12, 1.17]], ...[-2.6, 0, 2.6].map(x => [rbox(1.5, 0.1, 0.16, 0.04), GLOW, [x, 1.54, 0.5], O, I, 1.8])]) },
   };
 
   /* ---------- Småsaker på marken ---------- */
-  // Naturen går mot blågrönt och vinrött, så att lamporna och instrumenten får lysa
-  const dim = (c, k = 0.5) => '#' + new THREE.Color(c).lerp(new THREE.Color('#24335c'), k).getHexString();
-  const round = (a, b) => build([[limb([[0, -0.2, 0], [0.05, 1.3, 0], [-0.05, 2.4, 0]], [0.3, 0.2, 0.16], 8), '#8a6a4e'], [limb([[0, 1.5, 0], [0.5, 2.3, 0.1]], [0.12, 0.08], 6), '#8a6a4e'], [lump([[0, 3.4, 0, 1.15], [0.8, 3, 0.25, 0.8], [-0.8, 3.05, -0.2, 0.8], [0.15, 4.2, -0.1, 0.8], [-0.2, 2.95, 0.7, 0.7]], { k: 0.4, detail: 7, rough: 0.1, freq: 4 }), fade(dim(a), dim(b), 2.2, 4.8)]]);
-  const trees = [round('#4a8a48', '#a4cf5e'), round('#5a8f3c', '#d8c84e'), round('#a85a34', '#f0a04a')], far = [['#4f8f52', '#8fc068'], ['#6a9440', '#c0c458']].map(([a, b]) => build([[cyl, '#8a6a4e', [0, 0.8, 0], O, [0.22, 2, 0.22]], [lump([[0, 2.9, 0, 1.3], [0.7, 2.5, 0.2, 0.9], [-0.6, 2.6, -0.2, 0.9]], { k: 0.4, detail: 3 }), fade(dim(a), dim(b), 1.6, 4.2)]]));
-  const bush = build([[lump([[0, 0.3, 0, 0.5], [0.45, 0.22, 0.1, 0.38], [-0.45, 0.24, -0.05, 0.38]], { k: 0.2, detail: 3, rough: 0.06, freq: 7 }), fade(dim('#3f7f45'), dim('#8fc05a', 0.4), 0, 0.9)], ...spin(6, (a, i) => [[dot, i % 2 ? WHITE : PINK, [Math.cos(a) * 0.5, 0.5 + 0.12 * (i % 3), Math.sin(a) * 0.38], O, [0.07, 0.07, 0.07], 1.1]])]);
-  const grass = build(spin(7, (a, i) => [[blade(0.55 - (i % 3) * 0.1, 0.05, { segs: 4, lift: 1.25, bend: 0.9 }), dim(i % 2 ? '#6fae4a' : '#a8cc5c', 0.4), [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05], [0, a, 0]]]));
+  // Naturen går mot turkos och rosa. Kvällens blå och lila ljus gör vanligt grönt grått, men de här färgerna lyser upp i det.
+  const dusk = (c, k = 0.45) => '#' + new THREE.Color(c).lerp(new THREE.Color('#2f8fb8'), k).getHexString();
+  const round = (a, b, k) => build([[limb([[0, -0.2, 0], [0.05, 1.3, 0], [-0.05, 2.4, 0]], [0.3, 0.2, 0.16], 8), '#8a6a4e'], [limb([[0, 1.5, 0], [0.5, 2.3, 0.1]], [0.12, 0.08], 6), '#8a6a4e'], [lump([[0, 3.4, 0, 1.15], [0.8, 3, 0.25, 0.8], [-0.8, 3.05, -0.2, 0.8], [0.15, 4.2, -0.1, 0.8], [-0.2, 2.95, 0.7, 0.7]], { k: 0.4, detail: 7, rough: 0.1, freq: 4 }), fade(dusk(a, k), dusk(b, k), 2.2, 4.8)]]);
+  const trees = [round('#56a050', '#c4f07c'), round('#4fa090', '#b4f8d0'), round('#b03c80', '#ff9cc4', 0)], far = [['#4f8f52', '#8fd078'], ['#5a94a0', '#a8e0d0']].map(([a, b]) => build([[cyl, '#8a6a4e', [0, 0.8, 0], O, [0.22, 2, 0.22]], [lump([[0, 2.9, 0, 1.3], [0.7, 2.5, 0.2, 0.9], [-0.6, 2.6, -0.2, 0.9]], { k: 0.4, detail: 3 }), fade(dusk(a), dusk(b), 1.6, 4.2)]]));
+  const bush = build([[lump([[0, 0.3, 0, 0.5], [0.45, 0.22, 0.1, 0.38], [-0.45, 0.24, -0.05, 0.38]], { k: 0.2, detail: 3, rough: 0.06, freq: 7 }), fade(dusk('#3f8f50'), dusk('#a8dc70', 0.4), 0, 0.9)], ...spin(6, (a, i) => [[dot, i % 2 ? WHITE : PINK, [Math.cos(a) * 0.5, 0.5 + 0.12 * (i % 3), Math.sin(a) * 0.38], O, [0.07, 0.07, 0.07], 1.1]])]);
+  const grass = build(spin(7, (a, i) => [[blade(0.55 - (i % 3) * 0.1, 0.05, { segs: 4, lift: 1.25, bend: 0.9 }), dusk(i % 2 ? '#7fc858' : '#b8e070', 0.4), [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05], [0, a, 0]]]));
   const petal = new THREE.OctahedronGeometry(1, 1), poppy = [RED, GOLD, '#ffffff'].map(k => build([[limb([[0, 0, 0], [0.02, 0.5, 0]], 0.018, 5), '#5a9a44'], ...spin(5, a => [[petal, k, [Math.cos(a) * 0.09, 0.53, Math.sin(a) * 0.09], O, [0.09, 0.035, 0.09], 1.08]]), [dot, INK, [0, 0.56, 0], O, [0.04, 0.03, 0.04]]]));
   const stone = build([[lump([[0, 0.12, 0, 0.55], [0.5, 0, 0.2, 0.4], [-0.45, 0, -0.1, 0.38]], { detail: 4, k: 0.15, rough: 0.1, freq: 4 }), dusted('#8b8a92', '#bcbcb8', 0.4, 0.8)]]);
   const records = [[RED, INK], [GOLD, '#c22a4a'], [TEAL, INK], [PINK, '#2c4fa8']].map(([a, b]) => keep(build(onto(vinyl(a, b), [0, 0.52, 0], [-0.28, 0, 0], 0.62))));
@@ -138,7 +131,7 @@ export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }
     // Skivaffären med en jätteskiva på taket
     skivaffar: () => keep(build([[rbox(7.4, 4.2, 5, 0.08), GOLD, [0, 2, 0]], [rbox(7.7, 0.4, 5.3, 0.08), CREAM, [0, 4.2, 0]], [rbox(7, 0.95, 0.26, 0.08), INK, [0, 3.4, 2.55]], ...[-2.6, -1.3, 0, 1.3, 2.6].flatMap((x, i) => onto(i % 2 ? note(PINK, 1.6) : vinyl([RED, 0, TEAL, 0, RED][i], '#f7ecd4'), [x, 3.4, 2.74], O, i % 2 ? 0.52 : 0.38)), ...[-2.05, 2.05].flatMap(x => [[rbox(2.7, 2.1, 0.12, 0.04), WHITE, [x, 1.4, 2.5]], [rbox(2.45, 1.85, 0.14, 0.03), GLOW, [x, 1.4, 2.52], O, I, 1.35], ...[-0.8, 0, 0.8].flatMap((q, i) => onto(vinyl([RED, TEAL, PINK][i], INK), [x + q, 1.05 + (i % 2) * 0.62, 2.64], O, 0.4))]), [rbox(1.1, 2.4, 0.16, 0.05), RED, [0, 1.15, 2.52]], [rbox(0.8, 1.3, 0.18, 0.04), '#9fd4ea', [0, 1.55, 2.54], O, I, 1.2], ...Array.from({ length: 9 }, (_, i) => [rbox(0.8, 0.08, 1.15, 0.03), i % 2 ? WHITE : RED, [-3.3 + i * 0.825, 2.78, 3.05], [0.45, 0, 0]]), ...onto(vinyl(RED), [0, 6.7, 0], O, 2.55), ...[-1, 1].map(s => [limb([[s * 1.4, 4.3, 0], [s * 1, 5.2, 0]], 0.12, 6), INK])])),
     // Två jättegitarrer korsar halsarna över banan
-    gitarrport: () => build([...onto(guitar(RED), [-6.2, 2.9, 0.35], [0, 0, -0.62], 3.6), ...onto(guitar(NAVY, CREAM), [6.2, 2.9, -0.35], [0, 0, 0.62], 3.6), ...[-1, 1].map(s => [lump([[s * 6.6, 0, 0, 1.5], [s * 5.9, -0.2, 0.6, 1], [s * 7.6, -0.2, -0.4, 1.1]], { k: 0.4, detail: 6, rough: 0.08 }), fade(dim('#6a9a48'), dim('#a8cc5c'), -0.2, 1.4)])]),
+    gitarrport: () => build([...onto(guitar(RED), [-6.2, 2.9, 0.35], [0, 0, -0.62], 3.6), ...onto(guitar(NAVY, CREAM), [6.2, 2.9, -0.35], [0, 0, 0.62], 3.6), ...[-1, 1].map(s => [lump([[s * 6.6, 0, 0, 1.5], [s * 5.9, -0.2, 0.6, 1], [s * 7.6, -0.2, -0.4, 1.1]], { k: 0.4, detail: 6, rough: 0.08 }), fade(dusk('#66b060'), dusk('#b4e480', 0.42), -0.2, 1.4)])]),
     kassettorn: () => build([['#d4213d', CREAM, 0], ['#24306a', WHITE, 0.25], ['#1fa5a0', CREAM, -0.18], ['#33313f', '#ffd0dc', 0.12], ['#f2b32c', WHITE, -0.3]].flatMap(([a, b, r], i) => onto(tape(a, b), [r, 0.3 + i * 0.36, 0], [-P / 2, 0, r * 0.8], 0.62)).concat(onto(tape(PINK, CREAM), [0.2, 3.05, 0.2], [-0.12, 0.25, 0], 0.72))),
     // Pariserhjulet står på två ben, själva hjulet snurrar
     hjulben: () => build([...[-1, 1].flatMap(z => [-1, 1].map(s => [limb([[s * 2.9, 0, z * 1.1], [0, 7.6, z * 0.75]], 0.2, 7), CREAM])), [cyl, RED, [0, 7.6, 0], [P / 2, 0, 0], [0.5, 2.1, 0.5]], [rbox(7.5, 0.5, 4, 0.1), NAVY, [0, 0.15, 0]], ...Array.from({ length: 9 }, (_, i) => [dot, GLOW, [-3.4 + i * 0.85, 0.3, 2.02], O, [0.11, 0.11, 0.06], 1.8])]),
@@ -161,16 +154,16 @@ export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }
   const get = name => (L[name] ??= big[name]());
   // Ljuskäglorna är genomskinliga och svänger över scenen
   const puddle = new THREE.PlaneGeometry(1, 1).rotateX(-P / 2), shineMap = canvasTexture(128, 128, (c, w) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.45, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
-  const shine = ['#ffb24a', PINK, '#58c8f0', '#9a7cff'].map((color, k) => new THREE.MeshBasicMaterial({ map: shineMap, color, transparent: true, opacity: k ? 0.32 : 0.62, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  const cone = (() => { const g = new THREE.CylinderGeometry(0.12, 1.5, 11, 14, 1, true); g.translate(0, -5.5, 0); return g; })(), fadeMap = canvasTexture(4, 64, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
-  const beam = [GOLD, PINK, '#7fe6ff', '#b99cff'].map(color => new THREE.MeshBasicMaterial({ map: fadeMap, color, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const shine = ['#ffb24a', PINK, '#58c8f0', '#9a7cff'].map((color, k) => new THREE.MeshBasicMaterial({ map: shineMap, color, transparent: true, opacity: k ? 0.24 : 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const cone = (() => { const g = new THREE.CylinderGeometry(0.12, 1.5, 11, 14, 1, true); g.translate(0, -5.5, 0); return g; })();
+  const beam = [GOLD, PINK, '#7fe6ff', '#b99cff'].map(color => makeBeam(color, 0.42));
   // Storbildsskärmen: ljudstaplar som rör sig i sidled och en stjärna
   const film = canvasTexture(512, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); ['#24306a', '#7a2f8a', '#d4213d', '#ff7a2e', '#24306a'].forEach((k, i) => g.addColorStop(i / 4, k)); c.fillStyle = g; c.fillRect(0, 0, w, h); for (let i = 0; i < 32; i++) { const n = 2 + Math.round(5 * Math.abs(Math.sin(i * 0.98) * Math.cos(i * 0.39))); for (let j = 0; j < n; j++) for (const s of [-1, 1]) { c.fillStyle = j > 5 ? '#ffffff' : j > 3 ? '#ffd24a' : '#fff3d6'; c.fillRect(i * 16 + 2, h / 2 + s * (4 + j * 16) - (s < 0 ? 12 : 0), 12, 12); } } });
   film.wrapS = THREE.RepeatWrapping; film.repeat.x = 0.6; const show = new THREE.MeshBasicMaterial({ map: film }), screen = new THREE.PlaneGeometry(9, 4.8);
-  const hill = [['#6a9a58', '#a8c46a'], ['#5f8f64', '#98bc72'], ['#8a9a58', '#ccc470']].map(([a, b]) => build([[lump([[0, 0, 0, 0.8], [0.7, -0.15, 0.1, 0.55], [-0.7, -0.12, -0.1, 0.58], [0.2, 0.1, 0.4, 0.5]], { k: 0.6, detail: 5, rough: 0.05, freq: 3 }), fade(dim(a), dim(b), 0, 0.9)]]));
+  const hill = [['#6a9a58', '#a8c46a'], ['#5f8f64', '#98bc72'], ['#8a9a58', '#ccc470']].map(([a, b]) => build([[lump([[0, 0, 0, 0.8], [0.7, -0.15, 0.1, 0.55], [-0.7, -0.12, -0.1, 0.58], [0.2, 0.1, 0.4, 0.5]], { k: 0.6, detail: 5, rough: 0.05, freq: 3 }), fade(dusk(a), dusk(b), 0, 0.9)]]));
 
   /* ---------- De fem sträckorna ---------- */
-  const spec = { bank: 0.42, rise: 6, wave: 1.5, low: dim('#6ea650', 0.42), high: dim('#a9cc66', 0.42), edge: '#8c8894', shade: '#26394a' }, mud = { ...spec, low: dim('#8f8450', 0.36), high: dim('#b7ad68', 0.4), edge: '#6e5a50', shade: '#33303a' };
+  const spec = { bank: 0.42, rise: 6, wave: 1.5, low: dusk('#74c46c', 0.4), high: dusk('#ccf890', 0.36), edge: '#aca4c4', shade: '#2a4a78' }, mud = { ...spec, low: '#93708c', high: '#c4a0a4', edge: '#8a6c7a', shade: '#4a3a5c' };
   const flatsFor = [
     s => [{ x: s * 13.2, z: 12, r: 6.2, y: 0.3 }, { x: s * 13.2, z: 20, r: 6.2, y: 0.3 }, { x: -s * 13, z: 13, r: 6, y: 0.3 }, { x: -s * 13.5, z: 26, r: 5, y: 0.3 }], s => [{ x: s * 14, z: 21, r: 6.4, y: 0.3 }, { x: -s * 11, z: 22, r: 4, y: 0.3 }],
     s => [{ x: s * 16, z: 19, r: 7, y: 0.3 }, { x: -s * 14.5, z: 24, r: 6.6, y: 0.3 }], s => [{ x: s * 13.5, z: 22, r: 6, y: 0.3 }, { x: -s * 15.5, z: 20, r: 7, y: 0.3 }], s => [{ x: s * 16.5, z: 19, r: 9.4, y: 0.2 }, { x: -s * 9.5, z: 22, r: 4, y: 0.2 }],
@@ -179,12 +172,12 @@ export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }
     const g = new THREE.Group(), s = i % 2 ? 1 : -1, flats = flatsFor[i](s), site = makeSite({ spec: i === 2 ? mud : spec, i, flats, scatter, group: g, material: ground }), glow = [], moving = [];
     const place = (geo, x, z, turn = 0, y = null, mat = matte) => { const m = new THREE.Mesh(typeof geo === 'string' ? get(geo) : geo, mat); m.position.set(x, y ?? site.y(x, z) - 0.05, z); m.rotation.y = turn; g.add(m); m.updateMatrix(); return m; };
     // Hoppande publik: varje grupp är ett enda ritanrop. area = [x, z, bredd, djup, vridning]
-    const crowd = (n, [cx, cz, w, d, turn]) => fans.forEach((geo, k) => { const m = scatter(geo, n, (o, j) => { const a = (R() - 0.5) * w, b = (R() - 0.5) * d, x = cx + Math.cos(turn) * a + Math.sin(turn) * b, z = cz - Math.sin(turn) * a + Math.cos(turn) * b, q = 0.8 + R() * 0.35; o.position.set(x, site.y(x, z), z); o.rotation.set(0, turn + P + (R() - 0.5) * 0.5, 0); o.scale.set(q, q, q); }, { tint: 0.05 }); g.add(m); moving.push((t, beat) => { m.position.y = 0.55 * Math.abs(Math.sin((beat + k * 0.2) * P)); }); });
+    const crowd = (n, [cx, cz, w, d, turn]) => fans.forEach((geo, k) => { const m = scatter(geo, n, (o, j) => { const a = (R() - 0.5) * w, b = (R() - 0.5) * d, x = cx + Math.cos(turn) * a + Math.sin(turn) * b, z = cz - Math.sin(turn) * a + Math.cos(turn) * b, q = 0.8 + R() * 0.35; o.position.set(x, site.y(x, z), z); o.rotation.set(0, turn + P + (R() - 0.5) * 0.5, 0); o.scale.set(q, q, q); }, { hop: true, tint: 0.05 }); g.add(m); moving.push((t, beat) => { m.position.y = 0.55 * Math.abs(Math.sin((beat + k * 0.2) * P)); }); });
     const pump = (m, k = 0) => { const y = m.scale.y; moving.push((t, beat) => { const q = (1 - (beat + k) % 1) ** 3; m.scale.y = y * (1 + 0.05 * q); }); };
     const swing = (x, y, z, k, turn = 0) => { const m = new THREE.Mesh(cone, beam[k % 4]); m.position.set(x, y, z); m.renderOrder = 4; g.add(m); moving.push(t => { m.rotation.set(0.5 * Math.sin(t * 0.9 + k * 1.3) - 0.35, turn, 0.55 * Math.sin(t * 0.7 + k * 2)); }); };
     if (i === 0) {
       place('hus1', s * 13.4, 16, -s * P / 2); place('hus2', -s * 13.6, 13, s * P / 2); place('pub', -s * 13.6, 26, s * 1.25); place('buss', s * 7.6, 25.5, s > 0 ? 0.12 : -0.12); place('viadukt', 0, 34, 0, 0); site.shade(s * 7.6, 25.5, 3.6); for (const z of [9, 16, 23]) site.shade(s * 12.5, z, 5); for (const z of [9, 16, 26]) site.shade(-s * 12.5, z, 5); g.userData.smoke = new THREE.Vector3(s * 13.4, 8.6, 12);
-      site.put(build(booth()), [[-s * 6.4, 19, s * 0.7, 1], [-s * 6.6, 20.8, s * 0.6, 1]], { shade: 1.1 }); site.put(mail, [[s * 6, 18.5, -s * 0.9], [-s * 6.2, 6, s * 0.9]], { shade: 0.6 }); site.put(kinds.bulldogg.geo, [[s * 6.6, 12, -s * 0.8, 0.8]], { shade: 1 }); glow.push(new THREE.Vector3(-s * 11, 2, 25), new THREE.Vector3(-s * 6.4, 2, 19.3));
+      site.put(build(booth()), [[-s * 6.4, 19, s * 0.7, 1], [-s * 6.6, 20.8, s * 0.6, 1]], { shade: 1.1 }); site.put(mail, [[s * 6, 18.5, -s * 0.9], [-s * 6.2, 6, s * 0.9]], { shade: 0.6 }); site.put(kinds.bulldogg.geo, [[s * 6.6, 12, -s * 0.8, 0.8]], { hop: true, shade: 1 }); glow.push(new THREE.Vector3(-s * 11, 2, 25), new THREE.Vector3(-s * 6.4, 2, 19.3));
     }
     if (i === 1) {
       place('skivaffar', s * 14, 21, -s * 1.1); site.shade(s * 14, 21, 6); place('gitarrport', 0, 33, 0, 0); place('kassettorn', -s * 10.6, 22, s * 0.9); site.shade(-s * 10.6, 22, 3.6); const disc = [0, 1, 2].map(k => place(keep(build(onto(vinyl([RED, TEAL, GOLD][k], [INK, INK, '#c22a4a'][k]), O, O, 1.7 - k * 0.3))), -s * (8.4 + k * 2.2), 9 + k * 2.6, s * 0.7, site.y(-s * 8.4, 10) + 1.6 - k * 0.2)); moving.push(t => disc.forEach((m, k) => { m.rotation.z = -t * (0.8 + k * 0.2); }));
@@ -222,6 +215,6 @@ export function makeMusic({ build, matte, scatter, ground, halo, canvasTexture }
     return g;
   }
   const notes = [GOLD, PINK, '#7fe6ff'].map(k => build(note(k, 1.4), 'ingen'));
-  return { kinds, chunk };
+  return { kinds, chunk, extra: { fans, gate: () => get('ljusport'), ball: () => get('kula') } };
 }
 function starShape(r) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * P + P / 2, q = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }); }

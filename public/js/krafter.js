@@ -1,18 +1,18 @@
 /* Hur stjärnorna och superkrafterna ser ut. */
 import { damp } from './util.js';
 import { twirl } from './avatar.js';
-import { env, THREE, Mesh, Group, scene, build, matte, box, cyl, ball, burst } from './world.js';
-import { lump, striped, swirlBall, onto } from './former.js';
-import { meteorParts } from './tvspel.js';
-import { mirrorBall, note, notePair } from './musik.js';
+import { env, THREE, Mesh, Group, scene, build, matte, makeMatte, box, cyl, ball, burst } from './world.js';
+import { ballGeo } from './jattebollar.js';
+import { onto } from './former.js';
+import { note, notePair } from './musik.js';
 
 const shape = new THREE.Shape();
 for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? 0.46 : 1; shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
 const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.3, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 2 }); starGeo.center();
-const gold = new THREE.MeshStandardMaterial({ color: '#ffc93c', emissive: '#c07800', emissiveIntensity: 0.55, roughness: 0.35 }), halo = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.75 });
+const gold = makeMatte({ vertexColors: false, color: '#ffb01c', emissive: '#7a4200', gloss: 0.85, glow: 0.35 }), halo = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.75 });
 const ringGeo = new THREE.TorusGeometry(0.62, 0.045, 8, 28), pool = { true: [], false: [] };
 
-export const starShape = [starGeo, gold], shiny = gold.clone(); shiny.emissive.set('#ff9d1a'); shiny.emissiveIntensity = 0.95;   // noterna lyser i mörkret
+export const starShape = [starGeo, gold], shiny = makeMatte({ color: '#ffb01c', emissive: '#8a4a00', gloss: 0.85, glow: 0.5 });   // noterna lyser i mörkret
 
 /* I musikvärlden samlar man noter i stället för stjärnor. Den stora är två noter med en balk emellan. */
 const noteGeo = big => (noteGeo[big] ??= build(big ? onto(notePair('#ffffff'), [0, 0, 0], [0, 0, 0], 1.7) : onto(note('#ffffff'), [0, 0, 0], [0, 0, 0], 2.7), 'ingen'));
@@ -22,22 +22,14 @@ export const pickGeo = (name, big = false) => (name === 'musik' ? noteGeo(big) :
 export function takeStar(big) {
   let g = pool[big].pop();
   if (!g) { g = new Group(); const m = new Mesh(starGeo, gold); m.scale.setScalar(big ? 0.38 : 0.24); g.add(m); if (big) g.add(new Mesh(ringGeo, halo)); g.userData.big = big; scene.add(g); }
-  g.children[0].geometry = pickGeo(env.name, big); g.children[0].material = env.name === 'musik' ? shiny : gold; g.visible = true; return g;
+  g.children[0].geometry = pickGeo(env.name, big); g.children[0].material = env.name === 'musik' ? shiny : gold; g.visible = true; g.scale.setScalar(1); return g;
 }
 export const giveStar = g => { g.visible = false; if (!g.userData.find) pool[g.userData.big].push(g); };
 
 export const BALL_Z = -3.4;
-/* Den stora bollen ser olika ut i varje miljö och byggs första gången den behövs */
-const bumps = [[0.6, 0.62, 0.42], [-0.7, 0.32, 0.62], [0.2, -0.75, 0.6], [-0.3, 0.75, -0.55], [0.4, 0.1, -0.95], [-0.55, -0.5, -0.65]];
-const ballParts = {
-  vinter: () => [[lump([[0, 0, 0, 0.95], [0.38, 0.4, 0.25, 0.46], [-0.42, 0.08, 0.45, 0.46], [0.08, -0.48, 0.4, 0.45], [-0.4, -0.4, -0.3, 0.46], [0.25, 0.15, -0.58, 0.44], [-0.15, 0.58, -0.25, 0.42]], { detail: 9, k: 0.4 }), '#ffffff', [0, 0, 0], [0, 0, 0], [1, 1, 1], 1.15], ...bumps.map((p, i) => [ball, '#8fbfe6', p.map(v => v * 0.9), [0, 0, 0], [0.17 + (i % 3) * 0.03, 0.17, 0.17]])],
-  djungel: () => [[lump([[0, 0, 0, 0.94], [0.4, 0.42, 0.25, 0.46], [-0.42, 0.15, 0.45, 0.46], [0.08, -0.48, 0.4, 0.46], [-0.4, -0.4, -0.32, 0.45], [0.3, 0.08, -0.56, 0.46], [-0.12, 0.6, -0.3, 0.4]], { k: 0.25, rough: 0.12, detail: 9 }), '#b7ad90'], ...bumps.map((p, i) => [lump([[0, 0, 0, 0.26], [0.18, 0.08, 0, 0.18]], { detail: 3 }), i % 2 ? '#6ea63f' : '#8f866c', p.map(v => v * 0.86)])],
-  godis: () => [[swirlBall(1, { n: 20, twist: 0.13, pairs: 5, sides: 40 }), striped('#ff5f9a', '#fffafc'), [0, 0, 0], [0, Math.PI / 2, 0]], ...[-1, 1].map(s => [ball, '#ffd84f', [s * 0.95, 0, 0], [0, 0, 0], [0.12, 0.3, 0.3]])],
-  spel: () => meteorParts(9),
-  musik: () => mirrorBall(1, 11),
-};
-const ballGeos = {}, balls = {}; export const ballGeo = name => (ballGeos[name] ??= build(ballParts[name](), 'ingen'));
-const bigBall = name => (balls[name] ??= (() => { const m = new Mesh(ballGeo(name), matte); m.castShadow = true; scene.add(m); return m; })());
+/* Den stora bollen byggs första gången den behövs */
+const balls = {};
+const bigBall = name => (balls[name] ??= (() => { const m = new Mesh(ballGeo(name), matte); m.castShadow = true; m.visible = false; scene.add(m); return m; })());
 
 /* ---------- Färdmedel ---------- */
 // Rör mellan två punkter i sidled-fri led (y, z), och hjul som står i åkriktningen
@@ -54,6 +46,8 @@ const models = {
 };
 const vehicles = {}; let shown = null, size = 0, tumble = null;
 const vehicle = name => (vehicles[name] ??= (() => { const m = new Mesh(build(models[name]), matte); m.castShadow = true; m.visible = false; scene.add(m); return m; })());
+/* Bygger den stora bollen och färdmedlen i förväg */
+export const warmPowers = name => [bigBall(name), ...Object.keys(models).map(vehicle)];
 function drawRide(dt, game, player) {
   const name = game.ride?.name ?? null;
   if (name !== shown) {

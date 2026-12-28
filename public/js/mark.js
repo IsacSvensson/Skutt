@@ -17,7 +17,7 @@ function height(spec, x, z, i, flats) {
 
 /* Hjälper en sektion att ställa ut saker på marken och bygger sist marken med skuggor under dem */
 export function makeSite({ spec, i, flats, scatter, group, material }) {
-  const y = (x, z) => height(spec, x, z, i, flats), shades = [];
+  const y = group.userData.y = (x, z) => height(spec, x, z, i, flats), shades = [];
   const free = (x, z, room) => flats.every(f => Math.hypot(x - f.x, z - f.z) > f.r + room);
   return {
     y, shade: (x, z, r, k = 1) => shades.push([x, z, r, k]),
@@ -51,7 +51,7 @@ export function makeSite({ spec, i, flats, scatter, group, material }) {
       }
       const g = new THREE.BufferGeometry(); g.setIndex(idx);
       for (const [name, list, size] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size));
-      const m = new THREE.Mesh(g, material); m.receiveShadow = true; group.add(m); return m;
+      const m = new THREE.Mesh(g, material); m.receiveShadow = true; m.userData.ground = true; group.add(m); return m;
     },
   };
 }

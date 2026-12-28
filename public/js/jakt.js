@@ -5,6 +5,7 @@ import { CONFIG } from './config.js';
 import { env, THREE, Mesh, Group, scene, build, matte, burst } from './world.js';
 import { lump, limb, rbox, turned, swirl, swirlBall, striped, fade, spin, curve, onto } from './former.js';
 import { drum, amp, vinyl, bus, busWheel } from './musik.js';
+import { many } from './grafik/mangd.js';
 import { ring } from './effekter.js';
 import { sound } from './sound.js';
 
@@ -13,8 +14,8 @@ const add = (to, parts, shade = 'form') => { const m = new Mesh(build(parts, sha
 
 /* En hög våg tvärs över hela dalen. Lagren gungar, klumpar rullar över krönet och saker virvlar med. */
 function wave({ layers, lumps, low, high, things }) {
-  const root = new Group(), rows = layers.map(l => add(root, l)), n = 46, geo = build([[lumps, fade(low, high, -0.8, 0.7)]], 'form'), im = new THREE.InstancedMesh(geo, matte, n), o = new THREE.Object3D();
-  im.frustumCulled = false; root.add(im);
+  const root = new Group(), rows = layers.map(l => add(root, l)), n = 46, geo = build([[lumps, fade(low, high, -0.8, 0.7)]], 'form'), im = many(geo, n, { shadow: false }), o = new THREE.Object3D();
+  im.count = n; root.add(im);
   const loose = Array.from({ length: 10 }, (_, i) => { const m = add(root, things[i % things.length]); m.userData = { x: (i - 4.5) * 2.5 + rnd(i) * 1.6, a: i * 2.4, s: 0.85 + rnd(i, 3) * 0.4 }; return m; });
   return { root, near: 6.4, far: 19, dust: 15, draw(t, dt, sink) {
     rows.forEach((m, i) => { m.position.set(Math.sin(t * 1.9 + i * 2) * 0.7, Math.sin(t * 3.4 + i * 1.7) * 0.32 * (1 - sink), 0); });
@@ -116,11 +117,13 @@ const CHASERS = {
 };
 
 const made = {}; let shown = null, z = 60, clock = 0, sink = 0, puff = 0, rumble = 0, ended = false;
+/* Bygger en jägare i förväg och svarar med det som ska synas */
+export function warmChaser(kind) { if (!made[kind]) { made[kind] = CHASERS[kind](); made[kind].root.visible = false; scene.add(made[kind].root); } return made[kind].root; }
 export function hideChase() { if (shown) shown.root.visible = false; shown = null; }
 /* Jägaren kommer bakifrån, håller avståndet som försprånget anger och ger till sist upp och blir efter */
 export function drawChase(dt, game) {
   const f = game.chase, on = f?.turned;
-  if (on && !shown) { shown = made[f.kind] ??= CHASERS[f.kind](); if (!shown.root.parent) scene.add(shown.root); shown.root.visible = true; shown.start?.(); z = 58; clock = 0; sink = 0; ended = false; }
+  if (on && !shown) { warmChaser(f.kind); shown = made[f.kind]; shown.root.visible = true; shown.start?.(); z = 58; clock = 0; sink = 0; ended = false; }
   const c = shown; if (!c) return;
   clock += dt; const over = !on || f.state === 'ut', calm = calmMotion.matches;
   if (!over) z += (mix(c.near, c.far, f.lead) - z) * damp(f.state === 'in' ? 1.9 : 1.6, dt);

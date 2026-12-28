@@ -1,13 +1,10 @@
 # Att göra längre fram
 
-Idéer som är bestämda men inte byggda. Målet är variation, så att barnen inte tröttnar.
+Idéer som inte är byggda. Målet är variation, så att barnen inte tröttnar.
 
-## Varje bana får en egen speldynamik
+## Skateboardbana (ny värld)
 
-I dag skiljer sig världarna mest i utseende. Varje bana ska ha något man gör just där och ingen annanstans.
-
-- **Skateboardbana (ny).** Man åker skateboard hela banan. Ramper ger höga hopp och rails kan man glida på. Färdmedlen byts mot att göra manual, det vill säga balansera på bakhjulen.
-- **De fem banor som finns** (vinter, djungel, godis, TV-spel, musik) behöver också var sin egen dynamik. Inte bestämt vilken.
+Man åker skateboard hela banan. Ramper ger höga hopp och rails kan man glida på. Färdmedlen byts mot att göra manual, det vill säga balansera på bakhjulen.
 
 Att bestämma innan bygget:
 
@@ -15,14 +12,14 @@ Att bestämma innan bygget:
 
 ## Lås banor
 
-Man måste klara banan innan för att få tillgång till nästa. Görs i samband med den egna speldynamiken.
+Man måste klara banan innan för att få tillgång till nästa.
 
 Att bestämma innan bygget:
 
-- Vad som räknas som att klara en bana, till exempel att nå en viss nivå eller vinna över bossen. Gränsen måste fungera för alla i familjen.
+- Vad som räknas som att klara en bana, till exempel att nå en viss nivå, vinna över bossen eller ta en medalj på världens egen bana. Gränsen måste fungera för alla i familjen.
 - Ordningen på banorna.
 - Vad som händer med spelare som redan har spelat alla banor, och om en förälder kan låsa upp.
 
-## Levande världar
+## Klart
 
-En händelse per värld som bara är till för ögat.
+- Egen speldynamik i alla fem världar, egna bosstrider med final, och en händelse per värld som bara är till för ögat (4.0).

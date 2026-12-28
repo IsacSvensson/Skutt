@@ -3,16 +3,17 @@
 Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled framför webbkameran, och figuren på banan gör likadant.
 
 - **Fjälltoppen:** tre hjärtan och en ny, svårare nivå var 30:e sekund. Tio klarade hinder i rad ger ett hjärta tillbaka.
-- **Bossar:** var femte nivå i Fjälltoppen kommer en boss, om det är valt i menyn.
-- **Jakter:** redan på nivå 2 kommer något bakifrån, till exempel en lavin eller en dinosaurie. Spring på stället för att komma undan.
+- **Fem världar som spelas på var sitt sätt:** vinter, djungel, godis, TV-spel och musik. Var och en har en egen bana med egna rörelser, en egen boss, egna hinder, eget väder och egna djur.
+- **Bossar:** var femte nivå i Fjälltoppen kommer världens boss, med egna anfall och en final.
+- **Jakter:** något kommer bakifrån, till exempel en lavin eller en dinosaurie. Spring på stället för att komma undan.
 - **Bonusbanor:** inga hinder, bara stjärnor, skatter, godis eller mynt att samla med kliv, hopp och uppsträckta händer.
-- **Fem miljöer:** vinter, djungel med tempelruiner och lianer, en godisvärld med pepparkakshus och chokladfall, en TV-spelsvärld med klossar, dinosaurier, vulkaner och jättelika tv-apparater, eller en mörk musikvärld med brittisk indierock. Väljs i menyn. Reglerna och topplistorna är gemensamma.
+- **Vägskäl och frågebubblor:** välj själv vad som ska hända genom att kliva till en av två portar, och ta bubblorna för att se vad som finns i dem.
 - **Stjärnor och superkrafter:** stjärnorna laddar superkraften, som startas med en rörelse.
 - **Tidsrunda:** jämnt tempo i 60, 90 eller 180 sekunder. Ingen kan förlora.
 - Varje barn har en egen spelare med färger, topplisteplaceringar och gränser som passar just dess hopp.
 - Föräldrasidan på `/foralder` visar statistik och låter dig ändra gränserna.
 
-Kamerabilden tolkas i webbläsaren på datorn ni spelar på. Bilder skickas eller sparas aldrig. Servern sparar smeknamn, poäng och mätvärden om rörelserna.
+Kamerabilden tolkas i webbläsaren på datorn ni spelar på. Bilder skickas eller sparas aldrig. Servern sparar smeknamn, poäng, samlingen, medaljerna och mätvärden om rörelserna.
 
 ## Installera på Docker-VM:en
 
@@ -97,27 +98,39 @@ docker compose up -d
 
 När superkraften är redo är banan fri i några sekunder, så att barnet hinner göra rörelsen. Det upprepas var tolfte sekund tills kraften används.
 
-**Hinder.** Låga hinder hoppar man över, höga duckar man under och blockader kliver man förbi. Några hinder glider mellan filerna eller skjuter upp ur marken, men de är alltid på plats när signalen visas. Andra faller från himlen: en skugga med röd ring visar filen i god tid, och saken landar en bra bit framför figuren. I Fjälltoppen kommer hindren lite i taget: rullande hinder och tunnlar från nivå 2, fallande från nivå 3, diken och glidande från nivå 4, uppskjutande från nivå 5 och två fallande samtidigt från nivå 6. Nivåerna ändras i `intro` i `config.js`. Tidsrundan har alla hinder direkt. Från nivå 2 kommer tunnlar där man ska hålla sig nere i knappt en sekund. Från nivå 5 kommer dubbelhinder: kliv till den fria filen och hoppa eller ducka där.
+**Hinder.** Låga hinder hoppar man över, höga duckar man under och blockader kliver man förbi. Några hinder glider mellan filerna eller skjuter upp ur marken, men de är alltid på plats när signalen visas. Andra faller från himlen: en skugga med röd ring visar filen i god tid, och saken landar en bra bit framför figuren. I Fjälltoppen kommer hindren lite i taget: rullande hinder och tunnlar från nivå 2, fallande från nivå 3, diken och glidande från nivå 4, uppskjutande från nivå 5 och två fallande samtidigt från nivå 6. Nivåerna ändras i `intro` i `config.js`. Tidsrundan har alla hinder direkt. Från nivå 2 kommer tunnlar där man ska hålla sig nere i knappt en sekund. Från nivå 5 kommer dubbelhinder: kliv till den fria filen och hoppa eller ducka där. I varje dike bor någon som hoppar med figuren: en säl, en krokodil, en badanka, en lavaklump eller en groda.
+
+**Frågebubblor.** Då och då svävar en gyllene bubbla över en av filerna. Kliv dit, så spricker den:
+
+| I bubblan | Vad händer |
+|---|---|
+| Jätten | Figuren växer i sex sekunder och trampar sönder allt på vägen. Varje hopp skakar sönder det som är nära. |
+| Magneten | Det regnar stjärnor, och alla dras till figuren |
+| Skölden | Tar nästa smäll i stället för ett hjärta |
+| Hjärtat | Ger tillbaka ett hjärta. Kommer bara när ett saknas. |
+| Den hemliga porten | Leder rakt in i en bonusbana |
 
 **Samlingen.** I varje värld finns fem saker att hitta, 25 totalt. De ligger då och då i en fil, med en gul ljuspelare och en pil som visar vägen. Missar man en kommer den tillbaka. Den som har hittat alla fem i en värld får världens följeslagare: räven, apan, enhörningen, dinosaurien eller punkigelkotten. Den springer bredvid och hjälper inte till med hindren. Under **Samlingen** i menyn ser man vad som är hittat och väljer vem som ska följa med. Allt sparas per spelare på servern, men inte för gäster.
 
-**Bossar.** Frostjätten, Gorillakungen, Geléjätten, Vulkanosaurien eller Rockjätten kommer på nivå 5, 10, 15 och så vidare. Bossen kastar något hinder, gör sitt eget anfall och blir sedan trött i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast mot bossen. Nivåns klocka står still under kampen. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
+**Bossar.** Världens boss kommer på nivå 5, 10, 15 och så vidare, och varje boss slåss på sitt eget sätt. Frostjätten fryser filer och fäller istappar. Gorillakungen slår i marken, och man hoppar i takt. Geléjätten skickar små geléer som studsar. Vulkanosaurien sprutar eld och rullar ihop sig. Rockjätten spelar bas, som man hoppar över, och diskant, som man duckar under. Efter varje omgång blir bossen yr i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast. Kampen har tre faser som blir svårare. I finalen håller man händerna uppe så att den stora bollen laddas, och ett hopp slungar i väg den. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Nivåns klocka står still under kampen. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
 
-| Boss | Eget anfall | Vad man gör |
+**Världens egen bana.** I varje värld finns en bana som bara finns där. Den ger brons, silver eller guld. Den bästa medaljen följer med spelaren och syns på världens bild i menyn. Kryssa ur *Äventyr* i menyn för att spela utan.
+
+| Värld | Bana | Vad man gör |
 |---|---|---|
-| Gorillakungen | Slår i marken så att jordvågor rullar fram | Hoppar i takt |
-| Frostjätten | Fryser två filer åt gången | Kliver ett steg i taget, som i slalom |
-| Geléjätten | Skickar studsande geléklot | Hoppar och duckar varannan gång |
-| Vulkanosaurien | Får utbrott så att meteorer regnar | Kliver bort från skuggan |
-| Rockjätten | Trummar ett riff med ljudvågor | Gör samma tre rörelser om och om igen |
+| Vinter | Slalombacken | Åker skidor genom portarna, duckar under girlangerna och flyger från hoppbacken |
+| Djungel | Lianerna | Griper en lian med handen uppe, svingar sig över floden och släpper med ett hopp |
+| Godis | Geléhoppet | Studsar av sig själv på geléer i en flod av läsk och styr i luften till nästa |
+| TV-spel | 2D-läget | Allt blir ett plattformsspel från sidan, med gropar, monster och frågetecken |
+| Musik | Taktbanan | Kliver till plattorna i takt, så att man spelar en låt, och avslutar med ett trumsolo |
 
-När bossen har en stapel kvar börjar finalen. Då kommer bara det egna anfallet, och det är längre. Det sista kastet är världens stora boll. Takten blir lite högre för varje ny boss i samma runda. Den ställs in under `bossMoves` i `public/js/config.js`.
-
-**Slumpad ordning.** Mellan bossarna kommer jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2, samma sak kommer aldrig tre gånger i rad och ibland är en nivå utan händelse. Nivåns klocka står still under tiden.
+**Slumpad ordning.** Mellan bossarna kommer egna banor, jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2, samma sak kommer aldrig tre gånger i rad och ibland är en nivå utan händelse. Från nivå 3 blir det ofta ett vägskäl: två portar växer upp, bilder visar vad som väntar bakom dem, och man väljer genom att ställa sig till vänster eller höger. Den som står kvar i mitten får en av dem. Nivåns klocka står still under tiden.
 
 **Bonusbanor.** Stjärnregnet, Skattkammaren, Godisregnet, Myntregnet eller Notregnet pågår i ungefär 15 sekunder. Signalen visar om man ska kliva, hoppa eller sträcka upp en hand. På slutet kommer en skatt som alla får, med ett hjärta om något saknas. Den som tar mer än hälften får en laddad superkraft. Kryssa ur *Bonus* i menyn för att spela utan.
 
 **Jakter.** I en jakt vänder sig kameran och visar vad som kommer bakifrån. Banan är fri i 14 sekunder, och man springer på stället eller trummar med händerna för att öka försprånget. Första gången räcker ungefär en rörelse i sekunden. Den som kommer undan lätt får en snabbare jägare nästa gång, och den som inte hinner undan får en långsammare. Det sparas för varje spelare på datorn. Den som kommer undan får 50 poäng och ett hjärta om något saknas. Ingen kan förlora, och nivåns klocka står still. Jägarna turas om och kommer vid olika tidpunkter: lavinen och jättesnöbollen i vintern, jättestenen och dinosaurien i djungeln, karamellfloden och jättekaramellen i godisvärlden, dinosaurien och tornadon i TV-spelsvärlden samt turnébussen och jättetrumman i musikvärlden. Kryssa ur *Jakter* i menyn för att spela utan.
+
+**Livet runt banan.** Djuren hejar när det går bra. Fåglar sitter på vägen och lyfter när någon kommer. Då och då händer något stort bredvid banan: en släde på himlen, en elefantparad, ett godiståg, klossar som bygger en robot eller ett fyrverkeri. Snöstormar, monsunregn och konfetti drar förbi. Inget av det påverkar hindren.
 
 **Musikvärlden.** Här samlar man noter i stället för stjärnor. Världen är en engelsk stad på kvällen, i regn, dis och scenljus, med radhus, skivaffär, lerig festival, replokal och arena. Högtalare och publik rör sig i takt. Skyltar, instrument och figurer är egna, och inga riktiga band finns med.
 
@@ -159,33 +172,17 @@ node test/webb/spel.mjs
 node test/webb/musik.mjs
 node test/webb/nara.mjs
 node test/webb/kamera.mjs
-node test/webb/boss.mjs               # MILJO=djungel, godis eller spel byter miljö
+node test/webb/boss.mjs               # MILJO= byter värld
 node test/webb/hinder.mjs
 node test/webb/fall.mjs
 node test/webb/nytt.mjs
 node test/webb/samling.mjs
-node test/webb/bonus.mjs              # MILJO= byter miljö
+node test/webb/bonus.mjs              # MILJO= byter värld
 node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med flera
+node test/webb/egen.mjs               # MILJO= byter värld
+node test/webb/gavor.mjs              # frågebubblorna och vägskälen, MILJO= byter värld
 ```
 
-| Fil | Innehåll |
-|---|---|
-| `public/js/config.js` | Alla värden som är tänkta att justeras |
-| `public/js/reader.js` | Rörelsetolkning, kalibrering och övning |
-| `public/js/rules.js`, `game.js` | Svårighetskurva, hinder, bosskampens gång, poäng och hjärtan |
-| `public/js/boss.js`, `bossar.js` | Hur bossarna rör sig och ser ut |
-| `public/js/bonus.js` | Hur bonusbanorna ser ut |
-| `public/js/jakt.js` | Jägarna: hur de byggs och rör sig |
-| `public/js/recorder.js` | Loggen per hinder |
-| `public/js/vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js` | De fem miljöerna: hinder, landmärken, djur och växter |
-| `public/js/fallande.js` | Sakerna som faller från himlen, två per värld |
-| `public/js/bossdrag.js` | Hindren i bossarnas egna anfall |
-| `public/js/samling.js` | De 25 sakerna, följeslagarna och deras bilder i menyn |
-| `public/js/former.js` | Mjuka grundformer som miljöerna och figurerna byggs av |
-| `public/js/mark.js`, `bana.js`, `himmel.js` | Terrängen, banans yta och himlarna |
-| `public/js/karaktar.js`, `avatar.js` | Figurerna: utseende, ansiktsuttryck och porträtt, samt hur de rör sig |
-| `public/js/effekter.js` | Norrsken, fåglar, rök, moln, skärvor och pilarna på marken |
-| `public/js/world.js`, `krafter.js` | 3D-världen, stjärnor, superkrafter och färdmedel |
-| `server/` | Webbserver, API och SQLite |
+Hur koden är uppbyggd, vad som finns var och hur man lägger till något nytt står i `ARKITEKTUR.md`. Alla värden som är tänkta att justeras finns i `public/js/config.js`.
 
 `@mediapipe/tasks-vision` är låst till 0.10.35, eftersom version 1.0 och senare skickar användningsdata till Google.

@@ -18,5 +18,5 @@ try {
   await ev(() => { P.lazy = true; const g = snospurten.game; g.energy = 0; g.safeUntil = 1e9; g.clock = 63; }); await state('samla'); await state('ut'); const s = await ev(() => [snospurten.game.bonus.got, snospurten.game.hearts]); console.log('stod still', s); assert.ok(s[0] >= 15 && s[1] === 3); await state('ingen');
   await ev(() => { P.lazy = false; }); const total = await ev(() => { snospurten.game.safeUntil = 0; return snospurten.game.total; }); await page.waitForFunction(n => snospurten.game.total >= n + 2, total, { timeout: 25000 }); console.log('spelet fortsätter, logg', await ev(() => JSON.stringify(snospurten.game.tally.bonuses)));
   await page.keyboard.press('Escape'); await page.click('#pausMeny'); await mode(page, 'meny'); await shot('meny'); await page.click('#bonusRad'); await page.reload(); await page.click('#gast'); assert.ok(!(await page.isChecked('#bonus'))); console.log('valet är sparat');
-  assert.deepEqual(t.outside, []); assert.deepEqual(t.log, []); console.log('KLART');
+  assert.deepEqual(t.outside, []); assert.deepEqual([...new Set(t.log)], []); console.log('KLART');
 } catch (e) { console.log('FEL', e.message, t.log.slice(-5)); process.exitCode = 1; await shot('fel'); } finally { await t.close(); }

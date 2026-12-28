@@ -13,5 +13,5 @@ try {
   for (const [i, n] of ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'].entries()) { if (!dir && i > 1) break; await page.evaluate(i => { snospurten.game.time = i * 60 + 1; snospurten.game.hearts = 3; snospurten.game.safeUntil = 1e9; }, i); await page.waitForTimeout(5200); await shot(n); }
   const seen = await ev(() => [...window.seen]); console.log('hinder', seen.join(' ')); assert.ok(seen.every(k => own.includes(k)));
   await page.keyboard.press('Escape'); await page.click('#pausMeny'); for (const m of ['djungel', 'vinter']) { await page.click(`label:has(> [value=${m}])`); await page.waitForTimeout(700); assert.ok(!(await kinds()).some(k => own.includes(k))); }
-  assert.deepEqual(t.outside, []); assert.deepEqual(t.log, []); console.log('KLART');
+  assert.deepEqual(t.outside, []); assert.deepEqual([...new Set(t.log)], []); console.log('KLART');
 } catch (e) { console.log('FEL', e.message, t.log.slice(-5)); process.exitCode = 1; await shot('fel'); } finally { await t.close(); }

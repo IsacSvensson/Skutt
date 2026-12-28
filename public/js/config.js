@@ -1,6 +1,6 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 export const CONFIG = {
-  version: '3.6.0',
+  version: '4.0.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -32,28 +32,43 @@ export const CONFIG = {
   intro: { start: 2, rullar: 2, tunnel: 2, faller: 3, glid: 4, dike: 4, upp: 5, tva: 6 },
 
   /* Bossen kommer var femte nivå i Fjälltoppen, om det är valt i menyn. Nivåns klocka står still under tiden.
-     Den kastar attacks hinder, blir trött i window sekunder och då kastar man tillbaka genom att röra sig på stället.
-     hits träffar tar ett av de tre hjärtana. Efter maxRounds omgångar ger den upp ändå, så alla kommer vidare. */
-  boss: { every: 5, bars: 3, hits: 6, attacks: 1, moreAttacks: 1, maxAttacks: 3, own: 3, ownLast: 4, moreLast: 1, maxLast: 6, window: 5, maxRounds: 5, minGap: 1.7, intro: 2.6, outro: 2.4, ahead: 2, near: 13, points: 100, hitPoints: 3 },
+     Den gör attacks anfall, blir yr i window sekunder och då kastar man tillbaka genom att röra sig på stället. hits träffar tar ett av de tre
+     hjärtana, och för varje hjärta kommer nya anfall. Efter maxRounds omgångar springer den sin väg, så alla kommer vidare.
+     Sekunder mellan anfallen: minGap är det tätaste, pace gör nivåns avstånd lite kortare, tight och tightLane gäller anfall som kommer i takt.
+     Finalen: händerna uppe laddar bollen på charge sekunder, annars tar det slow sekunder. Den kastas med ett hopp, eller av sig själv efter patience.
+     ahead = så många sekunder framför figuren står bossen, near = meter dit när den är yr. */
+  boss: { every: 5, bars: 3, hits: 6, attacks: 3, moreAttacks: 1, maxAttacks: 6, window: 5, maxRounds: 5, minGap: 1.7, pace: 0.88, tight: 1.3, tightLane: 1.5, rollGap: 3.2, intro: 3.1, outro: 3.6, leave: 2.4, charge: 1.1, slow: 3.4, patience: 1.9, flight: 0.6, ahead: 1.75, near: 9.5, points: 100, hitPoints: 3 },
 
-  /* Varje boss har ett eget anfall, som kommer efter de vanliga kasten. gap = sekunder mellan anfallets delar, quicker = så mycket tätare per bossnivå, min = tätast.
-     I finalen, när en stapel är kvar, kommer bara det egna anfallet, och det är längre. */
-  bossMoves: {
-    djungel: { move: 'vagor', gap: 1.6, quicker: 0.08, min: 1.3, text: 'Hoppa i takt!' },
-    vinter: { move: 'is', gap: 2.1, quicker: 0.08, min: 1.75, text: 'Akta isen!' },
-    godis: { move: 'studs', gap: 1.7, quicker: 0.08, min: 1.4, text: 'De studsar!' },
-    spel: { move: 'meteorer', gap: 2.1, quicker: 0.08, min: 1.75, text: 'Meteorregn!' },
-    musik: { move: 'riff', gap: 1.6, quicker: 0.08, min: 1.3, text: '' },
-  },
   /* Händelserna mellan bossarna: jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2.
      calm = hur ofta en nivå är utan händelse, other = hur ofta det blir den andra sorten än sist.
      Händelsen börjar någonstans mellan after[0] och after[1] av nivån. Den första kommer tidigt (first), så att även den som får korta rundor hinner vara med. */
   events: { from: 2, calm: 0.3, other: 0.65, first: [0.02, 0.12], after: [0.15, 0.6] },
+  /* Vägskälet: från nivån from får man ofta (share) välja mellan två saker. Portarna står time sekunder bort, och close sekunder innan man är framme är valet gjort.
+     secret = samma sak för den hemliga porten i en frågebubbla. */
+  paths: { from: 3, share: 0.55, time: 4.6, close: 0.6, secret: 2.6 },
 
   /* Bonusbanan: inga hinder, bara saker att samla. rest = sekunder mellan två grupper, step = mellan två saker i en grupp.
      Det som är i luften tas med ett hopp (jump = hur sent det räknas) eller en uppsträckt hand. På slutet kommer en skatt som alla får.
      share = så stor del som ger en laddad superkraft, annars blir det energy stjärnor. */
   bonus: { intro: 2, outro: 2.2, rest: 0.95, turn: 0.75, step: 0.17, jump: 0.45, points: 2, extraPoints: 4, share: 0.6, energy: 4 },
+
+  /* Världens egen bana: slalom i vintern, lianer i djungeln, gelé i godislandet, plattformar i tv-spelet och en låt i musikvärlden.
+     Ingen kan förlora, och nivåns klocka står still under tiden. speed = meter per sekund, gap = sekunder mellan två rörelser, count = antal.
+     Första värdet gäller när händelserna börjar, det andra rise nivåer senare. early och late = så mycket för tidigt eller för sent en rörelse får komma.
+     cue = så länge i förväg signalen visas. share = så stor del som ger en laddad superkraft, annars blir det energy stjärnor. */
+  egen: { intro: 2.4, outro: 3, rise: 12, early: 0.45, late: 0.35, reach: 1.1, cue: 1.5, points: 5, medal: { guld: 40, silver: 25, brons: 10 }, share: 0.6, energy: 4,
+    vinter: { speed: [14, 19], gap: [1.8, 1.4], count: [8, 12] }, djungel: { speed: [8, 10], gap: [1.6, 1.35], count: [4, 6] }, godis: { speed: [8, 10], gap: [1.4, 1.15], count: [11, 15] },
+    spel: { speed: [7.5, 9.5], gap: [1.6, 1.25], count: [11, 15] }, musik: { speed: [11, 13], gap: [1.24, 1.08] } },
+
+  /* Livet runt banan, bara för ögat: flockar som sitter på vägen och lyfter när någon kommer, och skådespel i världen.
+     first = sekunder till det första i rundan, every = sekunder mellan dem. Tiden går bara när inget annat pågår. */
+  liv: { flock: { first: 7, every: [13, 24] }, show: { first: 17, every: [30, 48] }, weather: { first: 32, every: [40, 65] } },
+
+  /* Frågebubblorna: de svävar i en fil mellan hindren, och ingen vet vad som är i dem.
+     first = sekunder till den första i rundan, every = sekunder mellan dem, again = om man missade den, cue = så länge i förväg pilen visas. share = hur ofta varje sak kommer.
+     jatte = man växer till size och trampar sönder allt i time sekunder. Var apart:e meter kommer något extra att trampa på, och ett hopp skakar sönder det som är närmare än quake meter. magnet = alla stjärnor inom reach meter flyger till en,
+     och det regnar stars extra. skold = tål en krock. port = en hemlig väg till bonusbanan. */
+  gifts: { first: 14, every: [26, 42], again: [9, 15], cue: 1.8, points: 10, share: { jatte: 3, magnet: 3, skold: 2.5, hjarta: 2, port: 1 }, jatte: { time: 6, size: 3.4, quake: 18, near: 12, apart: 4, points: 5, leap: { HEIGHT: 3.4, TIME: 0.95 } }, magnet: { time: 9, reach: 18, pull: 0.5, stars: 24 } },
 
   /* Jakten: något kommer bakifrån. Banan är fri och man springer på stället i run sekunder.
      Varje rörelse ger försprång (push), och jägaren tar in hela tiden (drag). I loggen ger spelarna ungefär en rörelse i sekunden,
@@ -65,11 +80,11 @@ export const CONFIG = {
 
   // Miljöerna följer samma regler. themes = himlar som byts varannan nivå i Fjälltoppen, start = himlen i menyn och tidsrundan
   miljo: {
-    vinter: { themes: ['dag', 'skymning', 'natt', 'norrsken'], start: 'skymning', dust: ['#ffffff', '#d9ecf8', '#a9cbe4'], ball: 'Jättesnöboll', boss: 'Frostjätten', chase: ['lavin', 'boll'], bonus: 'Stjärnregnet', glow: 'norrsken' },
-    djungel: { themes: ['djungel', 'solnedgang', 'djungelnatt', 'guldstaden'], start: 'djungel', dust: ['#c9b98d', '#8f8a70', '#6fa545'], ball: 'Jättebumling', boss: 'Gorillakungen', chase: ['sten', 'dino'], bonus: 'Skattkammaren', glow: 'guldstaden' },
-    godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell', boss: 'Geléjätten', chase: ['karamell', 'godisboll'], bonus: 'Godisregnet', glow: 'regnbage' },
-    spel: { themes: ['pixelhimmel', 'lavahimmel', 'neonnatt', 'ovader'], start: 'pixelhimmel', dust: ['#ffffff', '#ffd24a', '#ff8a2e', '#8f7a88'], ball: 'Jättemeteor', boss: 'Vulkanosaurien', chase: ['dino', 'tornado'], bonus: 'Myntregnet', glow: 'neonnatt' },
-    musik: { themes: ['blatimmen', 'regnkvall', 'dimma', 'scenljus'], start: 'blatimmen', dust: ['#ffffff', '#f2b32c', '#ff6f9c', '#b9b2a4'], ball: 'Jättediskokula', boss: 'Rockjätten', chase: ['buss', 'trumma'], bonus: 'Notregnet', glow: 'scenljus' },
+    vinter: { themes: ['dag', 'skymning', 'natt', 'norrsken'], start: 'skymning', dust: ['#ffffff', '#d9ecf8', '#a9cbe4'], ball: 'Jättesnöboll', boss: 'Frostjätten', chase: ['lavin', 'boll'], bonus: 'Stjärnregnet', own: 'Slalombacken', glow: 'norrsken' },
+    djungel: { themes: ['djungel', 'solnedgang', 'djungelnatt', 'guldstaden'], start: 'djungel', dust: ['#c9b98d', '#8f8a70', '#6fa545'], ball: 'Jättebumling', boss: 'Gorillakungen', chase: ['sten', 'dino'], bonus: 'Skattkammaren', own: 'Lianerna', glow: 'guldstaden' },
+    godis: { themes: ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'], start: 'sockerhimmel', dust: ['#ffffff', '#ffb3d1', '#ffe08a', '#9be4f5'], ball: 'Jättekaramell', boss: 'Geléjätten', chase: ['karamell', 'godisboll'], bonus: 'Godisregnet', own: 'Geléhoppet', glow: 'regnbage' },
+    spel: { themes: ['pixelhimmel', 'lavahimmel', 'neonnatt', 'ovader'], start: 'pixelhimmel', dust: ['#ffffff', '#ffd24a', '#ff8a2e', '#8f7a88'], ball: 'Jättemeteor', boss: 'Vulkanosaurien', chase: ['dino', 'tornado'], bonus: 'Myntregnet', own: '2D-läget', glow: 'neonnatt' },
+    musik: { themes: ['blatimmen', 'regnkvall', 'dimma', 'scenljus'], start: 'blatimmen', dust: ['#ffffff', '#f2b32c', '#ff6f9c', '#b9b2a4'], ball: 'Jättediskokula', boss: 'Rockjätten', chase: ['buss', 'trumma'], bonus: 'Notregnet', own: 'Taktbanan', glow: 'scenljus' },
   },
 
   // Stjärnor laddar superkraften. De ligger mellan hindren när det finns tid att ta dem.

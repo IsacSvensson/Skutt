@@ -44,12 +44,6 @@ export class Planner {
     row.blocked = [0, 1, 2].filter(l => l !== lane); row.then = this.random() < 0.5 ? 'low' : 'high'; this.lane = lane; this.maybe = [lane];
   }
 
-  /* Ett hinder som bossen har bestämt. Planeraren håller bara reda på var spelaren hamnar. */
-  own(row, d) {
-    this.force = null; this.history = []; const free = row.free ?? this.lane; this.lane = free; this.maybe = [free];
-    return { prefer: free === 0 ? 0 : 2, star: null, level: d.level, cue: d.cue, ...row };
-  }
-
   next(d, simple = false) {
     const h = this.history, forced = this.force; this.force = null;
     const type = forced === 'mix' ? 'block' : forced ?? this.pick(simple ? ['low', 'high'] : ['low', 'high', 'block', 'block'].filter(t => !(h.at(-1) === t && h.at(-2) === t)));
@@ -105,71 +99,20 @@ export function withRide(d, boost) {
   return { ...d, speed, gap: Math.max(Math.min(d.gap, c.minGap), d.gap * k), comboGap: Math.max(Math.min(d.comboGap, c.minCombo), d.comboGap * k) };
 }
 
-/* Bossens eget anfall: några hinder i en bestämd takt. vagor = bara hopp, is = den fria filen flyttar sig ett steg i taget,
-   studs = hoppa och ducka varannan gång, meteorer = faller där spelaren står, riff = samma tre rörelser om och om igen. */
-const RIFFS = [['low', 'low', 'high'], ['low', 'high', 'low'], ['high', 'low', 'low'], ['high', 'low', 'high']];
-export class BossMove {
-  constructor(world, rank = 1, random = Math.random) {
-    const m = CONFIG.bossMoves[world]; this.name = m.move; this.text = m.text; this.rank = rank; this.i = 0; this.gap = Math.max(m.min, m.gap - m.quicker * (rank - 1));
-    this.riff = RIFFS[Math.floor(random() * RIFFS.length)]; this.flip = random() < 0.5 ? 0 : 1; this.way = this.flip ? 1 : -1; this.random = random;
-    if (this.name === 'riff') this.text = this.riff.map((t, i) => (t === 'low' ? 'hopp' : 'duck')).join(', ').replace(/^./, c => c.toUpperCase()) + '!';
-  }
-  /* lane = filen där spelaren väntas stå. Den fria filen ligger alltid högst ett steg därifrån. */
-  next(lane) {
-    const i = this.i++, row = { type: 'low', blocked: [], gapAfter: this.gap }, only = free => [0, 1, 2].filter(l => l !== free);
-    if (this.name === 'vagor') row.kind = 'jordvag';
-    if (this.name === 'studs') { row.type = (i + this.flip) % 2 ? 'high' : 'low'; row.kind = row.type === 'low' ? 'studslag' : 'studshog'; }
-    if (this.name === 'riff') { row.type = this.riff[i % 3]; row.kind = row.type === 'low' ? 'ljudlag' : 'ljudhog'; }
-    if (this.name === 'is') { if (lane + this.way < 0 || lane + this.way > 2) this.way *= -1; row.free = lane + this.way; Object.assign(row, { type: 'block', kind: 'isfil', blocked: only(row.free) }); }
-    if (this.name === 'meteorer') {
-      const near = [0, 1, 2].filter(l => Math.abs(l - lane) === 1); row.free = near[Math.floor(this.random() * near.length)];
-      Object.assign(row, { type: 'block', kind: 'meteorit', falls: true, blocked: this.rank > 1 && i % 2 ? only(row.free) : [lane] });
-    }
-    return row;
-  }
-}
-
-
-/* Bosskampen: bossen kastar några hinder, blir trött, får tillbaka och börjar om. Vet inget om bilden eller ljudet.
-   state: in = den kommer, kast = den kastar, trott = nu kastar man tillbaka, ut = den ger upp */
-export class Fight {
-  constructor(level) {
-    const c = CONFIG.boss; this.level = level; this.rank = Math.max(1, Math.round(level / c.every));
-    this.full = this.hp = c.bars * c.hits; this.state = 'in'; this.t = 0; this.time = 0; this.round = 0; this.hits = 0; this.won = null; this.left = 0; this.plain = 0; this.thrown = 0; this.move = null; this.final = false;
-  }
-  get attacks() { const c = CONFIG.boss; return Math.min(c.maxAttacks, c.attacks + c.moreAttacks * (this.rank - 1)); }
-  // Så många delar har det egna anfallet. I finalen är det längre.
-  get own() { const c = CONFIG.boss; return this.final ? Math.min(c.maxLast, c.ownLast + c.moreLast * (this.rank - 1)) : c.own; }
-  // Sant när nästa hinder hör till det egna anfallet
-  get special() { return this.state === 'kast' && this.left > 0 && this.thrown >= this.plain; }
-  /* Räknar av ett anfall. Svarar med hindret om det är bossens eget, annars null. */
-  take(world, lane, random) { const own = this.special; this.left--; this.thrown++; if (!own) return null; this.first = !this.move; return (this.move ??= new BossMove(world, this.rank, random)).next(lane); }
-  get tired() { return this.state === 'trott'; }
-  go(state) { this.state = state; this.t = 0; if (state === 'kast') { this.round++; this.final = this.hp <= CONFIG.boss.hits; this.plain = this.final ? 0 : this.attacks; this.left = this.plain + this.own; this.thrown = 0; this.move = null; } if (state === 'trott') this.floor = Math.max(0, this.hp - CONFIG.boss.hits); return state; }
-  // En träff. Högst hits träffar per omgång, så att det blir flera vändor.
-  hit() { if (!this.tired || this.hp <= this.floor) return false; this.hp--; this.hits++; return true; }
-  /* clear = inga kastade hinder är kvar. Svarar med det nya läget när det ändras, 'slut' när allt är över. */
-  update(dt, clear) {
-    const c = CONFIG.boss; this.t += dt; this.time += dt;
-    if (this.state === 'in' && this.t >= c.intro) return this.go('kast');
-    if (this.state === 'kast' && this.left <= 0 && clear) return this.go('trott');
-    if (this.state === 'trott' && (this.t >= c.window || (this.hp <= this.floor && this.t > 1))) {
-      if (this.hp > 0 && this.round < c.maxRounds) return this.go('kast');
-      this.won = this.hp <= 0; return this.go('ut');
-    }
-    return this.state === 'ut' && this.t >= c.outro ? 'slut' : null;
-  }
+/* Grunden för reglerna i en scen: ett läge i taget, och tiden sedan det började */
+export class Stages {
+  constructor(state = 'vanta') { this.state = state; this.t = 0; }
+  go(state) { this.state = state; this.t = 0; return state; }
 }
 
 /* Jakten: spelaren springer på stället för att hålla försprånget lead (0 = precis bakom, 1 = långt efter).
    state: vanta = de sista hindren passerar, in = jägaren kommer, spring = nu springer man, ut = jägaren ger upp */
-export class Chase {
-  constructor(level, kind, heat = 0) { Object.assign(this, { level, kind, heat, state: 'vanta', t: 0, time: 0, lead: CONFIG.chase.start, steps: 0, won: null }); }
+export class Chase extends Stages {
+  constructor(level, kind, heat = 0) { super(); Object.assign(this, { level, kind, heat, time: 0, lead: CONFIG.chase.start, steps: 0, won: null }); }
   get running() { return this.state === 'spring'; }
   get turned() { return this.state !== 'vanta'; }      // kameran visar figuren framifrån
   get rushing() { const r = CONFIG.chase.rush; return this.running && this.heat > 0 && r.at.some(a => this.t >= a && this.t < a + r.time); }
   get nextHeat() { const h = CONFIG.chase.heat; return this.won === null ? this.heat : !this.won ? Math.max(0, this.heat - 1) : this.lead > h.easy ? Math.min(h.max, this.heat + 1) : this.heat; }
-  go(state) { this.state = state; this.t = 0; return state; }
   step() { if (!this.running) return false; this.steps++; this.lead += CONFIG.chase.push * (1 - this.lead); return true; }
   /* clear = banan är fri. Svarar med det nya läget när det ändras, 'slut' när allt är över. */
   update(dt, clear) {
@@ -181,17 +124,37 @@ export class Chase {
   }
 }
 
+/* Vägskälet. n = antal portar. Man väljer genom att stå på ena sidan, och kan ändra sig ända tills portarna är nära. Den som står i mitten får en av dem.
+   state: vanta = de sista hindren passerar, in = portarna kommer närmare */
+export class Crossing extends Stages {
+  constructor(n, random = Math.random) { super(); Object.assign(this, { n, random, pick: null, closed: false }); }
+  /* ready = banan är fri, eller sedan: figuren är framme. eta = sekunder kvar till portarna. */
+  update(dt, ready, lane, eta) {
+    this.t += dt; if (this.state === 'vanta') return ready ? this.go('in') : null;
+    const before = this.pick; if (!this.closed) { this.pick = this.n < 2 ? 0 : lane === 1 ? null : lane ? 1 : 0; if (eta <= CONFIG.paths.close) { this.closed = true; this.pick ??= this.random() < 0.5 ? 0 : 1; } }
+    return ready ? 'slut' : this.pick !== before ? 'valt' : null;
+  }
+}
+
 /* Bestämmer vad som händer på varje nivå mellan bossarna, så att två rundor inte blir likadana.
-   kinds = det som är valt i menyn, last = det som kom först i förra rundan */
+   kinds = det som är valt i menyn, last = det som kom först i förra rundan, start = det som ska komma först, till exempel världens egen bana när världen är ny */
 export class Events {
-  constructor(kinds, bosses = true, last = '', random = Math.random) { Object.assign(this, { kinds, bosses, last, random, past: [] }); }
+  constructor(kinds, bosses = true, last = '', random = Math.random, start = null) { Object.assign(this, { kinds, bosses, last, random, start, past: [], other: null }); }
+  /* Vad som händer på nivån, eller null. other = det andra man kan välja, om det blir ett vägskäl. */
   at(level) {
-    const c = CONFIG.events, p = this.past, first = level <= c.from; if (level < c.from || !this.kinds.length || (this.bosses && level % CONFIG.boss.every === 0)) return null;
+    this.other = null; const c = CONFIG.events, p = this.past, first = level <= c.from; if (level < c.from || !this.kinds.length || (this.bosses && level % CONFIG.boss.every === 0)) return null;
     const same = p.at(-1) && p.at(-1) === p.at(-2) ? p.at(-1) : null, before = p.findLast(Boolean) ?? this.last, list = this.kinds.filter(k => k !== same), others = list.filter(k => k !== before);
     let what = null;
-    if (list.length && (first || p.at(-1) === null || this.random() >= c.calm)) { const from = others.length && (others.length === list.length || this.random() < c.other) ? others : list.filter(k => k === before); what = from[Math.floor(this.random() * from.length)]; }
-    p.push(what); return what;
+    if (!p.length && this.kinds.includes(this.start)) what = this.start;
+    else if (list.length && (first || p.at(-1) === null || this.random() >= c.calm)) {
+      const recent = p.filter(Boolean).slice(-3), rare = recent.length > 1 ? list.filter(k => !recent.includes(k)) : [];   // det som inte har varit med på de tre senaste gångerna kommer nu
+      const from = rare.length ? rare : others.length && (others.length === list.length || this.random() < c.other) ? others : list.filter(k => k === before); what = from[Math.floor(this.random() * from.length)];
+    }
+    p.push(what); const w = CONFIG.paths, more = this.kinds.filter(k => k !== what); if (what && level >= w.from && more.length && this.random() < w.share) this.other = more[Math.floor(this.random() * more.length)];
+    return what;
   }
+  /* Spelaren valde något annat i vägskälet */
+  chose(what) { this.past[this.past.length - 1] = what; }
 }
 
 /* Bonusbanans innehåll: grupper av saker, t = sekunder från början. Man behöver aldrig kliva mer än en fil i taget.
@@ -209,11 +172,10 @@ export function bonusPlan(lane, heart = false, random = Math.random) {
 }
 
 /* Bonusbanan: state vanta = de sista hindren passerar, in = porten syns, samla = nu samlar man, ut = resultatet visas */
-export class Bonus {
-  constructor(level) { Object.assign(this, { level, state: 'vanta', t: 0, got: 0, total: 0, items: [], groups: [], length: 0, kinds: { rad: [0, 0], hopp: [0, 0], hand: [0, 0] } }); }
+export class Bonus extends Stages {
+  constructor(level) { super(); Object.assign(this, { level, got: 0, total: 0, items: [], groups: [], length: 0, kinds: { rad: [0, 0], hopp: [0, 0], hand: [0, 0] } }); }
   get running() { return this.state === 'samla'; }
   get share() { return this.total ? this.got / this.total : 0; }
-  go(state) { this.state = state; this.t = 0; return state; }
   fill(plan) { this.length = plan.length; this.groups = plan.groups; this.items = plan.groups.flatMap((q, g) => q.items.map(i => Object.assign(i, { g }))); this.total = this.items.filter(i => i.kind !== 'hjarta').length; for (const i of this.items) if (!i.free) this.kinds[i.kind][1]++; }
   take(item) { item.taken = 0; if (item.kind === 'hjarta') return; this.got++; if (!item.free) this.kinds[item.kind][0]++; }
   update(dt, clear) {

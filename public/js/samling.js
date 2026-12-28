@@ -1,8 +1,8 @@
 /* Samlingen: fem saker att hitta i varje värld, och en följeslagare till den som har hittat alla fem.
    Bara för nöjet. Ingenting här påverkar poäng, fart eller hinder. Vilka som hör till vilken värld står i config.js. */
-import { CONFIG } from './config.js';
 import { clamp, damp, calmMotion } from './util.js';
-import { THREE, Mesh, Group, Color, scene, renderer, build, matte, makeMatte } from './world.js';
+import { THREE, Mesh, Group, scene, build, matte, makeMatte } from './world.js';
+import { snapshot, toCanvas } from './grafik/foto.js';
 import { lump, limb, blade, rbox, turned, spin, fade, swirlBall, striped, onto, tier } from './former.js';
 
 const O = [0, 0, 0], I = [1, 1, 1], P = Math.PI, WHITE = '#ffffff', INK = '#22212e', GOLD = '#ffc63a', RED = '#e0314a';
@@ -69,28 +69,24 @@ const PALS = {
 
 /* ---------- Former och bilder ---------- */
 const geos = {}, geoOf = (id, parts) => (geos[id] ??= build(parts(), 'form'));
-const findGeo = id => geoOf(id, FINDS[id]);
+export const findGeo = id => geoOf(id, FINDS[id]);
 export function makePal(id, material = matte) {
   const g = new Group(), p = PALS[id], add = (name, parts, at = O) => { const m = new Mesh(geoOf(id + name, parts), material); m.position.set(...at); m.castShadow = true; g.add(m); return m; };
   add('', p.body); g.userData = { legs: p.at.map(at => add('.ben', p.leg, at)), tail: p.tail ? add('.svans', p.tail[1], p.tail[0]) : null }; return g;
 }
 /* Små bilder till menyn, ritade med spelets egna former. Den som inte är hittad visas som en skugga. */
-const booth = new THREE.Scene(), eye = new THREE.PerspectiveCamera(24, 1, 0.1, 20), shade = new THREE.MeshBasicMaterial({ color: '#a9c9e0' }), icons = {}, SIZE = 144;
-booth.background = new Color('#dcedf9'); booth.add(new THREE.HemisphereLight('#ffffff', '#b8c8dc', 2.1)); { const l = new THREE.DirectionalLight('#fff4e0', 2.2); l.position.set(-2, 4, 4); booth.add(l); }
+const shade = new THREE.MeshBasicMaterial({ color: '#a9c9e0' }), icons = {};
 export function icon(id, known = true) {
-  const key = id + known, made = icons[key] ??= (() => {
-    const c = document.createElement('canvas'); c.width = c.height = SIZE; const pal = !!PALS[id], thing = pal ? makePal(id, makeMatte()) : new Mesh(findGeo(id), makeMatte());
+  const img = icons[id + known] ??= (() => {
+    const pal = !!PALS[id], thing = pal ? makePal(id, makeMatte()) : new Mesh(findGeo(id), makeMatte());
     if (pal) { thing.rotation.y = P + 0.6; } else thing.rotation.set(0.12, -0.35, 0);
-    booth.add(thing); booth.overrideMaterial = known ? null : shade; const b = new THREE.Box3().setFromObject(thing, true), mid = b.getCenter(new THREE.Vector3()), big = b.getSize(new THREE.Vector3());   // alla fyller sin ruta lika mycket
-    eye.position.set(mid.x, mid.y + 0.15, mid.z + big.z / 2 + Math.max(big.x, big.y) * 2.65); eye.lookAt(mid);
-    const size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio(), shadows = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false); renderer.render(booth, eye); c.getContext('2d').drawImage(renderer.domElement, 0, 0);
-    renderer.shadowMap.enabled = shadows; renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); booth.remove(thing); return c;
+    return snapshot(thing, 144, known ? null : shade);
   })();
-  const copy = document.createElement('canvas'); copy.width = copy.height = SIZE; copy.getContext('2d').drawImage(made, 0, 0); copy.className = 'bild'; return copy;
+  return toCanvas(img, 'bild');
 }
 
 /* ---------- Saken på banan: snurrar i en ljusring med en ljuspelare, så att den syns långt bort ---------- */
-const shine = new THREE.MeshBasicMaterial({ color: '#fff2b0', transparent: true, opacity: 0.8, depthWrite: false }), beam = new THREE.MeshBasicMaterial({ color: '#ffd45a', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+const shine = new THREE.MeshBasicMaterial({ color: '#fff2b0', transparent: true, opacity: 0.8, depthWrite: false }), beam = new THREE.MeshBasicMaterial({ color: '#ffd45a', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false });
 /* Ljuspelaren är tätast vid marken och tonar ut uppåt */
 function pillar() { const g = new THREE.CylinderGeometry(0.62, 0.8, 5, 20, 4, true), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) c.push(1, 1, 1, 0.55 * (0.5 - p.getY(i) / 5) ** 1.5); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); return g; }
 let prize = null;
@@ -100,17 +96,19 @@ export function takeFind(id) {
 }
 
 /* ---------- Följeslagaren på banan ---------- */
-const pals = {}; let now = null, step = 0, hop = 0, side = 1;
+const pals = {}; let now = null, step = 0, hop = 0, side = 1, turn = 0;
 export function setPal(id) { if (now) now.visible = false; now = id && PALS[id] ? (pals[id] ??= (() => { const g = makePal(id); scene.add(g); return g; })()) : null; if (now) { now.visible = true; now.position.set(1, 0, 0.4); } }
 export const palOnTrack = () => now;
 /* Springer bredvid figuren, på insidan av banan, och skuttar själv över låga hinder. idle = står still i omklädningsrummet. */
-export function updatePal(dt, player, game, idle) {
-  if (!now) return; now.visible = !idle; if (idle) return;
-  side += ((player.lane === 2 ? -1 : 1) - side) * damp(5, dt); step += dt * (7 + game.speed * 0.45);
+/* how: 'dold', 'vila' = står och studsar av glädje bredvid figuren, annars springer den med */
+export function updatePal(dt, player, game, how) {
+  if (!now) return; now.visible = how !== 'dold'; if (!now.visible) return; const still = how === 'vila';
+  if (still && hop <= 0 && Math.random() < dt * 0.9) hop = 1;
+  side += ((player.lane === 2 ? -1 : 1) - side) * damp(5, dt); step += dt * (still ? 3.5 : 7 + game.speed * 0.45);
   const low = game.rows.find(r => r.type === 'low' && r.z > -game.speed * 0.3 && r.z < 0.6); if (low && hop <= 0) hop = 1; hop = Math.max(0, hop - dt / 0.62);
-  const up = Math.max(Math.sin(Math.PI * hop) * 1.15, player.y * 0.92), air = clamp(up * 3, 0, 1), trot = calmMotion.matches ? 0 : Math.abs(Math.sin(step)) * 0.07 * (1 - air), p = now.position, was = p.x;
+  const up = Math.max(Math.sin(Math.PI * hop) * 1.15, player.y * 0.92), air = clamp(up * 3, 0, 1), trot = calmMotion.matches ? 0 : Math.abs(Math.sin(step)) * (still ? 0.025 : 0.07) * (1 - air), p = now.position, was = p.x;
   p.x += (player.x + side * 1 - p.x) * damp(7, dt); p.y += (up + trot - p.y) * damp(18, dt); p.z += (0.35 - p.z) * damp(4, dt);
-  now.rotation.set(-0.35 * air * Math.cos(Math.PI * hop), clamp((was - p.x) / dt * 0.12, -0.6, 0.6), 0);
-  const { legs, tail } = now.userData; legs.forEach((l, i) => { l.rotation.x = (1 - air) * 0.75 * Math.sin(step + (i % 2 ? P : 0)) + air * (i < legs.length / 2 ? 0.9 : -0.9); });
+  turn += ((still ? 2.7 : 0) - turn) * damp(6, dt); now.rotation.set(-0.35 * air * Math.cos(Math.PI * hop), turn + clamp((was - p.x) / dt * 0.12, -0.6, 0.6), 0);
+  const { legs, tail } = now.userData; legs.forEach((l, i) => { l.rotation.x = (1 - air) * (still ? 0.06 : 0.75) * Math.sin(step + (i % 2 ? P : 0)) + air * (i < legs.length / 2 ? 0.9 : -0.9); });
   if (tail) tail.rotation.set(0.12 * Math.sin(step * 2), 0.35 * Math.sin(step * 0.9), 0);
 }

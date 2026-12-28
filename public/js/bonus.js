@@ -3,6 +3,7 @@
 import { mix, smooth, calmMotion } from './util.js';
 import { env, THREE, Mesh, Group, scene, build, matte } from './world.js';
 import { lump, limb, rbox, turned, swirlBall, striped, fade, spin, curve, onto } from './former.js';
+import { many } from './grafik/mangd.js';
 import { starShape } from './krafter.js';
 import { amp, drum, guitar, note, plectrum, vinyl } from './musik.js';
 
@@ -44,19 +45,24 @@ const LOOK = {
     heap: () => [...onto(amp(1.3, 1.05), [0, 0, -0.5]), ...onto(drum('#d4213d', '#f2b32c', 1), [0.1, 1.55, -0.5], [0, 0.3, P / 2], 0.46), ...[['#ff6f9c', -0.75, 0.35], ['#1fa5a0', 0.2, 0.55], ['#ffc52e', 0.95, 0.2]].flatMap(([k, x, z]) => onto(vinyl(k), [x, 0.44, z], [-0.35, -x * 0.4, 0], 0.5))] },
 };
 
+/* Det som visar bonusbanan i ett vägskäl */
+export const prizeParts = name => (name === 'djungel' ? coin(O, O, 1.3) : name === 'godis' ? LOOK.godis.big() : LOOK[name].item().map(([g, c, ...rest]) => [g, name === 'musik' ? GOLD : c, ...rest]));
+
 const MAX = 90, RAIN = 60, GATES = 5, APART = 17, made = {}, o = new THREE.Object3D(), paint = new THREE.Color();
 function make(name) {
-  const L = LOOK[name], root = new Group(), many = (parts, n) => { const m = new THREE.InstancedMesh(build(parts, 'ingen'), matte, n); m.frustumCulled = false; m.setColorAt(0, paint.set('#fff')); root.add(m); return m; }, one = (parts, to = root) => { const m = new Mesh(build(parts, 'ingen'), matte); m.castShadow = true; to.add(m); return m; };
+  const L = LOOK[name], root = new Group(), lots = (parts, n) => { const m = many(build(parts, 'ingen'), n, { shadow: false }); m.count = n; root.add(m); return m; }, one = (parts, to = root) => { const m = new Mesh(build(parts, 'ingen'), matte); m.castShadow = true; to.add(m); return m; };
   const gate = build(L.gate(), 'mark'), heap = build(L.heap(), 'mark');
   const gates = Array.from({ length: GATES }, () => { const g = new Group(), a = new Mesh(gate, matte), side = [-1, 1].map(s => { const h = new Mesh(heap, matte); h.position.set(s * 5, 0, APART / 2); h.rotation.y = s * -0.5; h.scale.setScalar(1.25); g.add(h); return h; }); a.castShadow = true; g.add(a); root.add(g); return { g, a, side }; });
-  const rain = many(L.item(), RAIN); for (let i = 0; i < RAIN; i++) rain.setColorAt(i, paint.set(L.tint[i % L.tint.length]));
-  scene.add(root); return { root, L, gates, rain, item: many(L.item(), MAX), big: many(L.big(), 30), heart: one(heart), drops: Array.from({ length: RAIN }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (4.6 + rnd(i) * 11), y: rnd(i, 2) * 15, z: -52 * rnd(i, 3) })) };
+  const rain = lots(L.item(), RAIN); for (let i = 0; i < RAIN; i++) rain.setColorAt(i, paint.set(L.tint[i % L.tint.length]));
+  scene.add(root); return { root, L, gates, rain, item: lots(L.item(), MAX), big: lots(L.big(), 30), heart: one(heart), drops: Array.from({ length: RAIN }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (4.6 + rnd(i) * 11), y: rnd(i, 2) * 15, z: -52 * rnd(i, 3) })) };
 }
 let shown = null, clock = 0;
+/* Bygger världens bonusbana i förväg och svarar med det som ska synas */
+export function warmBonus(name) { if (!made[name]) { made[name] = make(name); made[name].root.visible = false; } return made[name].root; }
 export function hideBonus() { if (shown) shown.root.visible = false; shown = null; }
 /* speed och wait anger hur långt bort den första porten står */
 export function showBonus(speed, wait) {
-  hideBonus(); shown = made[env.name] ??= make(env.name); shown.root.visible = true; clock = 0;
+  hideBonus(); warmBonus(env.name); shown = made[env.name]; shown.root.visible = true; clock = 0;
   shown.gates.forEach((q, i) => { q.g.position.z = -speed * wait - 6 - i * APART; q.g.visible = true; });
 }
 export function drawBonus(dt, game, player, dist) {

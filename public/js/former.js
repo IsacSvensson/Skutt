@@ -18,20 +18,21 @@ export const fade = (low, high, from, to) => ({ a: low, b: high, y: [from, to] }
 /* Grov variant av en färdig form, för allt som är långt bort: hörn i samma ruta slås ihop om de vetter åt samma håll och har ungefär samma färg.
    cell = rutans storlek i formens egna mått. */
 export function coarse(geo, cell) {
-  const P0 = geo.attributes.position.array, N = geo.attributes.normal.array, C = geo.attributes.color.array, src = geo.index.array, seen = new Map(), to = new Int32Array(P0.length / 3), sum = [], idx = [], done = new Set();
+  const read = (a, size) => { const out = new Float32Array(a.count * size), get = [i => a.getX(i), i => a.getY(i), i => a.getZ(i), i => a.getW(i)]; for (let i = 0; i < a.count; i++) for (let k = 0; k < size; k++) out[i * size + k] = get[k](i); return out; };
+  const P0 = geo.attributes.position.array, N = read(geo.attributes.normal, 3), C = read(geo.attributes.color, 4), src = geo.index.array, seen = new Map(), to = new Int32Array(P0.length / 3), sum = [], idx = [], done = new Set();
   const q = v => Math.round(v / cell) + 512, way = v => (v > 0.35 ? 2 : v < -0.35 ? 0 : 1), hue = v => (v > 0.55 ? 2 : v > 0.2 ? 1 : 0);
   for (let i = 0; i < to.length; i++) {
-    const a = i * 3, key = ((q(P0[a]) * 1024 + q(P0[a + 1])) * 1024 + q(P0[a + 2])) * 729 + way(N[a]) + 3 * way(N[a + 1]) + 9 * way(N[a + 2]) + 27 * hue(C[a]) + 81 * hue(C[a + 1]) + 243 * hue(C[a + 2]);
-    let n = seen.get(key); if (n === undefined) { n = sum.length; seen.set(key, n); sum.push(new Float64Array(10)); }
-    const s = sum[n]; to[i] = n; for (let k = 0; k < 3; k++) { s[k] += P0[a + k]; s[3 + k] += N[a + k]; s[6 + k] += C[a + k]; } s[9]++;
+    const a = i * 3, b = i * 4, key = (((q(P0[a]) * 1024 + q(P0[a + 1])) * 1024 + q(P0[a + 2])) * 729 + way(N[a]) + 3 * way(N[a + 1]) + 9 * way(N[a + 2]) + 27 * hue(C[b]) + 81 * hue(C[b + 1]) + 243 * hue(C[b + 2])) * 2 + (C[b + 3] < 0 ? 1 : 0);
+    let n = seen.get(key); if (n === undefined) { n = sum.length; seen.set(key, n); sum.push(new Float64Array(11)); }
+    const s = sum[n]; to[i] = n; for (let k = 0; k < 3; k++) { s[k] += P0[a + k]; s[3 + k] += N[a + k]; } for (let k = 0; k < 4; k++) s[6 + k] += C[b + k]; s[10]++;
   }
   for (let i = 0; i < src.length; i += 3) {
     let a = to[src[i]], b = to[src[i + 1]], c = to[src[i + 2]]; if (a === b || b === c || a === c) continue;
     while (a > b || a > c) [a, b, c] = [b, c, a]; const key = (a * 65536 + b) * 65536 + c; if (!done.has(key)) { done.add(key); idx.push(a, b, c); }
   }
-  const out = new THREE.BufferGeometry(); out.setIndex(idx);
-  for (const [name, at] of [['position', 0], ['normal', 3], ['color', 6]]) out.setAttribute(name, new THREE.Float32BufferAttribute(sum.flatMap(s => [s[at] / s[9], s[at + 1] / s[9], s[at + 2] / s[9]]), 3));
-  return out;
+  const out = new THREE.BufferGeometry(), n = sum.length, pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint16Array(n * 4); out.setIndex(idx);
+  sum.forEach((s, i) => { const l = Math.hypot(s[3], s[4], s[5]) || 1; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = s[k] / s[10]; nor[i * 4 + k] = Math.round(s[3 + k] / l * 127); } for (let k = 0; k < 4; k++) col[i * 4 + k] = THREE.DataUtils.toHalfFloat(s[6 + k] / s[10]); });
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); out.setAttribute('color', new THREE.Float16BufferAttribute(col, 4)); return out;
 }
 
 /* En klot där trianglarna delar hörn, så att ytan blir slät */
@@ -153,9 +154,11 @@ export const swirlBall = (r, { flat = 1, n = 10, twist = 0.3, pairs = 4, sides =
 /* Punkter jämnt fördelade längs en mjuk kurva */
 export const curve = (points, n) => new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))).getPoints(n).map(v => v.toArray());
 
-/* Ett dike tvärs över banan: bara färgade ytor på marken, den bortre väggen syns och kanterna läggs på efteråt. box = en enhetskub. */
-export const ditch = (box, wall, deep, shine, long = 2.3) => [[box, wall, [0, 0.016, -long * 0.38], [0, 0, 0], [7.5, 0.016, long * 0.24], 1, true], [box, deep, [0, 0.016, long * 0.12], [0, 0, 0], [7.5, 0.016, long * 0.76], 1, true],
-  ...[[-2.7, 0.1, 1.5], [-0.9, 0.5, 1.1], [0.8, -0.1, 1.7], [2.6, 0.35, 1.3], [-1.9, 0.75, 0.9], [1.7, 0.8, 0.8]].map(([x, z, w]) => [box, shine, [x, 0.028, z * long / 2.3], [0, 0, 0], [w, 0.012, 0.07], 1, true])];
+/* Två runda ögon med vita, pupill och glimt. y och z = mitten, d = hur långt från mitten i sidled, r = radien. */
+const bead = new THREE.SphereGeometry(1, 10, 7);
+export const eyes = (y, z, d, r, iris = '#22212e') => [-1, 1].flatMap(a => [[bead, '#ffffff', [a * d, y, z], O, [r, r * 1.15, r * 0.6], 1.05], [bead, iris, [a * d * 0.94, y, z + r * 0.42], O, [r * 0.55, r * 0.68, r * 0.35]], [bead, '#ffffff', [a * d * 0.94 + r * 0.2, y + r * 0.3, z + r * 0.72], O, [r * 0.18, r * 0.18, r * 0.12], 1.3]]);
+/* Svarta, blanka ögon med en glimt */
+export const beady = (y, z, d, r, color = '#22212e') => [-1, 1].flatMap(a => [[bead, color, [a * d, y, z], O, [r, r * 1.2, r * 0.6]], [bead, '#ffffff', [a * d + r * 0.3, y + r * 0.45, z + r * 0.47], O, [r * 0.33, r * 0.33, r * 0.2], 1.3]]);
 /* Flyttar, vrider och skalar en färdig lista med delar */
 const placed = (p, r, s) => new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...s)), O = [0, 0, 0], I = [1, 1, 1];
 export const onto = (parts, p, r = O, s = 1) => parts.map(([g, c, a = O, b = O, k = I, glow, flat]) => [g.clone().applyMatrix4(placed(a, b, k)).applyMatrix4(placed(p, r, [s, s, s])), c, O, O, I, glow, flat]);

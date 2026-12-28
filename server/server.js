@@ -11,7 +11,7 @@ import { openDatabase, ApiError } from './db.js';
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 const VERSION = JSON.parse(await readFile(new URL('../package.json', import.meta.url))).version;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-  '.json': 'application/json', '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+  '.json': 'application/json', '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 // Sidan får bara hämta saker från den här servern. Kameran tillåts bara för sidan själv.
 const HEADERS = {
   'content-security-policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
