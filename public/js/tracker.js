@@ -4,6 +4,7 @@ import { CONFIG } from './config.js';
 import { $, clamp, mix, store } from './util.js';
 import { PoseReader, measure } from './reader.js';
 import { startPose } from './kropp.js';
+import { Trial, doubtful, patience } from './sparval.js';
 
 export const video = $('video'), pipCanvas = $('kamera'), pip = pipCanvas.getContext('2d');
 
@@ -13,6 +14,8 @@ export const tracker = {
   landmarker: null,  // PoseThread, eller MediaPipes egen när tolkningen får ske på sidan
   stream: null, wasmBytes: null, modelBytes: null,
   lastVideoTime: -1, lastRun: 0, cost: 15, fps: 0, delegate: '', thread: false,
+  trial: null,       // provet av grafikkortet mot processorn, medan det pågår
+  tried: null,       // ms per bild för dem som har provats, till exempel { GPU: 45, CPU: 126 }
   landmarks: null,   // 33 punkter i bildkoordinater (0–1)
   world: null,       // samma punkter i meter, med djup
   seenAt: -1e9,      // när spelaren senast syntes (ms)
@@ -36,22 +39,22 @@ async function fetchBytes(url, report) {
 /* Tråden som tolkar kamerabilderna, en i taget. ask() skickar en bild och answer är svaret, som hämtas i början av nästa bildruta. */
 const START_TIME = 30000, SILENCE = 8000;   // ms: så länge får tråden på sig att starta, och så länge får ett svar dröja
 class PoseThread {
-  answer = null; asked = null; silent = 0;
-  static async start(urls, wasm, model) {
+  answer = null; asked = null; silent = 0; use = '';
+  static async start(urls, wasm, model, order, all) {
     const t = new PoseThread(), w = t.worker = new Worker(new URL('./kroppstrad.js', import.meta.url), { type: 'module' });
     let timer; try {
-      t.delegate = await new Promise((ok, no) => {
+      t.names = await new Promise((ok, no) => {
         timer = setTimeout(() => no(new Error('Tråden svarar inte.')), START_TIME);
-        w.onerror = e => no(new Error(e.message || 'Tråden gick inte att starta.')); w.onmessage = ({ data }) => (data.error ? no(new Error(data.error)) : ok(data.ready)); w.postMessage({ start: { urls, wasm, model } });
+        w.onerror = e => no(new Error(e.message || 'Tråden gick inte att starta.')); w.onmessage = ({ data }) => (data.error ? no(new Error(data.error)) : ok(data.ready)); w.postMessage({ start: { urls, wasm, model, order, all } });
       });
     } catch (e) { w.terminate(); throw e; } finally { clearTimeout(timer); }
-    w.onerror = e => { t.answer = { error: e.message || 'Tråden stannade.' }; }; w.onmessage = ({ data }) => { t.answer = data; };
+    t.use = t.names[0]; w.onerror = e => { t.answer = { error: e.message || 'Tråden stannade.' }; }; w.onmessage = ({ data }) => { t.answer = data; };
     return t;
   }
   /* about = det som ska följa med svaret */
   async ask(video, at, about) {
     this.asked = about; this.silent = 0;
-    try { const frame = self.VideoFrame ? new VideoFrame(video, { timestamp: at * 1000 }) : await createImageBitmap(video); this.worker.postMessage({ frame, at }, [frame]); }
+    try { const frame = self.VideoFrame ? new VideoFrame(video, { timestamp: at * 1000 }) : await createImageBitmap(video); this.worker.postMessage({ frame, at, use: this.use }, [frame]); }
     catch { this.asked = null; }           // kameran hann stängas, nästa bild får gå i stället
   }
   /* Svaret om det har kommit, annars null. passed = ms sedan förra bildrutan. Tiden räknas bara medan sidan syns. */
@@ -59,23 +62,29 @@ class PoseThread {
     if (!this.answer) { if (this.asked && (this.silent += Math.min(passed, 100)) > SILENCE) throw new Error('Tråden svarar inte.'); return null; }
     const res = { ...this.answer, ...this.asked }; this.answer = this.asked = null; if (res.error) throw new Error(res.error); return res;
   }
+  keep(name) { this.use = name; this.worker.postMessage({ keep: name }); }
   close() { this.worker.terminate(); }
 }
+
+/* Valet från förra gången: { version, val, ms }. En ny version av spelet provar igen. */
+const choice = { get() { try { const c = JSON.parse(store.get('sparning')); return c?.version === CONFIG.version && ['GPU', 'CPU'].includes(c.val) ? c : null; } catch { return null; } }, set(val, ms) { store.set('sparning', JSON.stringify({ version: CONFIG.version, val, ms })); }, forget() { store.set('sparning', null); } };
 
 /* Laddar kroppsspårningen: i en egen tråd, eller på sidan om det inte går. thread = false när datorn ritar utan grafikkort, för då räcker processorn inte till båda på en gång. */
 let stops = 0;                             // så många gånger tråden har stannat mitt i spelet
 export async function loadTracker(onProgress, thread = true) {
-  if (tracker.landmarker) return;
+  if (tracker.landmarker && doubt >= 0) return;
+  if (tracker.landmarker) { tracker.landmarker.close(); tracker.landmarker = null; }      // valet höll inte, så båda provas igen
   const { wasm, model } = CONFIG.mediapipe, got = [[0, 1], [0, 1]];
   const report = i => (n, total) => { got[i] = [n, total || n]; onProgress(clamp((got[0][0] + got[1][0]) / (got[0][1] + got[1][1]), 0, 1)); };
   const [wasmBytes, modelBytes] = await Promise.all([tracker.wasmBytes ?? fetchBytes(wasm, report(0)), tracker.modelBytes ?? fetchBytes(model, report(1))]);
   tracker.wasmBytes = wasmBytes; tracker.modelBytes = modelBytes;
   onProgress(1);
 
-  let pose = null;
-  if (thread && stops < 2) try { pose = await PoseThread.start(CONFIG.mediapipe, wasmBytes, modelBytes); } catch (e) { console.info('Spårningen gick inte att starta i en egen tråd.', e); }
+  let pose = null; const old = choice.get();
+  if (thread && stops < 2) try { pose = await PoseThread.start(CONFIG.mediapipe, wasmBytes, modelBytes, old?.val === 'CPU' ? ['CPU', 'GPU'] : ['GPU', 'CPU'], !old); } catch (e) { console.info('Spårningen gick inte att starta i en egen tråd.', e); }
+  if (pose && !old && pose.names.length < 2) choice.set(pose.use, {});                    // bara en fungerar här
   const own = pose ?? await startPose(CONFIG.mediapipe, wasmBytes, modelBytes, ['GPU', 'CPU']);
-  Object.assign(tracker, { landmarker: pose ?? own.landmarker, delegate: own.delegate, thread: !!pose });
+  Object.assign(tracker, { landmarker: pose ?? own.landmarker, delegate: pose?.use ?? own.delegate, thread: !!pose, trial: pose?.names.length > 1 ? new Trial(pose.names) : null, tried: pose && old?.val === pose.use ? old.ms : null }); doubt = 0;
 }
 
 /* Ber om kameran och översätter webbläsarens felkoder till begriplig svenska. */
@@ -116,20 +125,20 @@ export function closeCamera() {
 
 /* Hinner tråden inte med? Då tar ritningen för mycket av datorn, och rörelserna är viktigare än bilden.
    waiting = ett svar dröjer just nu, slow = det tar för lång tid i genomsnitt. */
-const LATE = 100, SLOW = 90;               // ms
-export const crowded = { get waiting() { const a = tracker.landmarker?.asked; return !!a && performance.now() - a.at > LATE; }, get slow() { return tracker.thread && !!tracker.stream && tracker.cost > SLOW; } };
+const LATE = 100;                          // ms
+export const crowded = { get waiting() { const a = tracker.landmarker?.asked; return !!a && performance.now() - a.at > LATE; }, get slow() { return tracker.thread && !!tracker.stream && !tracker.trial && tracker.cost > patience(tracker.tried, tracker.delegate); } };
 
 /* Körs varje bildruta, men analyserar bara nya videobilder. */
-let lastTrack = 0;
+let lastTrack = 0, frames = 0, doubt = 0;   // frames = bilder i spelet sedan förra svaret, doubt = så många ms spårningen har gått ovanligt långsamt
 export function track(now) {
-  const lm = tracker.landmarker, thread = lm instanceof PoseThread, passed = now - lastTrack; lastTrack = now;
+  const lm = tracker.landmarker, thread = lm instanceof PoseThread, passed = now - lastTrack; lastTrack = now; frames++;
   if (thread) {
-    let res; try { res = lm.take(passed); } catch (e) { stops++; lm.close(); tracker.landmarker = null; throw e; }      // laddas på nytt när kameran startas igen
+    let res; try { res = lm.take(passed); } catch (e) { stops++; if (lm.use === 'GPU') choice.set('CPU', {}); lm.close(); tracker.landmarker = tracker.trial = null; throw e; }      // laddas på nytt när kameran startas igen, och då utan ett grafikkort som har krånglat
     if (res && res.stream === tracker.stream) found(res);                                                           // annars har kameran stängts under tiden
     if (lm.asked) return;
   }
   if (!lm || !tracker.stream || video.readyState < 2 || video.currentTime === tracker.lastVideoTime) return;
-  if (now - tracker.lastRun < Math.max(28, tracker.cost * 1.25)) return; // låt 3D-grafiken få tid på svaga datorer
+  if (now - tracker.lastRun < Math.max(28, thread ? 0 : tracker.cost * 1.25)) return;   // utan egen tråd måste 3D-grafiken få tid
   const about = { at: now, since: now - tracker.lastRun, stream: tracker.stream };
   tracker.lastRun = now; tracker.lastVideoTime = video.currentTime;
   if (thread) return void lm.ask(video, now, about);
@@ -145,6 +154,7 @@ function found({ points: lm, world, at, since, ms }) {
   const { MIN_VISIBILITY: V } = CONFIG.pose, seen = lm && lm[11].visibility > V && lm[12].visibility > V;
   tracker.landmarks = lm;
   tracker.world = seen ? world : null;
+  if (tracker.thread) weigh(!!seen, ms, since); frames = 0;
   const dt = Math.min(since / 1000, 0.25);
   if (seen) {
     tracker.seenAt = at;
@@ -152,6 +162,15 @@ function found({ points: lm, world, at, since, ms }) {
     on.seen(m, dt, reader.base ? reader.update(m, at / 1000, dt) : null, tracker.world);
   } else on.lost(dt);
   drawPip(lm);
+}
+
+/* Medan provet pågår räknas varje svar in i det. Sedan bevakas att valet fortfarande är bra, annars provas det om nästa gång kameran startas. */
+function weigh(seen, ms, since) {
+  const t = tracker, lm = t.landmarker;
+  if (t.trial) {
+    const res = since < 2000 ? t.trial.add({ seen, ms, frame: since / 1000 / Math.max(1, frames) }) : null; lm.use = t.delegate = t.trial.use; if (!res) return;
+    t.trial = null; t.tried = res.ms; t.delegate = res.val; t.cost = res.ms[res.val]; lm.keep(res.val); choice.set(res.val, res.ms); console.info(`Kroppsspårningen använder ${res.val}.`, res.ms);
+  } else if (t.tried && doubt >= 0) { doubt = doubtful(t.tried, t.delegate, t.cost) ? doubt + since : 0; if (doubt > 8000) { doubt = -1; choice.forget(); } }
 }
 
 export const reader = new PoseReader();
