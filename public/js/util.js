@@ -7,8 +7,8 @@ export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); r
 export const median = list => { const s = [...list].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 /* Lagring kan vara avstängd i webbläsaren, därför try/catch */
 export const store = {
-  get(key) { try { return localStorage.getItem('snospurten.' + key); } catch { return null; } },
-  set(key, v) { try { v === null ? localStorage.removeItem('snospurten.' + key) : localStorage.setItem('snospurten.' + key, v); } catch {} },
+  get(key) { try { return localStorage.getItem('skutt.' + key); } catch { return null; } },
+  set(key, v) { try { v === null ? localStorage.removeItem('skutt.' + key) : localStorage.setItem('skutt.' + key, v); } catch {} },
 };
 export const pick = list => list[Math.floor(Math.random() * list.length)];
 export const calmMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };

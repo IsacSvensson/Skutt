@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { start, mode } from './lib.mjs';
 const t = await start(), { page } = t, ev = f => page.evaluate(f), dir = process.env.BILDER, shot = n => dir && page.screenshot({ path: `${dir}/godis-${n}.png` });
 if (dir) await page.setViewportSize({ width: 1100, height: 700 });
-const own = ['polkagris', 'karameller', 'munkar', 'kexskylt', 'klubbor', 'gelebjorn', 'tarta', 'pepparkaka', 'chokladflod', 'kanin', 'jatteklubba', 'vaffelvalv', 'jattekola', 'gelehallon'], kinds = () => ev(() => snospurten.game.rows.map(r => r.kind));
+const own = ['polkagris', 'karameller', 'munkar', 'kexskylt', 'klubbor', 'gelebjorn', 'tarta', 'pepparkaka', 'chokladflod', 'kanin', 'jatteklubba', 'vaffelvalv', 'jattekola', 'gelehallon'], kinds = () => ev(() => skutt.game.rows.map(r => r.kind));
 try {
   await page.click('#gast'); assert.ok(!(await kinds()).some(k => own.includes(k))); await page.click('label:has(> [value=godis])'); await page.waitForTimeout(900); assert.ok((await kinds()).every(k => own.includes(k))); await shot('meny');
-  await page.reload(); await page.click('#gast'); assert.equal(await ev(() => snospurten.env.name), 'godis'); console.log('valet är sparat');
-  await page.click('#startKamera'); await mode(page, 'kalibrering'); await page.click('#kalibrera'); await mode(page, 'spel'); await ev(() => { P.play = true; window.seen = new Set(); setInterval(() => snospurten.game.rows.forEach(r => seen.add(r.kind)), 100); });
-  await page.waitForFunction(() => snospurten.game.total >= 5, null, { timeout: 40000 }); console.log('klarade', await ev(() => [snospurten.game.cleared, snospurten.game.total])); assert.ok(await ev(() => snospurten.game.cleared >= 4));
-  await ev(() => { snospurten.game.energy = 15; snospurten.game.readyAt = snospurten.game.time; P.power = 'snoboll'; }); await page.waitForFunction(() => snospurten.game.power, null, { timeout: 8000 }); assert.equal(await page.textContent('#aktiv span'), 'Jättekaramell'); await page.waitForTimeout(900); await shot('boll');
-  for (const [i, n] of ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'].entries()) { if (!dir && i > 1) break; await page.evaluate(i => { snospurten.game.time = i * 60 + 1; snospurten.game.hearts = 3; snospurten.game.safeUntil = 1e9; }, i); await page.waitForTimeout(5200); await shot(n); }
+  await page.reload(); await page.click('#gast'); assert.equal(await ev(() => skutt.env.name), 'godis'); console.log('valet är sparat');
+  await page.click('#startKamera'); await mode(page, 'kalibrering'); await page.click('#kalibrera'); await mode(page, 'spel'); await ev(() => { P.play = true; window.seen = new Set(); setInterval(() => skutt.game.rows.forEach(r => seen.add(r.kind)), 100); });
+  await page.waitForFunction(() => skutt.game.total >= 5, null, { timeout: 40000 }); console.log('klarade', await ev(() => [skutt.game.cleared, skutt.game.total])); assert.ok(await ev(() => skutt.game.cleared >= 4));
+  await ev(() => { skutt.game.energy = 15; skutt.game.readyAt = skutt.game.time; P.power = 'snoboll'; }); await page.waitForFunction(() => skutt.game.power, null, { timeout: 8000 }); assert.equal(await page.textContent('#aktiv span'), 'Jättekaramell'); await page.waitForTimeout(900); await shot('boll');
+  for (const [i, n] of ['sockerhimmel', 'persika', 'lakritsnatt', 'regnbage'].entries()) { if (!dir && i > 1) break; await page.evaluate(i => { skutt.game.time = i * 60 + 1; skutt.game.hearts = 3; skutt.game.safeUntil = 1e9; }, i); await page.waitForTimeout(5200); await shot(n); }
   const seen = await ev(() => [...window.seen]); console.log('hinder', seen.join(' ')); assert.ok(seen.every(k => own.includes(k)));
   await page.keyboard.press('Escape'); await page.click('#pausMeny'); for (const m of ['djungel', 'vinter']) { await page.click(`label:has(> [value=${m}])`); await page.waitForTimeout(700); assert.ok(!(await kinds()).some(k => own.includes(k))); }
   assert.deepEqual(t.outside, []); assert.deepEqual([...new Set(t.log)], []); console.log('KLART');

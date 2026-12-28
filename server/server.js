@@ -1,4 +1,4 @@
-/* Snöspurtens server: levererar spelet och ett litet API. Inga externa beroenden. */
+/* Skutts server: levererar spelet och ett litet API. Inga externa beroenden. */
 import { createServer } from 'node:http';
 import { createServer as createSecure } from 'node:https';
 import { X509Certificate } from 'node:crypto';
@@ -41,7 +41,7 @@ export function createApp(db, tls) {
     ['POST', /^\/api\/rounds$/, async req => db.addRound(await readJson(req))],
     ['GET', /^\/api\/toplist$/, (req, m, p) => db.toplist(p.get('mode'), p.get('scope') ?? 'alla')],
     ['GET', /^\/api\/stats\/(\d+)$/, (req, [id], p) => db.stats(+id, +(p.get('days') ?? 30))],
-    ['GET', /^\/api\/export$/, (req, m, p, res) => { res.setHeader('content-disposition', `attachment; filename="snospurten-${new Date().toISOString().slice(0, 10)}.json"`); return db.exportAll(); }],
+    ['GET', /^\/api\/export$/, (req, m, p, res) => { res.setHeader('content-disposition', `attachment; filename="skutt-${new Date().toISOString().slice(0, 10)}.json"`); return db.exportAll(); }],
   ];
 
   const handle = async (req, res) => {
@@ -93,11 +93,11 @@ function main() {
   const servers = [];
   if (certFile) {
     if (!existsSync(certFile) || !existsSync(keyFile)) { console.error(`Certifikatet saknas (${certFile}). Kör ./skapa-certifikat.sh först.`); process.exit(1); }
-    const app = createApp(db, readTls()).listen(8443, () => console.log(`Snöspurten ${VERSION} lyssnar med HTTPS på port 8443`));
+    const app = createApp(db, readTls()).listen(8443, () => console.log(`Skutt ${VERSION} lyssnar med HTTPS på port 8443`));
     servers.push(app, createRedirect(+(env.HTTPS_PORT ?? 443)).listen(8080));
     // Ett förnyat certifikat börjar gälla utan omstart
     setInterval(() => { try { app.setSecureContext(readTls()); } catch (e) { console.error('Certifikatet gick inte att läsa:', e.message); } }, 3600e3).unref();
-  } else servers.push(createApp(db).listen(+(env.PORT ?? 8080), () => console.log(`Snöspurten ${VERSION} lyssnar på port ${env.PORT ?? 8080}`)));
+  } else servers.push(createApp(db).listen(+(env.PORT ?? 8080), () => console.log(`Skutt ${VERSION} lyssnar på port ${env.PORT ?? 8080}`)));
 
   const backup = () => { try { db.backup(); return true; } catch (e) { console.error('Backupen misslyckades:', e.message); return false; } };
   // Puls till Healthchecks.io var femte minut. Rapporterar fel om backupen eller certifikatet behöver ses över.

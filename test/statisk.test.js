@@ -31,7 +31,7 @@ test('webbläsaren svarar precis som servern', async () => {
 });
 test('bara det som behövs sparas, och listan växer inte för evigt', async () => {
   const p = await local('POST', 'profiles', { name: 'Flitig', ...look }), first = round(p.id, 1e6, { meta: { hemligt: 1 } }); await local('POST', 'rounds', first); for (let i = 0; i < 1300; i++) await local('POST', 'rounds', round(p.id, i % 500));
-  const text = kept.get('snospurten.rundor'); assert.ok(JSON.parse(text).length <= 1000); assert.doesNotMatch(text, /obstacles|meta|seconds/); assert.equal((await local('GET', 'toplist?mode=fjall&scope=alla'))[0].id, first.id, 'rekordet finns kvar');
+  const text = kept.get('skutt.rundor'); assert.ok(JSON.parse(text).length <= 1000); assert.doesNotMatch(text, /obstacles|meta|seconds/); assert.equal((await local('GET', 'toplist?mode=fjall&scope=alla'))[0].id, first.id, 'rekordet finns kvar');
   const { Recorder, roundLog } = await load('recorder.js'), r = new Recorder({}); r.sample(1, 0, 0, 1); r.judged({}, true, 1, 8); r.tick(2); assert.deepEqual(Object.keys(r), []); assert.deepEqual(roundLog(), {});
 });
 test('full eller avstängd lagring märks', async () => { full = true; const warn = console.warn; console.warn = () => {}; try { await assert.rejects(local('POST', 'profiles', { name: 'Ny', ...look }), e => !e.status); assert.equal(await saveRound(round(1, 5)), null); } finally { full = false; console.warn = warn; } });

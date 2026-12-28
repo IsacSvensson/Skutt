@@ -1,5 +1,7 @@
 /* Startar spelet och förklarar på svenska om webbläsaren inte klarar det. */
-try { document.body.dataset.varld = localStorage.getItem('snospurten.miljo') ?? 'vinter'; } catch { /* privat läge: vintern visas så länge */ }
+/* Spelet hette Snöspurten till och med 4.1. Det som datorn har sparat under det gamla namnet följer med. */
+try { for (const old of Object.keys(localStorage).filter(k => k.startsWith('snospurten.'))) { const key = 'skutt.' + old.slice(11); if (localStorage.getItem(key) === null) localStorage.setItem(key, localStorage.getItem(old)); localStorage.removeItem(old); } } catch { /* privat läge */ }
+try { document.body.dataset.varld = localStorage.getItem('skutt.miljo') ?? 'vinter'; } catch { /* privat läge: vintern visas så länge */ }
 import('./main.js').catch(e => {
   console.error(e); delete document.body.dataset.byter;
   const p = document.getElementById('vemFel');

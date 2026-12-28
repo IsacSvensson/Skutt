@@ -4,6 +4,7 @@ data/
 .env
 *.sqlite
 snospurten-*.json
+skutt-*.json
 secrets/
 *.zip
 dist/

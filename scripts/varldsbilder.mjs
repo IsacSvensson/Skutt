@@ -14,10 +14,10 @@ const queue = Object.entries(WORLDS).filter(([w]) => process.argv.length < 3 || 
 async function take([world, [theme, steps]]) {
   // Samma slump och ingen klocka som går av sig själv, så att bilden blir densamma varje gång
   const page = await (await browser.newContext({ viewport: { width: 640, height: 640 } })).newPage();
-  await page.addInitScript(w => { let r = 7; Math.random = () => (r = r * 16807 % 2147483647) / 2147483647; window.requestAnimationFrame = () => 0; localStorage.setItem('snospurten.miljo', w); localStorage.setItem('snospurten.ljud', 'av'); }, world);
-  await page.goto(`http://localhost:${app.address().port}`); await page.waitForFunction(() => window.snospurten && !document.getElementById('gast').hidden, null, { polling: 100 });
+  await page.addInitScript(w => { let r = 7; Math.random = () => (r = r * 16807 % 2147483647) / 2147483647; window.requestAnimationFrame = () => 0; localStorage.setItem('skutt.miljo', w); localStorage.setItem('skutt.ljud', 'av'); }, world);
+  await page.goto(`http://localhost:${app.address().port}`); await page.waitForFunction(() => window.skutt && !document.getElementById('gast').hidden, null, { polling: 100 });
   const data = await page.evaluate(async ([theme, steps, size]) => {
-    const S = snospurten, { setTheme, camera } = await import('/js/world.js'), { draw } = await import('/js/grafik/ritare.js'), { updateAvatar } = await import('/js/avatar.js'), { updateTheme } = await import('/js/world.js'), { fallingStar } = await import('/js/grafik/kupol.js');
+    const S = skutt, { setTheme, camera } = await import('/js/world.js'), { draw } = await import('/js/grafik/ritare.js'), { updateAvatar } = await import('/js/avatar.js'), { updateTheme } = await import('/js/world.js'), { fallingStar } = await import('/js/grafik/kupol.js');
     S.loop.held = true; S.kvalitet.locked = true; S.kvalitet.set(3); S.game.demo = true;
     for (let i = 0; i < steps; i++) { S.loop.tick(1 / 30, performance.now(), false); for (const r of S.game.rows) for (const o of r.items) o.visible = false; } setTheme(S.env.themes[theme]); updateTheme(30, 1); fallingStar(0, -900);
     for (let i = 0; i < 20; i++) updateAvatar(1 / 30, { x: 0, y: 0.75, vx: 0, air: 1, airT: 0.5, duck: 0, stumble: 0, cadence: 9, auto: true, hop: 2, mood: 'wow' });

@@ -16,8 +16,8 @@ export async function start({ w = 480, h = 360, body = true, gifts = false, url,
   page.on('pageerror', e => log.push('FEL ' + String(e.stack ?? e).slice(0, 500)));
   page.on('request', r => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
   if (body) await page.addInitScript(fakePlayer);
-  if (!gifts) await page.addInitScript(() => { const t = setInterval(() => { if (window.snospurten) { snospurten.CONFIG.gifts.first = 1e9; clearInterval(t); } }, 10); });
-  if (process.env.DJUR) await page.addInitScript(id => { setInterval(async () => { if (!window.snospurten) return; const s = await import('/js/samling.js'); if (!s.palOnTrack()) s.setPal(id); }, 300); }, process.env.DJUR);   // DJUR=rav ger en följeslagare i vilket test som helst
+  if (!gifts) await page.addInitScript(() => { const t = setInterval(() => { if (window.skutt) { skutt.CONFIG.gifts.first = 1e9; clearInterval(t); } }, 10); });
+  if (process.env.DJUR) await page.addInitScript(id => { setInterval(async () => { if (!window.skutt) return; const s = await import('/js/samling.js'); if (!s.palOnTrack()) s.setPal(id); }, 300); }, process.env.DJUR);   // DJUR=rav ger en följeslagare i vilket test som helst
   await page.goto(url);
   return { page, db, url, log, outside, close: async () => { await browser.close(); app?.close(); app?.closeAllConnections(); } };
 }
@@ -44,11 +44,11 @@ function fakePlayer() {
     if (Math.abs(P.tilt) > 0.001) for (let i = 0; i < 23; i++) lm[i].x -= P.tilt * H / a;
     return { landmarks: [lm], worldLandmarks: [lm.map(q => ({ x: (q.x - cx) * 2, y: (q.y - 0.35 - P.low) * 2, z: 0, visibility: q.visibility }))] };
   } };
-  addEventListener('load', () => { const t = setInterval(() => { if (window.snospurten) { snospurten.tracker.landmarker = landmarker; clearInterval(t); } }, 20); });
+  addEventListener('load', () => { const t = setInterval(() => { if (window.skutt) { skutt.tracker.landmarker = landmarker; clearInterval(t); } }, 20); });
   // Spelaren följer övningens och spelets signaler med mänsklig fördröjning
   let step = null; const leans = c => (/^luta/.test(c?.cue) && c.left < 0.75 ? (c.cue === 'lutaV' ? -1 : 1) : 0);
   setInterval(() => {
-    const S = window.snospurten; if (!S || !P.play) return;
+    const S = window.skutt; if (!S || !P.play) return;
     const pr = S.calibration.practice;
     if (pr) { if (step !== pr.i) { step = pr.i; setTimeout(() => { const s = pr.step; if (/hoppa/.test(s)) P.do('jump'); else if (s === 'ducka') P.do('duck'); else P.goal = { vanster: -0.35, hoger: 0.35, mitten: 0 }[s]; }, 700); } return; }
     step = null; if (S.ui.mode !== 'spel') return;
@@ -71,7 +71,7 @@ function fakePlayer() {
   }, 16);
 }
 /* Spelar fram utan att rita, så fort datorn hinner, tills den egna banan är i läget state ('ingen' = över). Bara för stunder då spelaren inte gör något. */
-export const forward = (page, state, max = 90) => page.evaluate(([state, max]) => { const S = snospurten, now = () => S.game.track?.state ?? 'ingen'; S.loop.held = true; for (let t = 0; t < max && now() !== state; t += 1 / 60) S.loop.tick(1 / 60, performance.now(), false); S.loop.held = false; if (now() !== state) throw new Error(`kom aldrig till ${state}`); }, [state, max]);
+export const forward = (page, state, max = 90) => page.evaluate(([state, max]) => { const S = skutt, now = () => S.game.track?.state ?? 'ingen'; S.loop.held = true; for (let t = 0; t < max && now() !== state; t += 1 / 60) S.loop.tick(1 / 60, performance.now(), false); S.loop.held = false; if (now() !== state) throw new Error(`kom aldrig till ${state}`); }, [state, max]);
 export const mode = (page, m, timeout = 20000) => page.waitForFunction(m => document.body.dataset.lage === m, m, { timeout });
 export async function newPlayer(page, name) { await page.click('#nySpelare'); await page.fill('#nyNamn', name); await page.click('#nySpara'); await mode(page, 'meny'); }
-export const hands = async (page, m) => { await page.waitForTimeout(1300); await page.evaluate(() => { P.up = true; }); await page.waitForFunction(m => m === 'räknar' ? snospurten.calibration.running : document.body.dataset.lage === m, m, { timeout: 8000 }); await page.evaluate(() => { P.up = false; }); };
+export const hands = async (page, m) => { await page.waitForTimeout(1300); await page.evaluate(() => { P.up = true; }); await page.waitForFunction(m => m === 'räknar' ? skutt.calibration.running : document.body.dataset.lage === m, m, { timeout: 8000 }); await page.evaluate(() => { P.up = false; }); };

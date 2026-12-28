@@ -75,8 +75,9 @@ input[type=text],select{width:100%;min-height:50px;border:3px solid var(--is2);b
 .smatt{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}.smatt:not(:has(>:not([hidden]))){display:none}
 
 /* ---------- Startsidan ---------- */
-h1{--kontur:16px;position:absolute;left:0;bottom:100%;margin:0 0 30px;font-size:clamp(46px,min(calc(8*var(--vw)),calc(13*var(--vh))),104px);line-height:.86;transform:rotate(-4deg);transform-origin:0 100%;filter:drop-shadow(0 7px 0 var(--ink))}
-h1 span{display:block}h1 span+span{padding-left:.42em;color:var(--gul)}
+h1{--kontur:16px;position:absolute;left:0;bottom:100%;margin:0 0 30px;font-size:clamp(64px,min(calc(11*var(--vw)),calc(17*var(--vh))),140px);line-height:.86;white-space:nowrap;transform:rotate(-4deg);transform-origin:0 100%;filter:drop-shadow(0 7px 0 var(--ink))}
+/* Bokstäverna skuttar i en båge */
+h1 span{display:inline-block;position:relative}h1 span:nth-child(2){top:-.13em;rotate:-5deg}h1 span:nth-child(3){top:-.22em;color:var(--gul)}h1 span:nth-child(4){top:-.13em;rotate:5deg}h1 span:nth-child(5){rotate:8deg}
 [data-panel=vem]{top:auto;bottom:max(28px,calc(5*var(--vh)));transform:none}
 [data-panel=vem] .inre{max-height:min(calc(56*var(--vh)),480px)}
 .fraga{font-size:28px}
@@ -280,7 +281,7 @@ body[data-lage=paus] :is(#signal,#vagval){visibility:hidden}   /* inget att gör
 
 /* ---------- Mindre skärmar ---------- */
 @media(max-width:760px){
-  h1{font-size:clamp(46px,calc(16*var(--vw)),84px)}
+  h1{font-size:clamp(64px,calc(22*var(--vw)),110px)}
   .varldar>div{gap:6px}.varldar span{font-size:14px;padding:3px 3px 7px;border-radius:16px}.varldar span::before{border-radius:11px}
   .rund{width:48px;height:48px}
   #poangruta{left:14px;top:12px;gap:6px}#poang{font-size:44px}#svit{font-size:16px}
@@ -306,7 +307,7 @@ body[data-lage=paus] :is(#signal,#vagval){visibility:hidden}   /* inget att gör
   #kraft svg{width:46px;height:46px}#kraft b{font-size:20px}#kraft div{padding:5px 10px 5px 5px}#mitten{gap:7px;top:10px}#signal div{width:82px}#signal span{font-size:20px;padding:3px 12px}#nivaText{font-size:24px}#niva div{height:14px;margin-top:4px}
 }
 @media(max-height:480px) and (orientation:landscape){
-  .panel{left:14px;width:min(430px,calc(60*var(--vw)))}.inre{max-height:calc(calc(100*var(--dvh)) - 40px);padding:29px 16px 12px}h1{font-size:44px;margin-bottom:20px}
+  .panel{left:14px;width:min(430px,calc(60*var(--vw)))}.inre{max-height:calc(calc(100*var(--dvh)) - 40px);padding:29px 16px 12px}h1{font-size:60px;margin-bottom:20px}
   #hjartan svg{width:30px;height:30px}#energi svg{width:34px;height:34px}#energi span{height:19px}#signal span{display:none}#signal div{width:74px}
   #boss{display:flex;align-items:center;gap:9px}#boss>span{font-size:20px}#boss div{width:calc(25*var(--vw));height:18px;margin:0}.medBoss #signal{top:44px}   /* på en rad, så att bossens ansikte syns */
   #kraft{width:min(250px,calc(34*var(--vw)))}#kraft strong{font-size:24px}#kraft span{font-size:0}#kraft b{font-size:18px}#kraft svg{width:40px;height:40px;padding:5px}#kraft{gap:7px}

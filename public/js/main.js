@@ -72,5 +72,5 @@ chooseMiljo(store.get('miljo') ?? 'vinter');
 requestAnimationFrame(frame);
 showPlayers().finally(() => requestAnimationFrame(() => requestAnimationFrame(() => { delete document.body.dataset.byter; })));      // banan tonas fram när allt är på plats
 
-// Handtag för felsökning och tester, till exempel snospurten.reader.rise i konsolen
-window.snospurten = { env, loop, prepared, kvalitet, bild, setWeather, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, oneLeg, usePower, powerReady, hitBoss: runStep, runStep, get counting() { return round.counting; }, get who() { return people.who; } };
+// Handtag för felsökning och tester, till exempel skutt.reader.rise i konsolen
+window.skutt = { env, loop, prepared, kvalitet, bild, setWeather, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, oneLeg, usePower, powerReady, hitBoss: runStep, runStep, get counting() { return round.counting; }, get who() { return people.who; } };

@@ -1,4 +1,4 @@
-# Snöspurten
+# Skutt
 
 Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled framför webbkameran, och figuren på banan gör likadant.
 
@@ -15,6 +15,8 @@ Ett rörelsespel i 3D för hemmabruk. Barnen hoppar, duckar och kliver i sidled 
 - Föräldrasidan på `/foralder` visar statistik och låter dig ändra gränserna.
 
 Kamerabilden tolkas i webbläsaren på datorn ni spelar på. Bilder skickas eller sparas aldrig.
+
+Till och med version 4.1 hette spelet Snöspurten. På hemservern heter mappen, databasen och certifikatet så fortfarande, så att en uppdatering inte rör det ni har sparat.
 
 Spelet kan köras på två sätt:
 

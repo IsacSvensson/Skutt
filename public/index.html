@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Snöspurten</title>
+<title>Skutt</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="ikon.svg">
 <link rel="stylesheet" href="css/spel.css">
@@ -90,7 +90,7 @@
 
 <!-- Vem ska spela? -->
 <section class="panel" data-panel="vem"><div class="inre">
-  <h1><span>Snö</span><span>spurten</span></h1>
+  <h1 aria-label="Skutt"><span aria-hidden="true">S</span><span aria-hidden="true">k</span><span aria-hidden="true">u</span><span aria-hidden="true">t</span><span aria-hidden="true">t</span></h1>
   <div class="laddar" role="status" aria-label="Laddar"><i></i><i></i><i></i></div>
   <h2 class="fraga">Vem ska spela?</h2>
   <p class="fel" id="vemFel" role="alert" hidden></p>
@@ -184,7 +184,7 @@
 
 <!-- Resultat -->
 <section class="panel" id="slutPanel" data-panel="slut" hidden><div class="inre">
-  <h2 id="slutRubrik">Bra spurtat!</h2>
+  <h2 id="slutRubrik">Bra skuttat!</h2>
   <div class="poang"><span id="slutPoang">0</span> <span>poäng</span></div>
   <p id="placering" role="status" hidden></p>
   <dl class="resultat">

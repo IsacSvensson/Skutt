@@ -1,4 +1,5 @@
-/* Databasen: SQLite via Nodes inbyggda modul. Allt ligger i en enda fil. */
+/* Spelet hette Snöspurten till och med 4.1. Databasfilen och kopiorna heter så än, så att inget går förlorat vid uppdateringen.
+   Databasen: SQLite via Nodes inbyggda modul. Allt ligger i en enda fil. */
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';

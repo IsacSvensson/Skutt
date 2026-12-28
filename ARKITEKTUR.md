@@ -114,4 +114,4 @@ Efter ändringar i en världs utseende: `node scripts/varldsbilder.mjs vinter` g
 
 - `npm test` kör reglerna, rörelsetolkningen och servern på några sekunder.
 - `test/webb/` spelar hela spelet i en webbläsare, med en påhittad spelare vars kroppspunkter går genom samma kedja som kamerans. Alla webbtester kontrollerar att inget anrop går ut från datorn och att konsolen är tyst.
-- `snospurten` i webbläsarens konsol ger läget just nu, till exempel `snospurten.reader.rise`. Med `snospurten.loop.held = true` går det att stega fram med `snospurten.loop.tick(1 / 60)`.
+- `skutt` i webbläsarens konsol ger läget just nu, till exempel `skutt.reader.rise`. Med `skutt.loop.held = true` går det att stega fram med `skutt.loop.tick(1 / 60)`.
