@@ -13,7 +13,8 @@ try {
   await page.waitForSelector('#nySpelare'); assert.equal(await page.locator('text=För föräldrar').count(), 0); await newPlayer(page, 'Räven');
   await page.evaluate(() => { P.play = true; skutt.CONFIG.boss.every = 99; });
   await page.click('#startKamera'); await mode(page, 'kalibrering'); await hands(page, 'räknar'); await mode(page, 'spel', 40000); assert.equal(await page.evaluate(() => skutt.game.curve.searching), true);
-  await page.waitForFunction(() => skutt.game.cleared >= 3, null, { timeout: 60000 }); await page.evaluate(() => { P.play = false; }); await mode(page, 'slut', 90000); await page.waitForSelector('#placering:not([hidden])');
+  await page.waitForFunction(() => skutt.game.cleared >= 3 && skutt.game.time > skutt.CONFIG.adaptive.short, null, { timeout: 120000 });      // en kortare runda räknas inte för en ny spelare
+  await page.evaluate(() => { P.play = false; }); await mode(page, 'slut', 90000); await page.waitForSelector('#placering:not([hidden])');
   assert.match(await page.textContent('#slutTid'), /^\d+:\d\d$/); assert.match(await page.textContent('#placering'), /Plats 1/); await shot('statisk-slut'); const skill = await page.evaluate(() => skutt.who.skill); console.log('svårigheten efter första rundan', skill, await page.textContent('#slutTid')); assert.equal(skill.rounds, 1);
   // Allt finns kvar när sidan öppnas igen, och nästa runda utgår från det
   await page.evaluate(() => { localStorage.setItem('snospurten.prov', 'med'); localStorage.setItem('snospurten.spelare', 'gammal'); }); const kept = await page.evaluate(() => localStorage.getItem('skutt.spelare'));
