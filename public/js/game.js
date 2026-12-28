@@ -38,7 +38,7 @@ export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, l
   const mode = modeFrom(key), d = mode.at(0), used = mode.climb && !auto ? events : [];
   Object.assign(g, { mode, auto, planner: new Planner(), recorder: auto ? null : new Recorder(limits), rows: [], time: 0, left: mode.seconds, speed: d.speed, nextZ: -d.speed * 3.4, level: 1, dist: 0,
     score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, punch: 0, demo, stars: [], energy: 0, power: null, ride: null,
-    tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [], bonuses: [], tracks: [], finds: [], gifts: [], paths: [] },
+    tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [], bonuses: [], tracks: [], finds: [], gifts: [], tricks: [], paths: [] },
     readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, bossDue: 0, events: new Events(used, bosses, lastFirst, Math.random, start), eventDue: null, heat, met: new Set(), finds: [...finds], findAt: CONFIG.finds.first, pace: 1, slowLeft: 0, gifts: new Gifts(), magnet: null, shield: false }); resetGifts();
   Object.assign(player, { lane, airT: -1, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, lastHop: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9], big: false }, freeBody());
   g.planner.lane = lane; g.planner.maybe = [lane]; resetTricks();
@@ -111,6 +111,12 @@ function runPower(dt) {
   // Kraften tar slut först när det finns tid att hinna med nästa hinder
   const r = g.rows.find(r => !r.done), eta = r ? -r.z / g.speed : 99;
   if (eta > Math.min(2, withRide(g.mode.at(g.clock), g.ride?.boost ?? 0).gap * 0.8)) { if (w.name === 'snoboll') { burst(player.x, 1.4, BALL_Z, 90, [...env.dust, '#ffd166'], 11); ring(player.x, env.dust, 30, 8); shake(0.6); sound.smash(); } g.power = null; on.power(null); }
+}
+
+/* Hoppet eller duckningen som ska göras precis nu: { type, kind }, annars null */
+export function arriving() {
+  const g = game, r = g.rows.find(r => !r.done && (r.type !== 'block' || r.then) && -r.z / g.speed < CONFIG.ease.TIME);
+  return r ? (r.type === 'block' ? { type: r.then, kind: r.thenKind } : { type: r.type, kind: r.kind }) : null;
 }
 
 /* Avgör om spelaren klarade hindret, med tidsmarginal före och efter */

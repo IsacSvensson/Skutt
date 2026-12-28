@@ -138,11 +138,17 @@ export class PowerReader {
   }
 }
 
+/* Gränsen för ett hopp eller en duckning precis när hindret är framme, se CONFIG.ease. limits = spelarens egna gränser. */
+export function eased(limits, type, kind) {
+  const { near, kinds, duckMin } = CONFIG.ease, own = type === 'low' ? limits.jump : limits.duck, to = own * (kinds[kind] ?? near);
+  return type === 'low' ? to : Math.min(own, Math.max(to, duckMin));      // en liten duckning får inte bli så liten att vanligt gungande räknas
+}
+
 export class PoseReader {
   constructor() { this.base = null; this.limits = { ...CONFIG.pose.limits }; this.reset(); }
   reset() {
     Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, side: 1, sideAt: -9, mid: 0, want: null, trail: [], rise: 0, hipRise: 0, offset: 0,
-      past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 }, resting: false, early: false, upright: 0, lean: 0, peak: 0, falseStarts: 0, jumps: 0, earlyJumps: 0, ducks: 0 });
+      ease: null, past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 }, resting: false, early: false, upright: 0, lean: 0, peak: 0, falseStarts: 0, jumps: 0, earlyJumps: 0, ducks: 0 });
   }
   // home är storleken i bild vid kalibreringen. Den ligger kvar, så att spelet märker om barnet kommer närmare.
   setBase(b, home = b.body) { this.base = { ...b }; this.home = home; this.reset(); }
@@ -153,6 +159,7 @@ export class PoseReader {
 
   update(m, t, dt) {
     const c = CONFIG.pose, b = this.base, { jump, duck } = this.limits, was = { lane: this.lane, jumping: this.jumping, ducking: this.ducking };
+    const hop = this.ease?.type === 'low' ? eased(this.limits, 'low', this.ease.kind) : jump, dip = this.ease?.type === 'high' ? eased(this.limits, 'high', this.ease.kind) : duck;   // gränserna just nu
     this.rise = (b.y - m.y) / b.body;                                   // + = högre än normalt, − = lägre
     this.hipRise = m.hips && b.hips ? (b.hipY - m.hipY) / b.body : this.rise;
     this.offset = (m.x - b.x) * m.aspect / b.body;                      // + = åt höger
@@ -172,20 +179,20 @@ export class PoseReader {
           Höjden förutses som i ett kast: h + v² / 2g. Det sparar några hundradelar.
           Efter en djup duckning används bara det första, så att man kan resa sig snabbt. */
     if (!this.jumping) {
-      const reached = this.rise > jump && this.hipRise > jump * c.HIP_SHARE;
-      const early = lowest > -duck && v > c.EARLY_SPEED && this.rise > Math.max(0.03, jump * 0.3) && this.hipRise > 0.02
-        && this.rise + v * v / (2 * c.GRAVITY) > jump * 1.15;
+      const reached = this.rise > hop && this.hipRise > hop * c.HIP_SHARE;
+      const early = lowest > -duck && v > c.EARLY_SPEED && this.rise > Math.max(0.03, hop * 0.3) && this.hipRise > 0.02
+        && this.rise + v * v / (2 * c.GRAVITY) > hop * 1.15;
       if (reached || early) { this.jumping = true; this.early = !reached; this.peak = 0; this.jumps++; if (!reached) this.earlyJumps++; }
-    } else if (this.rise < jump * c.JUMP_END && !(this.early && v > 0)) {
-      if (this.peak < jump * 0.8) this.falseStarts++;                   // förutsägelsen stämde inte, loggas
+    } else if (this.rise < hop * c.JUMP_END && !(this.early && v > 0)) {
+      if (this.peak < hop * 0.8) this.falseStarts++;                   // förutsägelsen stämde inte, loggas
       this.jumping = false; this.landedAt = t;
     }
     if (this.jumping) this.peak = Math.max(this.peak, this.rise);
 
     // DUCKNING: under gränsen i två bilder i rad. Svikten precis efter ett hopp räknas inte.
-    if (this.rise < -duck && !this.jumping && t - this.landedAt > 0.25) this.duckFrames++;
-    else if (this.rise > -duck * c.DUCK_END) { this.duckFrames = 0; this.ducking = false; }
-    if ((this.duckFrames >= 2 || (this.duckFrames && this.rise < -duck * c.DUCK_FAST)) && !this.ducking) { this.ducking = true; this.ducks++; }
+    if (this.rise < -dip && !this.jumping && t - this.landedAt > 0.25) this.duckFrames++;
+    else if (this.rise > -dip * c.DUCK_END) { this.duckFrames = 0; this.ducking = false; }
+    if ((this.duckFrames >= 2 || (this.duckFrames && this.rise < -dip * c.DUCK_FAST)) && !this.ducking) { this.ducking = true; this.ducks++; }
 
     // FIL: en dödzon runt gränsen hindrar att filen fladdrar
     const e = this.edge, h = e * c.LANE_DEAD, o = this.offset;

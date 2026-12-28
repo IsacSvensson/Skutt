@@ -1,5 +1,7 @@
 /* Loggar en runda: ett resultat per hinder, och hur kroppen rörde sig runt varje miss.
    Inga bilder och inga kroppspunkter sparas, bara höjd och sidläge. Testas i Node. */
+import { eased } from './reader.js';
+
 const BEFORE = 1.2, AFTER = 0.5;
 
 export class Recorder {
@@ -29,7 +31,7 @@ export class Recorder {
       o.peak = +Math.max(...s.map(p => Math.abs(p.offset - s[0].offset))).toFixed(3);
       if (!ok) o.why = late ? 'sen' : move ? 'fil' : 'ingen';
     } else {
-      const sign = row.type === 'low' ? 1 : -1, need = row.type === 'low' ? this.limits.jump : this.limits.duck;
+      const sign = row.type === 'low' ? 1 : -1, need = +eased(this.limits, row.type, row.kind).toFixed(3);
       const best = s.reduce((a, p) => (p.rise * sign > a.rise * sign ? p : a));
       o.need = need; o.peak = +(best.rise * sign).toFixed(3); o.actionMs = Math.round((best.t - passT) * 1000);
       if (o.peak < need * 0.35) { o.actionMs = null; if (!ok) o.why = 'ingen'; }
