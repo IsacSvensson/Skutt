@@ -64,7 +64,7 @@ function fakePlayer() {
     const end = S.game.boss?.state === 'final' ? S.game.boss.step : null; if (end === 'ladda') { P.up = P.ended = true; return; } if (P.ended) { P.up = P.ended = false; if (end === 'kasta') setTimeout(() => P.do('jump'), 250); } if (end) return;
     const star = S.game.stars.find(s => !s.done && s.side); P.hand = star && -star.z / S.game.speed < 0.8 ? star.side : 0;
     P.pose = S.game.boss?.tired || (S.game.chase?.running && !P.lazy) ? 'snoboll' : P.power && S.powerReady() ? P.power : null;
-    const f = S.nextCue(); if ((f?.find || f?.gift) && P.finds !== false && f.lane !== S.player.lane) P.goal = (f.lane - 1) * 0.38;   // kliver till sakerna i samlingen och till frågebubblorna
+    const f = S.nextCue(), ahead = S.game.rows.find(r => !r.done), trap = ahead?.type === 'block' && ahead.acted && ahead.blocked.includes(f?.lane); if ((f?.find || f?.gift) && P.finds !== false && !trap && f.lane !== S.player.lane) P.goal = (f.lane - 1) * 0.38;   // kliver till sakerna i samlingen och till frågebubblorna, men inte in i ett hinder hen just har väjt för
     const r = S.game.rows.find(r => !r.done); if (r?.then && !r.jumped && r.acted && -r.z / S.game.speed < 0.5) { r.jumped = true; P.long = 0; P.do(r.then === 'low' ? 'jump' : 'duck'); } if (!r || r.acted || S.game.power) return; const eta = -r.z / S.game.speed;
     if (r.type !== 'block' && eta < 0.45 + Math.random() * 0.1) { r.acted = true; P.long = r.hold || 0; P.do(r.type === 'low' ? 'jump' : 'duck'); }
     if (r.type === 'block' && eta < 1.1) { r.acted = true; const l = S.player.lane; if (r.blocked.includes(l)) P.goal = ([0, 1, 2].filter(x => !r.blocked.includes(x)).sort((a, b) => Math.abs(a - l) - Math.abs(b - l))[0] - 1) * 0.38; }
