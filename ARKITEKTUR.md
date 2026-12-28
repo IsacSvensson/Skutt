@@ -30,14 +30,15 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `rules.js` | Svårighetskurvan, vilka hinder som kommer, jakten, bonusbanan, vägskälen och vad som händer på varje nivå |
 | `tracker.js`, `reader.js`, `recorder.js` | Kameran, rörelsetolkningen och loggen |
 | `scener/` | Det som tar över banan en stund: boss, jakt, bonusbana och vägskäl |
-| `egna/` | Världarnas egna banor: Slalombacken, Lianerna, Geléhoppet, 2D-läget och Taktbanan |
+| `egna/` | Världarnas egna banor: Slalombacken, Lianerna, Geléhoppet, 2D-läget, Taktbanan och Skateparken |
+| `bradan/` | Skateboarden: reglerna för ramper, räcken och manual, brädan och hur figuren står på den |
 | `boss/` | Bossarnas regler, anfall, former och personligheter |
 | `gavor/` | Frågebubblorna: jätten, magneten, skölden, hjärtat och den hemliga porten |
 | `portal.js` | Portarna i vägskälen |
 | `liv/` | Allt som bara är till för ögat och örat: djur, skådespel, väder som drar förbi och bakgrundsljud |
-| `vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js` | De fem världarna: hinder, landmärken och växter |
+| `vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js`, `skate.js` | De sex världarna: hinder, landmärken och växter |
 | `diken.js`, `fallande.js` | Dikena man hoppar över och den som bor där, och sakerna som faller från himlen. En uppsättning för varje värld. |
-| `world.js`, `teman.js`, `himmel.js`, `mark.js`, `bana.js` | Banan, byte av värld, de 20 temana, himlarna och marken |
+| `world.js`, `teman.js`, `himmel.js`, `mark.js`, `bana.js` | Banan, byte av värld, de 24 temana, himlarna och marken |
 | `former.js`, `grafik/bygg.js` | Grundformerna, och hur de slås ihop till en modell med färg, skuggor och blankhet i varje hörn |
 | `grafik/` | Ytor, bildkedja, himmel, väder, vatten, partiklar, kvalitet och fotostudion |
 | `karaktar.js`, `ansikte.js`, `rorelser.js`, `avatar.js`, `tyg.js` | Figurerna: utseende, min, hållningar, rörelser och tyg |
@@ -56,7 +57,7 @@ En egen bana ärver från `OwnTrack` i `egna/bana.js`. Reglerna är en lista med
 
 ## Rörelser som får användas
 
-Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stället. Superkrafternas rörelser, armarna rakt ut och händerna på huvudet, läses bara av när kraften är laddad och ingen scen pågår. En ny mekanik ska bygga på det som finns och aldrig gå att förväxla med något annat som kan göras samtidigt.
+Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stället. I skateboardvärlden läses också två till: att stå på ett ben (`OneLeg` i `reader.js`) och att luta överkroppen (`reader.lean`). Lutningen räknas som axlarnas läge i förhållande till höfterna, så ett kliv åt sidan ger ingen lutning. På ett räcke är filen låst, och då räknas ett kliv åt sidan också som att luta sig. Superkrafternas rörelser, armarna rakt ut och händerna på huvudet, läses bara av när kraften är laddad och ingen scen pågår. En ny mekanik ska bygga på det som finns och aldrig gå att förväxla med något annat som kan göras samtidigt.
 
 ## Grafiken
 

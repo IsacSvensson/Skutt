@@ -11,7 +11,7 @@ import { spray } from '../grafik/partiklar.js';
 import { blade, curve, dusted, eyes, fade, limb, lump, pond, rbox, spin, striped, swirl, swirlBall, turned } from '../former.js';
 import { grid, raise } from '../rutor.js';
 import { game } from '../spel/lage.js';
-import { wheel } from '../skate.js';
+import { treads, wheel } from '../skate.js';
 import { ATTACKS } from './regler.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], WHITE = '#ffffff';
@@ -145,8 +145,8 @@ const MADE = {
     fargsvep: wave(() => [...['#ff6a4d', '#ffc62e', '#1fb8bd', '#7a56e8', '#ff5fa2'].map((k, i) => [rbox(0.6, 0.18, 0.3 - Math.abs(i - 2) * 0.03, 0.06), { a: k, gloss: 0.8 }, [0, 0.32 - i * 0.16, 0], O, I, 1.35]), [lump([[0.1, -0.4, 0, 0.09], [0.1, -0.54, 0, 0.07]], { k: 0.08, detail: 4 }), { a: '#ff5fa2', gloss: 0.8 }, O, O, I, 1.3]], 'ingen',
       (a, i, q) => { const [y, z] = ripple(across(i), q.t); a.position.y = 1.92 + y * 0.6 + (1 - q.up) * 1.6; a.position.z = z; a.position.x *= 0.25 + 0.75 * q.up; a.rotation.set(0, 0.25 * Math.sin(q.t * 6.5 + across(i)), 0.12 * Math.cos(q.t * 8.5 + across(i) * 1.35)); },
       (q, o, dt) => drip(o, dt, 0.04, () => spray({ x: side(), y: 1.4, z: q.z, n: 1, shape: 'droppe', color: ['#ff6a4d', '#ffc62e', '#1fb8bd', '#7a56e8', '#ff5fa2'], area: 0.1, speed: 0.4, up: [-0.4, 0.6], size: [0.14, 0.09], life: 0.6, gravity: 9 }))),
-    // Ett skateboardhjul i jätteformat, med prickar runt om så att det syns att det rullar
-    jattehjul: thing([['#ffc62e', '#ff6a4d'], ['#1fb8bd', '#fffaf2'], ['#ff5fa2', '#ffc62e']].map(([k, d]) => () => [...wheel(k, WHITE, 0.9), ...spin(10, a => [-0.2, 0.2].map(x => [ball, d, [x, Math.cos(a) * 0.985, Math.sin(a) * 0.985], [a, 0, 0], [0.12, 0.04, 0.12], 1.15]))]), 'ingen',
+    // Ett skateboardhjul i jätteformat, med ränder runt om så att det syns att det rullar
+    jattehjul: thing([['#ffc62e', '#ff6a4d'], ['#1fb8bd', '#fffaf2'], ['#ff5fa2', '#ffc62e']].map(([k, d]) => () => [...wheel(k, WHITE, 0.9), ...treads(d, 0.9)]), 'ingen',
       (m, q, o) => { m.position.y = 1.08 + 0.3 * Math.abs(Math.sin(q.eta * 5)) * Math.min(1, q.eta); m.rotation.set(-q.eta * 9, 0, 0.09 * Math.sin(q.eta * 7 + o.userData.x)); m.scale.setScalar((0.35 + 0.65 * q.up) * 1.08); },
       (q, o, dt) => drip(o, dt, 0.05, () => spray({ x: o.userData.x + (Math.random() - 0.5), y: 0.15, z: q.z - 0.8, n: 1, shape: 'moln', color: ['#ffffff', '#d9d1dc'], area: 0.3, speed: 0.6, up: [0.5, 1.4], size: [0.25, 0.7], life: 0.55, gravity: 0, alpha: 0.65 }))),
   },
