@@ -101,10 +101,11 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 .vem{display:flex;align-items:center;gap:10px}
 .vem h2{flex:1;overflow-wrap:anywhere}
 #menyFigur .figur{width:66px;height:66px;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--varld)}
-.varldar>div{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:3px}
+/* Halloween är ett långt ord och får en bredare ruta med lika hög bild */
+.varldar>div{display:grid;grid-template-columns:repeat(6,1fr) 1.5fr;gap:7px;margin-top:3px}.varldar label:last-child span::before{aspect-ratio:1.62}#menyPanel{width:min(560px,calc(calc(100*var(--vw)) - 40px))}
 .varldar label{position:relative;cursor:pointer}
-.varldar span{display:block;text-align:center;white-space:nowrap;font:400 15px/1 var(--rubrik);border-radius:20px;padding:4px 4px 9px;background:#fff;border:3px solid var(--is2);box-shadow:0 4px 0 var(--is2);transition:transform .16s}
-.varldar span::before{content:"";display:block;aspect-ratio:1;border-radius:14px;background:var(--is) center/cover;margin-bottom:7px}
+.varldar span{display:block;text-align:center;white-space:nowrap;font:400 15px/1 var(--rubrik);border-radius:20px;padding:4px 0 9px;background:#fff;border:3px solid var(--is2);box-shadow:0 4px 0 var(--is2);transition:transform .16s}
+.varldar span::before{content:"";display:block;aspect-ratio:1;border-radius:14px;background:var(--is) center/cover;margin:0 4px 7px}
 .varldar [value=vinter]+span::before{background-image:url(../bild/vinter.webp)}.varldar [value=djungel]+span::before{background-image:url(../bild/djungel.webp)}.varldar [value=godis]+span::before{background-image:url(../bild/godis.webp)}.varldar [value=spel]+span::before{background-image:url(../bild/spel.webp)}.varldar [value=musik]+span::before{background-image:url(../bild/musik.webp)}.varldar [value=skate]+span::before{background-image:url(../bild/skate.webp)}.varldar [value=halloween]+span::before{background-image:url(../bild/halloween.webp)}
 .varldar label:hover span{transform:translateY(-2px)}
 .varldar :checked+span{background:var(--varld2);border-color:var(--varld2);color:#fff;box-shadow:0 4px 0 #0002;transform:translateY(-4px) scale(1.05)}
@@ -344,7 +345,7 @@ body[data-lage=pass] #pip{bottom:calc(4vh + 8px)}
 /* ---------- Mindre skärmar ---------- */
 @media(max-width:760px){
   h1{font-size:clamp(64px,calc(22*var(--vw)),110px)}
-  .varldar>div{gap:6px}.varldar span{font-size:14px;padding:3px 3px 7px;border-radius:16px}.varldar span::before{border-radius:11px}
+  .varldar>div{gap:6px}.varldar span{font-size:14px;padding:3px 0 7px;border-radius:16px}.varldar span::before{border-radius:11px}
   .rund{width:48px;height:48px}
   #poangruta{left:14px;top:12px;gap:6px}#poang{font-size:44px}#svit{font-size:16px}
   #boss>span{font-size:24px}#nivaText{font-size:24px}#niva div{width:140px}#energi span{width:96px}
@@ -357,7 +358,7 @@ body[data-lage=pass] #pip{bottom:calc(4vh + 8px)}
   .inre{max-height:min(calc(calc(100*var(--vh)) - 140px),calc(calc(100*var(--dvh)) - 140px));padding:26px 18px 20px;gap:14px;border-radius:18px 18px 26px 26px}
   #kalPanel .inre{max-height:calc(calc(100*var(--dvh)) - 60px)}#nyPanel .inre{max-height:calc(56*var(--vh))}
   .stor{font-size:23px;padding:8px 14px;gap:10px;min-height:62px}.stor .ikon{width:30px;height:30px}.inre>.stor{position:sticky;bottom:7px;z-index:2}   /* startknappen syns alltid, även när man måste bläddra */
-  .varldar>div{grid-template-columns:repeat(4,1fr);gap:9px 7px}.varldar label:last-child{grid-column:span 2}.varldar span{font-size:15px;padding:4px 4px 7px}.varldar span::before{aspect-ratio:auto;height:58px;margin-bottom:5px}.varldar .medalj{width:32px}
+  .varldar>div{grid-template-columns:repeat(4,1fr);gap:9px 7px}.varldar label:last-child{grid-column:span 2}.varldar span{font-size:15px;padding:4px 0 7px}.varldar span::before{aspect-ratio:auto;height:58px;margin-bottom:5px}.varldar label:last-child span::before{aspect-ratio:auto}.varldar .medalj{width:32px}
   #menyFigur .figur{width:54px;height:54px}.vem h2{padding-left:6px}.ruta{width:50px;height:50px;min-height:0}.seg label{flex:1 1 auto}.seg span{font-size:14px;letter-spacing:-.01em;padding:0 3px}
   /* Under spelet: allt som inte är nästa rörelse ligger i två kolumner högst upp, så att banan och hindren syns under rutan med rörelsen */
   .rund{width:44px;height:44px}.rund .ikon{width:23px;height:23px}#knappar{right:12px;top:12px;gap:7px}
@@ -390,14 +391,14 @@ body[data-lage=pass] #pip{bottom:calc(4vh + 8px)}
 @media(max-width:345px){#energi span{width:70px}#signal div{width:70px}#niva div{width:88px}.lagen strong{font-size:14px}.lagen span{grid-template-columns:22px 1fr}.lagen .ikon{width:22px;height:22px}}
 @media(min-width:561px) and (max-height:700px) and (orientation:landscape){
   .inre{padding:26px 22px 18px;gap:11px;max-height:calc(calc(100*var(--vh)) - 52px)}.stor{min-height:56px;font-size:23px}button{min-height:46px}.tre button{padding:6px 4px}.tre .ikon{width:25px;height:25px}
-  .varldar span::before{height:50px}#menyFigur .figur{width:54px;height:54px}.lagen small{display:none}.lagen span{padding:7px 10px}
+  .varldar span::before,.varldar label:last-child span::before{height:50px;aspect-ratio:auto}#menyFigur .figur{width:54px;height:54px}.lagen small{display:none}.lagen span{padding:7px 10px}
 }
 @media(min-width:561px) and (max-height:620px) and (orientation:landscape){
   [data-panel=vem]{width:min(420px,calc(46*var(--vw)))}.inre>.stor{position:sticky;bottom:6px;z-index:2}   /* startknappen syns alltid, även när man måste bläddra */
   #kraft svg{width:46px;height:46px}#kraft b{font-size:20px}#kraft div{padding:5px 10px 5px 5px}#mitten{gap:7px;top:10px}#signal div{width:82px}#signal span{font-size:20px;padding:3px 12px}#nivaText{font-size:24px}#niva div{height:14px;margin-top:4px}
 }
 @media(min-width:561px) and (max-height:480px) and (orientation:landscape){
-  .panel{left:14px;width:min(430px,calc(60*var(--vw)))}.inre{max-height:calc(calc(100*var(--dvh)) - 40px);padding:29px 16px 12px}h1{font-size:60px;margin-bottom:20px}
+  .panel{left:14px;width:min(430px,calc(60*var(--vw)))}#menyPanel{width:min(500px,calc(68*var(--vw)))}.inre{max-height:calc(calc(100*var(--dvh)) - 40px);padding:29px 16px 12px}h1{font-size:60px;margin-bottom:20px}
   #hjartan svg{width:30px;height:30px}#energi svg{width:34px;height:34px}#energi span{height:19px}#signal span{display:none}#signal div{width:74px}
   :is(#niva,#boss,#tid){position:absolute;right:calc(50% + 54px);top:4px;margin:0;text-align:right}#niva div{width:96px;margin:4px 0 0 auto}#boss>span{font-size:18px}#boss div{width:112px;height:16px;margin:4px 0 0 auto}#tid{width:104px}
   #mitten{top:8px}.medBoss #signal{top:66px}   /* nivån till vänster om rutan, så att rutan ryms ovanför hindren */
