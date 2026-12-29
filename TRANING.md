@@ -181,7 +181,7 @@ Marschen på 30 sekunder ser ut så här:
 > Gör rörelserna mindre och andas lugnt, eller vila en stund. Avsluta för i dag om du har ont, läcker urin eller känner tyngd i underlivet. Kommer det tillbaka? Fråga vården. Ont i bröstet eller svårt att andas: ring 112.
 
 **När hopp slås på:**
-> Vänta med hopp om du får ont, läcker urin eller känner tyngd i underlivet när du rör dig. Fråga då en fysioterapeut eller barnmorska. Känns det bra? Börja med mjuk studs, och känn efter även dagen därpå.
+> Vänta med hopp om du får ont, läcker urin eller känner tyngd i underlivet när du rör dig. Fråga då en fysioterapeut. Känns det bra? Börja med mjuk studs, och känn efter även dagen därpå.
 
 **Vid kalibreringen:**
 > Ha skor eller bara fötter, inte strumpor. Plocka undan på golvet och ställ en stadig stol inom räckhåll.
