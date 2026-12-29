@@ -3,6 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { cleanFelt, cleanPass, cleanSettings, franFil, MEST, STANDARD } from '../public/js/traning/format.js';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profiles (
@@ -20,6 +21,14 @@ CREATE TABLE IF NOT EXISTS obstacles (
   at REAL NOT NULL, type TEXT NOT NULL, kind TEXT NOT NULL, speed REAL NOT NULL, level INTEGER NOT NULL,
   ok INTEGER NOT NULL, why TEXT, action_ms INTEGER, peak REAL, need REAL, curve TEXT,
   PRIMARY KEY (round_id, n)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS passes (
+  id TEXT PRIMARY KEY, profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  started_at INTEGER NOT NULL, plan TEXT NOT NULL, kind TEXT NOT NULL, minutes INTEGER NOT NULL, seconds REAL NOT NULL,
+  steps INTEGER, reps INTEGER, moves TEXT NOT NULL, level_from INTEGER NOT NULL, level_to INTEGER NOT NULL, paths TEXT NOT NULL,
+  felt TEXT, finished INTEGER NOT NULL, journey INTEGER, input TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS passes_profile ON passes(profile_id, started_at);
+CREATE TABLE IF NOT EXISTS training (
+  profile_id INTEGER PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE, settings TEXT NOT NULL);
 `;
 
 export class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -79,6 +88,7 @@ export function openDatabase(dir) {
   const q = {}; // förberedda frågor återanvänds
   const sql = text => (q[text] ??= db.prepare(text));
   const profileRow = r => ({ id: r.id, name: r.name, jacket: r.jacket, hat: r.hat, ...lookOf(r.look), limits: r.limits ? JSON.parse(r.limits) : null, skill: r.skill ? JSON.parse(r.skill) : null, ...savedOf(r.saved) });
+  const passRow = r => ({ id: r.id, startedAt: r.started_at, plan: r.plan, kind: r.kind, minutes: r.minutes, seconds: r.seconds, steps: r.steps, reps: r.reps, moves: JSON.parse(r.moves), levelFrom: r.level_from, levelTo: r.level_to, paths: JSON.parse(r.paths), felt: r.felt, finished: r.finished === 1, journey: r.journey, input: r.input });
   const needProfile = id => sql('SELECT * FROM profiles WHERE id = ?').get(id) ?? (() => { throw new ApiError(404, 'Spelaren finns inte.'); })();
 
   return {
@@ -143,6 +153,29 @@ export function openDatabase(dir) {
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
       return sql(`SELECT r.id, r.score, r.level, r.streak, r.started_at startedAt, p.id profileId, p.name, p.jacket, p.hat, p.look FROM rounds r JOIN profiles p ON p.id = r.profile_id
         WHERE r.mode = ? AND r.input = 'kamera' AND r.finished = 1 AND r.score > 0 AND r.started_at >= ? ORDER BY r.score DESC, r.started_at LIMIT 10`).all(mode, scope === 'vecka' ? monday : 0).map(({ look, ...r }) => ({ ...r, ...lookOf(look) }));
+    },
+
+    /* ---------- Träningen för vuxna ----------
+       Passen har en egen tabell. De syns inte på topplistan eller föräldrasidan och följer inte med i dess export. */
+    training(id) {
+      needProfile(id); const row = sql('SELECT settings FROM training WHERE profile_id = ?').get(id);
+      return { settings: { ...STANDARD, ...(row && JSON.parse(row.settings)) }, passes: sql(`SELECT * FROM passes WHERE profile_id = ? ORDER BY started_at DESC, id LIMIT ${MEST}`).all(id).map(passRow) };
+    },
+    changeTraining(id, b) {
+      const { settings } = this.training(id), next = cleanSettings(b, settings, fail);
+      sql('INSERT INTO training VALUES (?, ?) ON CONFLICT (profile_id) DO UPDATE SET settings = excluded.settings').run(id, JSON.stringify(next)); return next;
+    },
+    addPass(b) { needProfile(int(b.profileId, 1, 1e9, 'profileId')); const p = cleanPass(b, fail); return { added: this.putPass(b.profileId, p) }; },
+    /* Samma pass kan komma två gånger, från kön eller från en fil. Då ändras inget. */
+    putPass(id, p) {
+      return sql('INSERT OR IGNORE INTO passes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(p.id, id, p.startedAt, p.plan, p.kind, p.minutes, p.seconds, p.steps, p.reps, JSON.stringify(p.moves), p.levelFrom, p.levelTo, JSON.stringify(p.paths), p.felt, p.finished ? 1 : 0, p.journey, p.input).changes > 0;
+    },
+    changePass(id, b) { const felt = cleanFelt(b.felt, fail); if (!sql('UPDATE passes SET felt = ? WHERE id = ?').run(felt, id).changes) throw new ApiError(404, 'Passet finns inte.'); return { felt }; },
+    removePass(id) { if (!sql('DELETE FROM passes WHERE id = ?').run(id).changes) throw new ApiError(404, 'Passet finns inte.'); return { ok: true }; },
+    importTraining(id, b) {
+      needProfile(id); const { settings, passes } = franFil(b, fail); let added = 0; db.exec('BEGIN');
+      try { for (const p of passes) if (this.putPass(id, p)) added++; if (settings) this.changeTraining(id, settings); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+      return { added, skipped: passes.length - added };
     },
 
     /* ---------- Föräldrasidan ---------- */

@@ -1,5 +1,6 @@
 /* Webbkameran och MediaPipe. Bilden tolkas här i webbläsaren och lämnar aldrig datorn.
    Tolkningen tar 35–70 ms per bild på en vanlig bärbar dator. Den sköts därför av en egen tråd, så att spelet kan rita under tiden. */
+import { traning } from './traning/lage.js';
 import { CONFIG } from './config.js';
 import { $, clamp, mix, store } from './util.js';
 import { PoseReader, measure } from './reader.js';
@@ -18,6 +19,7 @@ export const tracker = {
   tried: null,       // ms per bild för dem som har provats, till exempel { GPU: 45, CPU: 126 }
   landmarks: null,   // 33 punkter i bildkoordinater (0–1)
   world: null,       // samma punkter i meter, med djup
+  aspect: 4 / 3,     // kamerabildens bredd genom höjd
   seenAt: -1e9,      // när spelaren senast syntes (ms)
 };
 
@@ -158,7 +160,7 @@ function found({ points: lm, world, at, since, ms }) {
   const dt = Math.min(since / 1000, 0.25);
   if (seen) {
     tracker.seenAt = at;
-    const m = measure(lm, video.videoWidth / video.videoHeight);
+    const m = measure(lm, tracker.aspect = video.videoWidth / video.videoHeight);
     on.seen(m, dt, reader.base ? reader.update(m, at / 1000, dt) : null, tracker.world);
   } else on.lost(dt);
   drawPip(lm);
@@ -201,7 +203,7 @@ function drawPip(lm) {
     c.fillStyle = '#d62839';
     for (const i of [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) if (lm[i].visibility > V) { c.beginPath(); c.arc(X(lm[i]), Y(lm[i]), 6, 0, 7); c.fill(); }
   }
-  const pose = !lm ? 'Ser ingen' : reader.jumping ? 'Hoppar' : reader.ducking ? 'Duckar' : 'Står';
+  const pose = !lm ? 'Ser ingen' : traning.on ? 'Vi ser dig' : reader.jumping ? 'Hoppar' : reader.ducking ? 'Duckar' : 'Står';
   $('lageText').textContent = lm && reader.base ? `${['Vänster', 'Mitten', 'Höger'][reader.lane]}, ${pose.toLowerCase()}` : pose;
   $('lageFps').textContent = `${Math.round(tracker.fps)} b/s`;
 }

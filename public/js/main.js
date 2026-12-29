@@ -24,6 +24,8 @@ import { sound } from './sound.js';
 import { restBoard, wheelSound } from './bradan/brada.js';
 import { dropScene } from './scener/scener.js';
 import { prepare, prepared } from './forbered.js';
+import { traning } from './traning/lage.js';
+import './traning/ui.js';
 
 /* I omklädningsrummet, på resultatskärmen och före starten av en ny runda står banan still men lever, och figuren visar upp sig framför kameran.
    I omklädningsrummet vänder hen sig runt då och då, så att även ryggsäcken syns. */
@@ -36,7 +38,7 @@ function rest(dt, t) {
 
 /* Det som hör till världen byggs i förväg när den har valts, men aldrig mitt i en runda eller en övning */
 let built = '';
-function buildAhead() { if (env.name === built) return; built = env.name; prepare(() => (ui.mode !== 'spel' || round.counting > 0) && !calibration.practice).catch(e => console.error(e)); }
+function buildAhead() { if (env.name === built) return; built = env.name; prepare(() => (ui.mode !== 'spel' || round.counting > 0) && ui.mode !== 'pass' && !calibration.practice).catch(e => console.error(e)); }
 
 /* ---------- Spelloopen ---------- */
 const REST = 0.03, HOLD = 0.25; let undrawn = 0;   // när spårningen inte hinner med: bilden räknas som så här långsam, och ritningen väntar högst så här många sekunder
@@ -54,7 +56,7 @@ function tick(real, now = performance.now(), visible = true) {
   const playing = ui.mode === 'spel', still = ui.mode === 'paus' || game.waiting;
   reader.ease = playing ? arriving() : null;       // precis när hindret är framme räcker en lite mindre rörelse
   reader.want = playing && round.counting <= 0 ? nextCue()?.lane ?? null : null;   // hjälper tolkningen när ett kliv hamnar mitt på gränsen
-  try { track(performance.now()); } catch (e) { console.error(e); goMenu(); showError('menyFel', 'Kroppsspårningen stannade. Starta kameran igen.'); }
+  try { track(performance.now()); } catch (e) { console.error(e); if (traning.on) traning.blind(); else { goMenu(); showError('menyFel', 'Kroppsspårningen stannade. Starta kameran igen.'); } }
   // Vänta om spelaren har gått ur bild
   const lost = playing && game.byCamera && performance.now() - tracker.seenAt > CONFIG.pose.LOST_AFTER * 1000;
   if (lost !== game.waiting) { game.waiting = lost; bigText(lost ? 'Kliv in i bild' : '', true); if (!lost && playing) countIn(); }
@@ -62,11 +64,12 @@ function tick(real, now = performance.now(), visible = true) {
   if (playing && running()) { round.frames++; round.playTime += real; }
   if (game.slowLeft > 0 && (game.slowLeft -= real) <= 0) game.pace = 1;
   const dt = real * game.pace;
-  if (running()) { try { advance(dt, playing); } catch (e) { console.error(e); if (!dropScene()) throw e; } }
+  if (traning.on) traning.tick(real);      // träningen har en egen klocka och egna regler, se traning/pass.js
+  else if (running()) { try { advance(dt, playing); } catch (e) { console.error(e); if (!dropScene()) throw e; } }
   // Mitt i en runda står allt stilla under 3-2-1, precis som det var när spelaren klev ur bild eller pausade
   else if (!still && !(playing && game.time > 0)) rest(real, (now - ui.since) / 1000);
-  if (ui.mode === 'spel') updateHud(); moveAmbience(real, playing && !lost ? (game.scene ? 0.45 : 1) : 0); sound.roll(...(playing && !lost ? wheelSound() : [0, 300]));
-  updateCamera(real); undrawn += dt; if (!visible) undrawn = 0; else if (!(crowded.waiting && undrawn < HOLD)) { draw(undrawn); undrawn = 0; } if (!loop.held) { if (!tracker.trial) kvalitet.frame(crowded.slow ? Math.max(real, REST) : real, ui.mode !== 'spel'); buildAhead(); }
+  if (ui.mode === 'spel') updateHud(); moveAmbience(real, traning.on ? traning.ljud : playing && !lost ? (game.scene ? 0.45 : 1) : 0); sound.roll(...(playing && !lost ? wheelSound() : [0, 300]));
+  updateCamera(real); undrawn += dt; if (!visible) undrawn = 0; else if (!(crowded.waiting && undrawn < HOLD)) { draw(undrawn); undrawn = 0; } if (!loop.held) { if (!tracker.trial) kvalitet.frame(crowded.slow ? Math.max(real, REST) : real, !['spel', 'pass'].includes(ui.mode)); buildAhead(); }
 }
 
 chooseMiljo(store.get('miljo') ?? 'vinter');
@@ -74,4 +77,4 @@ requestAnimationFrame(frame);
 showPlayers().finally(() => requestAnimationFrame(() => requestAnimationFrame(() => { delete document.body.dataset.byter; })));      // banan tonas fram när allt är på plats
 
 // Handtag för felsökning och tester, till exempel skutt.reader.rise i konsolen
-window.skutt = { env, loop, prepared, kvalitet, bild, setWeather, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, oneLeg, usePower, powerReady, hitBoss: runStep, runStep, get counting() { return round.counting; }, get who() { return people.who; } };
+window.skutt = { env, loop, prepared, kvalitet, bild, setWeather, CONFIG, game, player, reader, tracker, calibration, ui, view, step, jump, setLane, nextCue, powers, runner, oneLeg, usePower, powerReady, hitBoss: runStep, runStep, traning, get counting() { return round.counting; }, get who() { return people.who; } };

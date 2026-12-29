@@ -4,6 +4,7 @@ import { $ } from '../util.js';
 import { sound } from '../sound.js';
 import { player, game, jump, setLane, runStep, usePower } from '../game.js';
 import { ui } from './skarm.js';
+import { traning } from '../traning/lage.js';
 import { toggleSound } from './meny.js';
 import { recalibrate } from './kalibrering.js';
 import { pause, resume, round } from './runda.js';
@@ -19,6 +20,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input[type=text],select')) return;
   const k = e.key.toLowerCase();
   if (k === 'm') return toggleSound();
+  if (traning.on) return traning.key(k, e);
   if (k === 'escape' || k === 'p') return ui.mode === 'spel' ? pause() : resume();
   if (ui.mode !== 'spel') return;
   if (k === 'c' && game.byCamera) return recalibrate();

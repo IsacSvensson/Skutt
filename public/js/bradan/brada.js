@@ -149,6 +149,8 @@ export function moveBoard(dt) {
 const at = () => game.tricks.find(s => s.kind === 'ramp' && s.on && !s.done)?.z ?? 0;
 /* Brädan i omklädningsrummet och på resultatskärmen, där figuren går runt för egen maskin */
 export function restBoard(p) { if (!skating()) { if (board) board.visible = false; return; } const m = makeBoard(); m.visible = true; m.scale.setScalar(1); m.position.set(p.x - 0.62 * Math.cos(p.turn) - 0.1, 0.66, 0.62 * Math.sin(p.turn)); m.rotation.set(Math.PI / 2 - 0.13, p.turn, 0); }
+/* I träningen står figuren på marken, och brädan är undanlagd */
+export const hideBoard = () => { if (board) board.visible = false; };
 /* Rampernas och räckenas platser, en gång per bild. Ett räcke som figuren har ramlat av sjunker ned i marken. */
 export function drawTricks(dt) { for (const s of game.tricks) if (s.mesh) { s.down = s.sink ? Math.min(1, (s.down ?? 0) + dt * 4) : 0; s.mesh.position.set(CONFIG.laneX[s.lane], -s.down * 0.9, s.z); } }
 /* Hjulens ljud: [styrka 0 till 1, tonhöjd i Hz] */

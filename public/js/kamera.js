@@ -7,6 +7,7 @@ import { shot } from './grafik/tagning.js';
 import { game, player } from './spel/lage.js';
 import { ui } from './ui/skarm.js';
 import { calibration } from './ui/kalibrering.js';
+import { traning } from './traning/lage.js';
 
 const SHOTS = {
   meny: shot(-2.34, 7.5, 1.9, undefined, { near: 2.6 }), klader: shot(-Math.PI, 4.3, 1.35, [0, 0.98, 0]), ovning: shot(0, 6.8, 2.9, [0, 1.4, 0]), slut: shot(-2.75, 5.4, 1.5, [0, 1.2, 0], { soft: 0.55 }),
@@ -27,10 +28,10 @@ let dip = 0, dipV = 0, landed = 0, clock = 0, rush = 0, rise = 0;
 const noise = (t, k) => Math.sin(t * 31 + k * 7.1) * 0.6 + Math.sin(t * 47.3 + k * 3.7) * 0.4;
 
 export function updateCamera(dt) {
-  const { w, h } = fit(), aspect = w / h, narrow = w <= 560 || (w <= 760 && h > w), calm = calmMotion.matches, resume = ui.mode === 'kalibrering' && calibration.resume, playing = ui.mode === 'spel' || ui.mode === 'paus' || resume, scene = playing ? game.scene : null;
-  const name = playing ? (scene?.front ? 'bakat' : player.grow > 1.3 && !scene ? 'jatte' : 'spel') : ui.mode === 'kalibrering' && calibration.practice ? 'ovning' : ui.mode === 'ny' ? 'klader' : ui.mode === 'slut' ? 'slut' : 'meny', s = scene?.view ?? SHOTS[name], v = view.speed; clock += dt;
+  const { w, h } = fit(), aspect = w / h, narrow = w <= 560 || (w <= 760 && h > w), calm = calmMotion.matches, resume = ui.mode === 'kalibrering' && calibration.resume, pass = traning.view, playing = !!pass || ui.mode === 'spel' || ui.mode === 'paus' || resume, scene = playing && !pass ? game.scene : null;
+  const name = playing ? (scene?.front ? 'bakat' : player.grow > 1.3 && !scene ? 'jatte' : 'spel') : ui.mode === 'kalibrering' && calibration.practice ? 'ovning' : ui.mode === 'ny' ? 'klader' : ui.mode === 'slut' ? 'slut' : 'meny', s = pass ?? scene?.view ?? SHOTS[name], v = view.speed; clock += dt;
   // Smal skärm: kameran backar så att alla filer får plats
-  const far = playing ? clamp(1.15 / aspect, 1, 1.7) : name === 'klader' && narrow ? 1.5 : 1, own = !!scene?.view, soft = calm ? 0.06 : s.soft;
+  const far = playing ? clamp(1.15 / aspect, 1, 1.7) : name === 'klader' && narrow ? 1.5 : 1, own = !!(pass ?? scene?.view), soft = calm ? 0.06 : s.soft;
   // Framifrån: runt på den sida där vägen är bred, eller vidare åt samma håll om kameran redan är på väg
   const front = Math.abs(s.ang) > 2 && (playing || name === 'slut'); if (front && !faced) turn = Math.abs(view.ang) > 0.3 ? Math.sign(view.ang) : player.x < -1 ? 1 : -1; faced = front;
   const ang = front ? Math.abs(s.ang) * turn : s.ang; view.ang -= 2 * Math.PI * Math.round((view.ang - ang) / (2 * Math.PI));      // aldrig längsta vägen runt
@@ -40,12 +41,12 @@ export function updateCamera(dt) {
   ease(view.look, 'x', mix(player.x, s.look.x + player.x * Math.min(1, follow * 1.35), there), v, 'x', 0.17, dt); ease(view.look, 'y', s.look.y, v, 'y', soft, dt); ease(view.look, 'z', s.look.z * there, v, 'z', soft, dt);
   view.face += ((playing && Math.abs(view.ang) < 1.7 || name === 'ovning' ? 0 : 1) - view.face) * damp(3, dt); if (view.face < 0.002) view.face = 0; updateTheme(0, view.face);   // i menyn lyser solen på ansiktet, i spelet på ryggen
   // Skjuter bilden åt sidan så att panelen inte täcker figuren. På en stående telefon hamnar hen mitt i ytan ovanför panelen.
-  const k = damp(3.4, dt); view.sx += ((playing || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing || !narrow ? 0 : 0.5 - roomAbove() / h / 2) - view.sy) * k;
+  const k = damp(3.4, dt); view.sx += ((playing && !(pass && ui.mode !== 'pass') || narrow ? 0 : 0.19) - view.sx) * k; view.sy += ((playing && !(pass && ui.mode !== 'pass') || !narrow ? 0 : 0.5 - roomAbove() / h / 2) - view.sy) * k;
 
   // Kroppen känns i kameran: den sjunker i landningen, lutar i filbytet och skakar mjukt av en smäll
   if (player.land > landed) dipV -= player.big || player.grow > 2 ? 2.4 : 1.35; landed = player.land;
   for (let left = Math.min(dt, 0.1); left > 0.0001; left -= 0.016) { const q = Math.min(left, 0.016); dipV += (-dip * 210 - dipV * 17) * q; dip += dipV * q; }
-  game.punch = Math.max(0, game.punch - dt * 2.4); const a = calm ? 0 : game.shake ** 2, live = calm || !playing ? 0 : 1;
+  game.punch = Math.max(0, game.punch - dt * 2.4); const a = calm ? 0 : game.shake ** 2, live = calm || !playing || pass ? 0 : 1;
   ease(view, 'roll', s.roll - live * clamp(player.vx * 0.0045, -0.05, 0.05), v, 'roll', 0.14, dt);
   ease(view, 'fov', s.fov + live * (clamp((game.speed - 12) * 0.32, 0, 4.5) + Math.min(9, game.ride?.boost ?? 0) + game.punch * 6), v, 'fov', 0.16, dt);
 

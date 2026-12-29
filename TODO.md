@@ -74,6 +74,10 @@ Att bestämma innan bygget:
 - Vad de som redan har spelat länge ska börja med. Förslag: alla får 50 mynt första gången, så att man snart kan prova butiken.
 - Om en förälder ska kunna ge mynt på föräldrasidan. Den finns bara på den egna servern.
 
+## Träningsläge för vuxna
+
+Promenader, kraftpass och lugna stunder i samma världar. Planen, vad som är byggt och vad som ska provas står i `TRANING.md`.
+
 ## Klart
 
 - Skateboardvärlden: ramper, räcken där man lutar emot, manual på ett ben och Skateparken (4.1). Att prova framför kameran: att stå på ett ben och att luta sig, med barn i olika längd.

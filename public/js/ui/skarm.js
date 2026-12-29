@@ -2,7 +2,7 @@
 import { $ } from '../util.js';
 import { game } from '../spel/lage.js';
 
-export const ui = { mode: 'vem', since: 0 };                  // vem, ny, meny, topplista, samling, laddar, kalibrering, spel, paus eller slut
+export const ui = { mode: 'vem', since: 0 };                  // vem, ny, meny, topplista, samling, laddar, kalibrering, spel, paus eller slut. Träningen har också traning, trygg, pass, passpaus, passfraga och passklart
 export const show = (id, visible) => { const el = $(id); if (el.hidden === !!visible) el.hidden = !visible; };
 export const showError = (id, text) => { $(id).textContent = text; show(id, !!text); };
 /* En ikon ur bladet med symboler i index.html */

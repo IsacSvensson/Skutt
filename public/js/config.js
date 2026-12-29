@@ -1,7 +1,7 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 const vendor = file => new URL('../vendor/' + file, import.meta.url).href;      // räknas från den här filen, så att spelet kan ligga i en undermapp
 export const CONFIG = {
-  version: '4.3.0',
+  version: '4.4.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -159,6 +159,33 @@ export const CONFIG = {
   calibration: { SECONDS: 3, SAMPLE_LAST: 1.0, MAX_WOBBLE: 0.035 },
   // Övningen: gränsen sätts till en andel av vad barnet visar, inom rimliga värden
   practice: { SHARE: 0.55, TIMEOUT: 14, jump: [0.05, 0.08], duck: [0.09, 0.18], lane: [0.15, 0.30] },
+
+  /* Träningen för vuxna, se TRANING.md. Alla mått är andelar av kroppslängden, axel till ankel. Gränserna är utgångsvärden som inte är provade framför en riktig kamera.
+     mat: syns = hur säker en led måste vara, folj = sekunder för normalläget att följa med medan man går.
+     steg: on och off = så mycket högre det ena benet ska vara, fot = hur mycket foten räknas mot knät, gap = skillnaden i fotavstånd när man kliver åt sidan, rest och share = kortaste tiden mellan två steg, i sekunder och som andel av takten.
+     reps: range = [utgångsläget, så långt som räcker från början] för varje mått, up och down = gränserna däremellan, rest = kortaste tiden mellan två, learn = hur fort gränsen följer den som når längre.
+     val: edge = så långt åt sidan är ett val, dead = så mycket mindre räcker för att stå kvar, before = sekunder som bestämmer var mitten är. */
+  traning: {
+    mat: { syns: 0.45, folj: 12, arm: 0.4 },
+    steg: { on: 0.032, off: 0.013, fot: 0.6, smooth: 0.045, window: 3, rest: 0.2, share: 0.5, gap: 0.08 },
+    reps: { up: 0.6, down: 0.3, rest: 0.5, learn: 0.3, smooth: 0.07, boj: { range: [0, 0.12] }, utfall: { range: [0, 0.12], gap: 0.45 }, armar: { range: [-0.24, 0.03] }, armbage: { range: [-0.15, 0] }, sidben: { range: [3, 14] }, kna: { range: [0, 0.14] } },
+    val: { edge: 0.22, dead: 0.04, before: 2, still: 1.2, ror: 0.07 },
+    /* paus: borta = sekunder ur bild innan passet pausas, blind = samma sak i rörelser som kameran ser dåligt, hold = så länge man står kvar för [avsluta lugnt, fortsätt, hoppa över], in = nedräkningen.
+       fraga: hold = [lätt, lagom, tungt], wait = tid att läsa, slut = då hoppas frågan över. minst = kortare pass än så sparas inte. varme = sekunder tills världen är som gladast, takt = så nära takten räknas som med. */
+    paus: { borta: 2, blind: 8, hold: [2, 3, 2], in: 3 }, fraga: { hold: [2, 4, 2], wait: 4, slut: 30 }, minst: 60, varme: { full: 240, takt: 0.12 },
+    /* tempo = steg i minuten i promenadens tre nivåer. kraft: arbete = sekunder av varje minut, i varje nivå. */
+    tempo: [100, 115, 125], kraft: { bpm: 100, arbete: [30, 40, 45] },
+    /* gang: start och varm = takten i uppvärmningens två halvor, glid = sekunder före passet då takten går mot nivån, glidning = slag i minuten per sekund,
+       mjukt = sekunder som en rörelse visas i den lättare varianten, visa och snart = sekunder före bytet som nästa rörelse syns och sägs.
+       vagval: varsel = sekunder innan man kan välja, stang = då är det för sent, hold = så länge man står kvar för att välja, efter = sekunder tills kameran vänder tillbaka. */
+    gang: { start: 90, varm: 100, glid: 10, glidning: 2, mjukt: 8, visa: 10, snart: 8, vagval: { varsel: 6, stang: 20, hold: 1.5, efter: 2.5 } },
+    /* musik: volym = i lägena tyst, svag och vanlig, rost = så mycket av den som är kvar medan rösten talar */
+    musik: { volym: [0, 0.35, 0.8], rost: 0.35 },
+    /* hopp: from = tidigast så många sekunder in i passet, len = sekunder åt gången, most = gånger per pass */
+    hopp: { from: 300, len: 20, most: 2 },
+    /* Ett andetag i den lugna stunden, och i nedvarvningen. med = när kameran räknar någon som med i ställningen. */
+    yoga: { in: 4, ut: 6, ned: [3, 5], med: { upp: 0.3, famn: 0.75, lut: 0.06, bred: 0.42, lag: 0.05, kna: 0.08 } },
+  },
 
   hit: { EARLY: 0.4, LATE: 0.18 },     // tidsmarginal runt hindret, väger upp kamerans fördröjning
   // Precis när ett hinder är framme räcker en lite mindre rörelse. TIME = sekunder innan, near = del av den vanliga gränsen, kinds = hinder som är snällare än så.

@@ -29,6 +29,15 @@ test('webbläsaren svarar precis som servern', async () => {
   for (const mode of ['fjall', 'tid-90-lagom', 'tid-60-lugnt']) for (const scope of ['alla', 'vecka']) await both('GET', `toplist?mode=${mode}&scope=${scope}`);
   await both('GET', 'profiles'); await both('DELETE', 'profiles/' + b.id); await both('DELETE', 'profiles/' + b.id); assert.deepEqual((await both('GET', 'toplist?mode=fjall&scope=alla')).map(r => r.score), [180, 100]);
 });
+test('träningspassen fungerar likadant i webbläsaren som på servern', async () => {
+  const both = async (...call) => { const [a, b] = await Promise.all([remote, local].map(f => f(...call).catch(e => ({ status: e.status, message: e.message })))); assert.deepEqual(b, a, call.slice(0, 2).join(' ')); return structuredClone(a); };
+  const p = (await both('GET', 'profiles'))[0];
+  const pass = (more = {}) => ({ id: randomUUID(), profileId: p.id, startedAt: Date.now() - Math.floor(Math.random() * 1e6), plan: 'kraft-10-latt', seconds: 600.04, steps: 400, reps: 40, moves: [{ id: 'knaboj', v: -1, s: 30, n: 9 }], levelFrom: 0, levelTo: 0, paths: [0, 0], felt: null, finished: true, journey: 1, input: 'kamera', okant: 'x', ...more });
+  const one = pass(), two = pass({ plan: 'lugn-15', felt: 'latt', finished: false }), path = 'training/' + p.id; await both('GET', path); for (const x of [one, two, one, pass({ plan: 'x' }), pass({ paths: [5] }), pass({ profileId: 99 })]) await both('POST', 'passes', x); assert.equal((await both('GET', path)).passes.length, 2);
+  await both('PATCH', 'passes/' + one.id, { felt: 'tungt' }); await both('PATCH', 'passes/' + one.id, { felt: 'nej' }); await both('PATCH', 'passes/' + randomUUID(), { felt: 'latt' }); await both('PATCH', path, { hopp: 'studs' }); await both('PATCH', path, { hopp: 'x' }); await both('PATCH', path, { start: 10, rost: false }); await both('GET', path);
+  const file = { app: 'skutt', format: 1, settings: { musik: 0 }, passes: [one, pass(), pass()].map(({ profileId, ...x }) => x) }; assert.deepEqual(await both('POST', path, file), { added: 2, skipped: 1 }); await both('POST', path, { app: 'x' }); await both('GET', path); await both('DELETE', 'passes/' + two.id); await both('DELETE', 'passes/' + two.id); assert.equal((await both('GET', path)).passes.length, 3);
+  await both('DELETE', 'profiles/' + p.id); await both('GET', path); assert.equal([...kept.keys()].filter(k => /skutt\.(pass|traning)\./.test(k)).length, 0);
+});
 test('bara det som behövs sparas, och listan växer inte för evigt', async () => {
   const p = await local('POST', 'profiles', { name: 'Flitig', ...look }), first = round(p.id, 1e6, { meta: { hemligt: 1 } }); await local('POST', 'rounds', first); for (let i = 0; i < 1300; i++) await local('POST', 'rounds', round(p.id, i % 500));
   const text = kept.get('skutt.rundor'); assert.ok(JSON.parse(text).length <= 1000); assert.doesNotMatch(text, /obstacles|meta|seconds/); assert.equal((await local('GET', 'toplist?mode=fjall&scope=alla'))[0].id, first.id, 'rekordet finns kvar');
