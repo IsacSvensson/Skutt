@@ -30,7 +30,7 @@ let grund = null, steg = null, reps = null, borta = 0, takt = [], raknat = '';
 
 /* fortsatt = en lugn stund direkt efter ett annat pass. Då är kameran redan igång och normalläget känt. */
 export function startPass(key, { settings, n = 0, cap = 2, journey = null, fortsatt = false }) {
-  const camera = fortsatt ? pass.camera : game.byCamera && !!reader.base; Object.assign(pass, { key, settings, journey, gang: new Gang(planera(key, { n, vagg: settings.vagg, hopp: settings.hopp }), { cap }), startedAt: Date.now(), steps: 0, reps: 0, varme: 0, camera, saved: null, plats: new Plats(), count: 0, fraga: null });
+  const camera = fortsatt ? pass.camera : game.byCamera && !!reader.base; Object.assign(pass, { key, settings, journey, gang: new Gang(planera(key, { n, vagg: settings.vagg, band: settings.band, hopp: settings.hopp }), { cap }), startedAt: Date.now(), steps: 0, reps: 0, varme: 0, camera, saved: null, plats: new Plats(), count: 0, fraga: null });
   // Barnens normalläge flyttar sig när någon är låg länge. Träningen har ett eget, som ligger fast.
   if (!fortsatt) grund = camera ? new Grund(reader.base) : null; reader.base = null; steg = new Steg(); reps = null; borta = 0; takt = []; raknat = '';
   traning.on = true; begin(); musik.begin(settings.musik); musik.still(false); keepAwake(true); setMode('pass'); hud(); sweepIn();
@@ -75,9 +75,9 @@ traning.blind = () => { pass.camera = false; game.byCamera = false; if (ui.mode 
 function happened(e, g) {
   const say = (t, calm) => saga(t, pass.settings.rost, calm), lugn = g.sort === 'lugn';
   if (e.type === 'fas' && e.fas === 'varm') say('Vi värmer upp'); if (e.type === 'fas' && e.fas === 'ned') { musik.plinga([12, 7, 4], 0.25); say('Nu varvar vi ned', true); }
-  if (e.type === 'snart') say(`Snart: ${e.next.name}` + (RORELSER[e.next.id]?.stod ? '. Ha en stol nära.' : '')); if (e.type.startsWith('ton')) musik.ton(e.n);
+  if (e.type === 'snart') say(`Snart: ${e.next.name}` + (RORELSER[e.next.id]?.stod ? '. Ha en stol nära.' : RORELSER[e.next.id]?.redskap ? '. Ta fram det nu.' : '')); if (e.type.startsWith('ton')) musik.ton(e.n);
   if (e.type === 'byt' && e.to.yoga) { musik.plinga([12]); if (lugn) say(e.from?.id === e.to.id ? 'Andra sidan' : e.to.name, true); } if (e.type === 'halva') { musik.plinga([7, 12]); say(e.text); }
-  if (e.type === 'varsel') { musik.plinga([0, 4, 7]); say('Vägen delar sig snart'); } if (e.type === 'oppna') say('Kliv till din väg');
+  if (e.type === 'varsel') { musik.plinga([0, 4, 7]); say((RORELSER[g.del.id]?.redskap ? 'Lägg ifrån dig bandet. ' : '') + 'Vägen delar sig snart'); } if (e.type === 'oppna') say('Kliv till din väg');
   if (e.type === 'valt') { musik.plinga(e.side > 0 ? [7, 12] : e.side < 0 ? [7, 4] : [7]); valt(e.side); nyHimmel(); }
   if (e.type === 'slut') { if (lugn) say(TACK, true); musik.plinga([0, 4, 7, 12], 0.16); avsluta(); }
 }
@@ -116,10 +116,10 @@ const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 const vagNamn = v => (!v.val ? 'Vägskäl snart' : v.open ? 'Välj väg' : v.val.pick < 0 ? 'Lugnare väg' : v.val.pick > 0 ? 'Mer på gång' : 'Vi fortsätter som nu');
 export function hud() {
   const g = pass.gang, now = g.now, d = g.del, move = RORELSER[now.id], lugn = g.sort === 'lugn', box = $('passHud'); box.classList.toggle('lugn', lugn); box.classList.toggle('tyst', !pass.settings.musik || !sound.on);
-  let how = move?.how ?? '', easy = move?.easy ?? ''; if (g.sort === 'kraft' && now.rest && now.fas === 'pass') { how = TIPS[g.i % TIPS.length]; easy = ''; } if (lugn) { const all = d.breath[0] + d.breath[1], r = rader(d, g.into / all, g.i === 0, g.i === g.delar.length - 1, g.plan.minuter); how = r.row; easy = r.easy; box.classList.toggle('mer', !!r.more); } else if (d.text) { how = d.text; easy = ''; } else if (now.v < 0 && now.fas === 'pass' && !now.soft) { how = move.easy; easy = ''; } else if (now.v > 0) how = move.hard;
+  let how = move?.how ?? '', easy = move?.easy ?? ''; if (g.sort === 'kraft' && now.rest && now.fas === 'pass') { how = RORELSER[d.id]?.redskap ? 'Lägg ifrån dig bandet.' : TIPS[g.i % TIPS.length]; easy = ''; } if (lugn) { const all = d.breath[0] + d.breath[1], r = rader(d, g.into / all, g.i === 0, g.i === g.delar.length - 1, g.plan.minuter); how = r.row; easy = r.easy; box.classList.toggle('mer', !!r.more); } else if (d.text) { how = d.text; easy = ''; } else if (now.v < 0 && now.fas === 'pass' && !now.soft) { how = move.easy; easy = ''; } else if (now.v > 0) how = move.hard;
   if (g.vagval) { how = ''; easy = ''; } text('passNamn', g.vagval ? vagNamn(g.vagval) : now.name + (now.half ? `, ${move.halva.toLowerCase()}` : now.g < 0 ? ', andra sidan' : '')); text('passHur', how); text('passLatt', easy); show('passLattRad', !!easy); text('passLattOrd', lugn && box.classList.contains('mer') ? 'Mer:' : 'Lättare:');
   text('passFas', { varm: 'Vi värmer upp', ned: 'Vi varvar ned', pass: now.rest && !g.vagval ? 'Hämta andan' : '', lugn: '' }[now.fas]);
-  const next = g.next, near = next && !g.vagval && next.left <= (lugn ? 8 : C.visa) && !(now.fas === 'ned' && !next.name); show('passSedan', !!near); if (near) { text('passSedanNamn', next.name); show('passSedanStod', !!(next.yoga ? STALLNINGAR : RORELSER)[next.id]?.stod); }
+  const next = g.next, near = next && !g.vagval && next.left <= (lugn ? 8 : RORELSER[next.id]?.redskap ? C.redskap : C.visa) && !(now.fas === 'ned' && !next.name); show('passSedan', !!near); if (near) { text('passSedanNamn', next.name); const m = (next.yoga ? STALLNINGAR : RORELSER)[next.id], tip = m?.redskap ? 'Ta fram bandet nu.' : m?.stod ? 'Ha en stol nära. Stöd är lika bra.' : ''; text('passSedanTips', tip); show('passSedanTips', !!tip); }
   text('passTid', clock(Math.ceil(g.left))); show('passTidRad', !lugn); text('passSteg', pass.camera ? `${pass.steps.toLocaleString('sv')} steg` : ''); const m = g.moves.at(-1), count = pass.settings.rakna && pass.camera && now.fas === 'pass' && !now.rest && raknas(now.id) === 'reps' ? m.n : null; text('passAntal', count === null ? '' : String(count));
   $('passRad').style.transform = `scaleX(${(g.t / g.total).toFixed(4)})`; if (g.bpm) $('passPuls').style.setProperty('--slag', (1 - g.beat % 1).toFixed(2));
   show('passAndas', !!d.breath); if (d.breath) { const k = andning(g.into, d.breath); $('passAndas').style.setProperty('--k', k.toFixed(3)); text('passAndasOrd', g.into % (d.breath[0] + d.breath[1]) < d.breath[0] ? 'in' : 'ut'); }

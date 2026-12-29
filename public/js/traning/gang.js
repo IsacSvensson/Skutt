@@ -52,8 +52,8 @@ export class Gang {
   }
   /* Det som sägs i förväg: vad som kommer, och tre toner i takten före bytet */
   warn(say) {
-    const n = this.next; if (!n) return; const once = (key, yes, more) => { if (yes && !this.said.has(key)) { this.said.add(key); say(key, more); } };
-    if (n.id && !n.yoga && this.fas !== 'ned') { once('snart', n.left <= C.snart && n.left > 1, { next: n }); for (const k of [3, 2, 1]) once('ton' + k, n.left <= k * 60 / (this.bpm || 100) && n.left > (k - 1) * 60 / (this.bpm || 100), { n: k }); }
+    const n = this.next, early = RORELSER[n?.id]?.redskap ? C.redskap : C.snart; if (!n) return; const once = (key, yes, more) => { if (yes && !this.said.has(key)) { this.said.add(key); say(key, more); } };
+    if (n.id && !n.yoga && this.fas !== 'ned') { once('snart', n.left <= early && n.left > 1, { next: n }); for (const k of [3, 2, 1]) once('ton' + k, n.left <= k * 60 / (this.bpm || 100) && n.left > (k - 1) * 60 / (this.bpm || 100), { n: k }); }
   }
   /* ---------- Vägskälet ---------- */
   get openVal() { return !!this.vagval?.open; }

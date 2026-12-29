@@ -18,7 +18,7 @@ import { on, pass, startPass } from './pass.js';
 import { ORD, visaHistorik } from './historik.js';
 
 const T = CONFIG.traning, IKON = { promenad: 'ga', kraft: 'kraft', lugn: 'lugn' }, VARLD = { vinter: 'Vinter', djungel: 'Djungel', godis: 'Godis', spel: 'TV-spel', musik: 'Musik', skate: 'Skate' };
-let data = { settings: { ...STANDARD }, passes: [] }, owner, nasta = null, camera = true;
+let data = { settings: { ...STANDARD }, passes: [] }, owner, nasta = null, camera = true, band = false;
 const val = { sort: 'promenad', min: 10, niva: 0 };
 
 /* ---------- Välj pass ---------- */
@@ -28,9 +28,11 @@ async function hamta() {
   try { const d = await api('GET', 'training/' + who.id); if (owner === who.id) data = d; } catch (e) { showError('trFel', e.status ? e.message : TEXT.retry); }
 }
 async function spara(change) { Object.assign(data.settings, change); const { who } = people; if (who.id !== null) try { await api('PATCH', 'training/' + who.id, change); } catch (e) { console.warn('Valet sparades inte:', e.message); } }
-export async function oppna() { showError('trFel', ''); await hamta(); visaVal(); setMode('traning'); }
+/* Bandet väljs inför varje pass och är aldrig på av sig självt, så att man hinner ta fram det */
+const bandet = on => { band = on; for (const id of ['trBand', 'forslagBand']) $(id).checked = on; };
+export async function oppna() { bandet(false); showError('trFel', ''); await hamta(); visaVal(); setMode('traning'); }
 function visaVal() {
-  const { settings: s, passes } = data; nasta = forslag(passes, { start: s.start ?? 0 }); show('borja', !passes.some(gjort) && s.start === null); $('forslagNamn').textContent = namn(nasta.key); $('forslagVarfor').textContent = VARFOR[nasta.varfor];
+  const { settings: s, passes } = data; nasta = forslag(passes, { start: s.start ?? 0 }); show('borja', !passes.some(gjort) && s.start === null); $('forslagNamn').textContent = namn(nasta.key); $('forslagVarfor').textContent = VARFOR[nasta.varfor]; show('forslagBandRad', las(nasta.key).sort === 'kraft');
   for (const [name, v] of [['trMusik', s.musik], ['trHopp', s.hopp]]) document.querySelector(`input[name=${name}][value="${v}"]`).checked = true; $('trRost').checked = s.rost; $('trRakna').checked = s.rakna; $('trVagg').checked = s.vagg; $('trKamera').checked = camera; show('trRostRad', !!voice.find()); hoppText(s.hopp); omValet();
 }
 /* Hopp slås på först när man själv säger att den mjuka studsen har känts bra. Svaret sparas inte, bara valet. */
@@ -39,32 +41,36 @@ const seg = (box, name, list, on, pick) => box.replaceChildren(...list.map(([v, 
 function omValet() {
   const s = SORTER[val.sort], { passes } = data; if (!s.minuter.includes(val.min)) val.min = val.min > 20 ? s.minuter.at(-1) : s.minuter.includes(10) ? 10 : s.minuter[0]; document.querySelector(`input[name=trSort][value=${val.sort}]`).checked = true;
   seg($('trMinuter'), 'trMin', s.minuter.map(m => [m, String(m)]), val.min, m => { val.min = m; omValet(); }); show('trNivaRad', !!s.nivaer); if (s.nivaer) seg($('trNivaer'), 'trNiva', s.nivaer.map((n, i) => [i, NIVAER[n]]), val.niva, n => { val.niva = n; omValet(); });
-  $('trOm').textContent = `${s.feel}.` + (val.sort === 'lugn' ? ' Barfota eller skor, inte strumpor på halt golv.' : val.sort === 'kraft' && redoForVikter(passes) ? ' Har du två vattenflaskor kan du hålla i dem i dag.' : s.nivaer ? ' Du kan ändra nivån på vägen.' : '') + (data.settings.hopp === 'studs' && redoForHopp(passes) ? ' Du kan prova hopp nu, om du vill.' : '');
+  show('trBandRad', val.sort === 'kraft'); $('trOm').textContent = `${s.feel}.` + (val.sort === 'lugn' ? ' Barfota eller skor, inte strumpor på halt golv.' : val.sort === 'kraft' && redoForVikter(passes) ? ' Har du två vattenflaskor kan du hålla i dem i dag.' : s.nivaer ? ' Du kan ändra nivån på vägen.' : '') + (data.settings.hopp === 'studs' && redoForHopp(passes) ? ' Du kan prova hopp nu, om du vill.' : '');
 }
 document.querySelectorAll('input[name=trSort]').forEach(r => { r.onchange = () => { val.sort = r.value; omValet(); }; });
 document.querySelectorAll('input[name=trMusik]').forEach(r => { r.onchange = () => spara({ musik: +r.value }); });
 document.querySelectorAll('input[name=trHopp]').forEach(r => { r.onchange = () => { if (r.value !== 'hopp') spara({ hopp: r.value }); else if (data.settings.hopp !== 'hopp') spara({ hopp: 'studs' }); hoppText(r.value); omValet(); }; });
 $('trHoppRedo').onchange = () => { spara({ hopp: $('trHoppRedo').checked ? 'hopp' : 'studs' }); omValet(); };
 for (const [id, key] of [['trRost', 'rost'], ['trRakna', 'rakna'], ['trVagg', 'vagg']]) $(id).onchange = () => spara({ [key]: $(id).checked });
+for (const id of ['trBand', 'forslagBand']) $(id).onchange = () => bandet($(id).checked);
 $('trKamera').onchange = () => { camera = $('trKamera').checked; };
 $('borja').querySelectorAll('[data-start]').forEach(b => { b.onclick = () => { spara({ start: +b.dataset.start }); visaVal(); }; });
 
 /* ---------- Starta ---------- */
 let wanted = null;
-function starta(key) { sound.unlock(); wanted = key; if (!data.settings.trygg) { $('tryggOk').lastChild.textContent = 'Jag förstår'; return setMode('trygg'); } iGang(); }
+function starta(key) { sound.unlock(); wanted = key; if (!data.settings.trygg) { $('tryggOk').lastChild.textContent = 'Jag förstår'; return setMode('trygg'); } vidare(); }
+/* Med band kommer en sida till, där man tar fram och kontrollerar det innan passet börjar */
+function vidare() { if (band && las(wanted).sort === 'kraft') return setMode('band'); iGang(); }
 function iGang() {
-  const key = wanted, { settings, passes } = data, p = las(key), go = () => startPass(key, { settings: { ...settings, hopp: hoppNu(settings.hopp, passes) }, n: nummer(key, passes), cap: tak(p.sort, passes), journey: platsFor(p.sort, passes, settings.start) });
+  const key = wanted, { settings, passes } = data, p = las(key), med = band && p.sort === 'kraft', go = () => startPass(key, { settings: { ...settings, band: med, hopp: hoppNu(settings.hopp, passes) }, n: nummer(key, passes), cap: tak(p.sort, passes), journey: platsFor(p.sort, passes, settings.start) });
   if (!camera) { game.byCamera = false; return go(); } if (tracker.stream && reader.base) return go(); startWithCamera({ then: go, strict: true });
 }
 $('forslagStart').onclick = () => starta(nasta.key); $('trStart').onclick = () => starta(nyckel(val.sort, val.min, val.niva));
 $('trSakert').onclick = () => { wanted = null; $('tryggOk').lastChild.textContent = 'Klar'; setMode('trygg'); };
-$('tryggOk').onclick = () => { if (!wanted) return setMode('traning'); spara({ trygg: true }); iGang(); }; $('tryggTillbaka').onclick = () => setMode('traning');
+$('tryggOk').onclick = () => { if (!wanted) return setMode('traning'); spara({ trygg: true }); vidare(); }; $('tryggTillbaka').onclick = () => setMode('traning');
+$('bandOk').onclick = iGang; $('bandUtan').onclick = () => { bandet(false); iGang(); }; $('bandTillbaka').onclick = () => setMode('traning');
 $('visaTraning').onclick = () => { sound.unlock(); oppna(); }; $('trTillbaka').onclick = () => goMenu();
 
 /* ---------- Efter passet ---------- */
 const FELT = ['latt', 'lagom', 'tungt'];
 on.slut = () => {
-  const p = pass.saved; if (pass.short) return lamna(); data.passes = [p, ...data.passes]; if (p.seconds < T.kort) { traning.stop(); leaveCamera(); visaVal(); return setMode('traning'); } if (pass.gang.sort === 'lugn') return klart(); fraga(true);
+  const p = pass.saved; if (pass.short) return lamna(); data.passes = [p, ...data.passes]; if (p.seconds < T.kort) { traning.stop(); leaveCamera(); bandet(false); visaVal(); return setMode('traning'); } if (pass.gang.sort === 'lugn') return klart(); fraga(true);
 };
 /* timed = frågan försvinner av sig själv, för den som bara går därifrån har hoppat över den */
 let asked = 0;

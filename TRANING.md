@@ -118,7 +118,11 @@ En rörelseminut är arbete och sedan marsch: 30 och 30 sekunder i lätt, 40 och
 - **Uppvärmning:** marsch, rulla axlarna, peta med tån åt sidan och lätta knäböj. På 3:00 även lätta knälyft och höftcirklar.
 - **Vägghävning** byter plats med tåhävningen om man har kryssat i att man har en fri vägg nära.
 - **Under passet** påminner spelet om att sluta medan man orkar två till, och att andas ut när det är tungt.
-- **Vad det ger:** grundläggande styrka, uthållighet och rörelsevana. Det är inte ett komplett styrkeprogram, för det mesta görs utan motstånd. *Dra ner* har inget motstånd alls.
+- **Vad det ger:** grundläggande styrka, uthållighet och rörelsevana. Det är inte ett komplett styrkeprogram, för det mesta görs utan motstånd. *Dra ner* har inget motstånd alls, om man inte har valt gummiband.
+- **Gummiband** är ett tillval som kryssas i inför varje kraftpass. Det är aldrig på av sig självt och sparas inte. Då ersätter *Dra isär bandet* rörelsen *Dra ner*.
+  1. Före passet kommer en egen sida: titta om bandet är helt, prova motståndet och lägg det på stolen. Där går det också att välja bort bandet.
+  2. I passet syns och hörs det 15 sekunder i förväg att bandet ska fram, och efteråt att det kan läggas undan.
+  3. Smalare grepp ger mer motstånd. Bandet fästs aldrig i en dörr eller möbel.
 - **Vikter:** passen fungerar utan. Vattenflaskor föreslås först efter två kraftpass som kändes lätta eller lagom.
 
 ## Rörelserna
@@ -141,6 +145,7 @@ Nivån väljer variant: lugnt och lätt visar den lättare, lagom grunden, raskt
 | Sidoutfall | Kliv brett, böj ena knät | Kortare kliv, böj mindre | Längre kliv, böj djupare | repetitioner |
 | Axelpress | Pressa upp från axlarna | Utan vikt, en arm åt gången | Tyngre vikter, långsamt ner | repetitioner |
 | Dra ner | Armbågarna ner mot sidorna | Börja i axelhöjd | Kläm ihop i två slag | repetitioner |
+| Dra isär bandet | Dra isär i brösthöjd, sakta ihop | Håll brett, dra bara lite | Smalare grepp, stanna två slag | tid |
 | Höftfällning | Skjut höften bakåt, rak rygg | Händer på låren, fäll lite | Håll vikter, långsamt ner | tid |
 | Balans på ett ben | Stå på ett ben, stilla | Håll i stolen, tårna i golvet | Händerna mot bröstet | tid |
 | Tåhävning | Upp på tå, sakta ner | Lyft hälarna bara lite | Stanna två slag högst upp | tid |
@@ -184,6 +189,9 @@ Marschen på 30 sekunder ser ut så här:
 
 **Vid *Känns det tungt?*:**
 > Gör rörelserna mindre och andas lugnt, eller vila en stund. Avsluta för i dag om du har ont, läcker urin eller känner tyngd i underlivet. Kommer det tillbaka? Fråga vården. Ont i bröstet eller svårt att andas: ring 112.
+
+**När man har valt gummiband:**
+> Är det sprucket eller nött? Använd det inte. Prova i brösthöjd: det ska ta emot, men du ska orka tio lugna drag. Håll bandet i brösthöjd, aldrig framför ansiktet. Släpp det inte när det är spänt, och fäst det inte i en dörr eller möbel.
 
 **När hopp slås på:**
 > Vänta med hopp om du får ont, läcker urin eller känner tyngd i underlivet när du rör dig. Fråga då en fysioterapeut. Känns det bra? Börja med mjuk studs, och känn efter även dagen därpå. Det är helt okej att stanna vid mjuk studs.
@@ -331,12 +339,13 @@ Allt nedan är bara provat med påhittade kroppar i testerna. Gränserna i `CONF
 - [ ] Det känns naturligt att figuren är spegelvänd, och att kameran svänger i vägskälen
 - [ ] Tempona, musiken och rösten känns bra
 - [ ] Andetagen är lagom långa
+- [ ] Gummibandet: 15 sekunder räcker för att ta fram det, och kameran tappar inte bort kroppen under rörelsen
 
 ## Längre fram
 
 Förslag från en senare granskning, som inte är byggda. Prova kameran först.
 
-- **Verkligt motstånd:** en dragövning med gummiband och en tydligare trappa för varje rörelse, till exempel stöd, kroppsvikt, fler repetitioner och sedan vikt.
+- **Mer motstånd:** en tydligare trappa för varje rörelse, till exempel stöd, kroppsvikt, fler repetitioner och sedan vikt.
 - **Vardagsrörelser:** resa sig från en stol, kliva upp på ett lågt steg och gå med riktningsbyten.
 - **Egna anpassningar,** till exempel mindre böj i knäna eller alltid med stöd. Besluta först vad som får sparas, för spelet har ingen inloggning.
 - **Uppföljning:** fördelningen mellan promenad, kraft och lugn stund, och hur passen har känts.

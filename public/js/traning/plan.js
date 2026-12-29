@@ -34,13 +34,13 @@ const VARM = { promenad: { 120: ['marsch', 'axelrull', 'sidotapp', 'marsch'], 15
 /* Så många olika pass det finns av en sort och längd */
 export const varianter = ({ sort, minuter }) => (sort === 'lugn' ? 1 : { promenad: PROMENAD, kraft: KRAFT }[sort][minuter].pass.length);
 
-/* n = hur många sådana pass man har gjort förut, så att det blir olika varje gång. vagg = det finns en fri vägg. hopp = av, studs eller hopp. */
-export function planera(key, { n = 0, vagg = false, hopp = 'av' } = {}) {
+/* n = hur många sådana pass man har gjort förut, så att det blir olika varje gång. vagg = det finns en fri vägg. band = gummibandet är framme i dag. hopp = av, studs eller hopp. */
+export function planera(key, { n = 0, vagg = false, band = false, hopp = 'av' } = {}) {
   const p = las(key), { sort, minuter } = p, total = minuter * 60, bygg = delar => ({ ...p, total, delar }); if (sort === 'lugn') return bygg(lugnaDelar(minuter));
   const what = { promenad: PROMENAD, kraft: KRAFT }[sort][minuter], pick = what.pass[n % what.pass.length], delar = []; let at = 0; const add = (len, more) => { delar.push({ at, len, ...more }); at += len; };
   VARM[sort][what.varm].forEach(id => add(30, { fas: 'varm', id, easy: true }));
   if (sort === 'promenad') pick.forEach((id, i) => { add(60, { fas: 'pass', id, work: 60 }); add(30, { fas: 'pass', id: 'marsch', ...(what.vagval.includes(i + 1) && { val: 0 }) }); });
-  else pick.split(' ').forEach(w => { if (w === '|') return add(60, { fas: 'pass', id: 'marsch', val: 30, vila: true }); const val = w.endsWith('V'), id = val ? w.slice(0, -1) : w; add(60, { fas: 'pass', id: vagg && id === 'tahavning' ? 'vaggpress' : id, work: val ? 30 : 'niva', ...(val && { val: 30 }) }); });
+  else pick.split(' ').forEach(w => { if (w === '|') return add(60, { fas: 'pass', id: 'marsch', val: 30, vila: true }); const val = w.endsWith('V'), id = val ? w.slice(0, -1) : w; add(60, { fas: 'pass', id: vagg && id === 'tahavning' ? 'vaggpress' : band && id === 'dragned' ? 'bandisar' : id, work: val ? 30 : 'niva', ...(val && { val: 30 }) }); });
   if (hopp !== 'av') delar.forEach(d => { if (d.fas === 'pass' && d.id === (sort === 'kraft' ? 'tahavning' : 'knalyft')) d.id = 'studs'; });
   if (hopp === 'hopp') jumps(delar, what.varm, total);
   delar.push(...nedvarvning(at, what.varm - 120)); return bygg(delar);
