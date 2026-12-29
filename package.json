@@ -1,6 +1,6 @@
 {
   "name": "skutt",
-  "version": "5.0.2",
+  "version": "5.0.3",
   "description": "Kamerastyrt rörelsespel för hemmabruk",
   "private": true,
   "type": "module",

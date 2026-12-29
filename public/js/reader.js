@@ -215,8 +215,10 @@ export class PoseReader {
     if (this.lane !== 1) { this.side = this.lane; this.sideAt = t; }
     this.mid = Math.abs(o) < e - h ? this.mid + dt : 0; if (this.mid > c.PASS_REST) this.side = 1;
 
+    // Är kroppen orimligt kort har bilden tolkats fel, och då flyttas normalläget inte. Annars krymper det, och sedan går inga rörelser att känna igen.
+    const sane = !m.hips || m.body >= CONFIG.calibration.MIN_BODY;
     // Följ långsamt med om barnet glider framåt eller bakåt medan det står normalt
-    if (!this.jumping && !this.ducking && Math.abs(this.rise) < Math.min(0.05, jump * 0.45) && Math.abs(v) < 0.3) {
+    if (sane && !this.jumping && !this.ducking && Math.abs(this.rise) < Math.min(0.05, jump * 0.45) && Math.abs(v) < 0.3) {
       b.y += (m.y - b.y) * dt / 4;
       if (m.hips) b.hipY += (m.hipY - b.hipY) * dt / 4;
       if (m.feet === b.feet && !(Math.abs(m.leg) > 0.6) && Math.abs(m.body / b.body - 1) < 0.2) b.body += (m.body - b.body) * dt / 8;
@@ -224,7 +226,8 @@ export class PoseReader {
     /* Har barnet flyttat sig efter kalibreringen står det stilla på fel höjd. Då räknas varken hopp eller duckningar rätt,
        så normalläget flyttas dit. En djup duckning som hålls kvar ligger utanför REST_MAX.
        Uppåt är gränsen högre, för ingen kan sväva stilla i luften. Kroppslängden följer med om barnet gått närmare eller längre bort. */
-    if (this.restY === null || Math.abs(m.y - this.restY) > c.REST_RANGE * b.body) { this.restY = m.y; this.restSince = t; this.resting = false; }
+    if (!sane) this.restY = null;
+    else if (this.restY === null || Math.abs(m.y - this.restY) > c.REST_RANGE * b.body) { this.restY = m.y; this.restSince = t; this.resting = false; }
     else if (t - this.restSince > c.REST_AFTER && this.rise > -c.REST_MAX && this.rise < c.REST_UP && (this.resting || Math.abs(this.rise) > 0.045)) {
       if (!this.resting) { this.resting = true; this.rebased += one; }
       const k = Math.min(1, dt / 0.25); b.y += (m.y - b.y) * k; if (m.hips) b.hipY += (m.hipY - b.hipY) * k;
@@ -236,7 +239,7 @@ export class PoseReader {
        - lågt: för låg hela tiden i LOST_LOW sekunder utan att ryggen har växt. Ingen tunnel är i närheten av så lång.
        - högt: ingen kan sväva, så över normalläget i LOST_HIGH sekunder betyder att normalläget är för lågt
        Medianen blir nytt normalläge. */
-    this.wide.push({ t, rise: this.rise, y: m.y, hipY: m.hipY, body: m.body, hips: m.hips }); while (t - this.wide[0].t > c.LOST_LOW) this.wide.shift();
+    if (sane) this.wide.push({ t, rise: this.rise, y: m.y, hipY: m.hipY, body: m.body, hips: m.hips }); while (this.wide.length && t - this.wide[0].t > c.LOST_LOW) this.wide.shift();
     const out = duck * c.DUCK_END, last = s => { const l = this.wide.filter(p => t - p.t <= s); return l.length > 6 && t - l[0].t > s * 0.88 ? l : null; }, share = (l, f) => l.filter(f).length / l.length;
     const back = b.hipY - b.y, longer = l => l.every(p => p.hips) && (!b.hips || median(l.map(p => p.hipY - p.y)) > back * c.BACK_GROWN), low = p => p.rise < -out;
     const two = last(c.LOST_BASE / 2), four = last(c.LOST_BASE), all = last(c.LOST_LOW), up = last(c.LOST_HIGH); let why = '', l = null;
@@ -247,7 +250,7 @@ export class PoseReader {
     else if (four && share(four, p => p.rise > out) > c.LOST_SHARE) { why = 'hogt'; l = four; }
     if (l) {
       const of = k => median(l.map(p => p[k])); b.y = of('y');
-      if (share(l, p => p.hips) > 0.5) { b.hipY = of('hipY'); b.body = clamp(of('body'), b.body * 0.4, b.body * 2.5); b.feet = m.feet; }
+      if (share(l, p => p.hips) > 0.5) { b.hipY = of('hipY'); b.body = Math.max(CONFIG.calibration.MIN_BODY, clamp(of('body'), b.body * 0.4, b.body * 2.5)); b.feet = m.feet; }
       this.rebased += one; this.moved[why] += one; this.wide = []; this.past = []; this.jumping = this.ducking = false; this.duckFrames = 0; this.restY = null;
     }
     // För nära: höfterna syns inte, eller så är kroppen mycket större i bild än vid kalibreringen och fötterna är utanför

@@ -280,6 +280,16 @@ test('3-2-1 godtar aldrig en feltolkad kropp, och hoppen räknas efteråt', () =
   playChild(r, 12, () => 1, () => 0, t); r.zero(); playChild(r, 4, () => 1, s => (s % 2 < 0.5 ? 0.25 * Math.sin(s % 2 / 0.5 * Math.PI) : 0), t + 12); assert.equal(r.jumps, 2);
 });
 /* Långsam spårning. fn(sekunder) = kroppens läge, start = när rörelsen börjar, seen = så känns den igen. Svarar med sekunder i genomsnitt från att den börjar, null om någon missas. */
+test('feltolkade bilder mitt i rundan krymper aldrig kroppen, och hoppen räknas efteråt', () => {
+  const at = o => ({ x: 0.5, y: 0.3, hipY: 0.54, hips: true, feet: false, aspect: 4 / 3, body: 0.6, ...o });
+  for (const bad of [{ y: 0.1, hipY: 0.12, body: 0.05 }, { y: 0.75, hipY: 0.77, body: 0.05 }, { y: 0.75, hipY: 0.7, body: -0.12 }]) {
+    const r = new PoseReader(); let t = 0; r.setBase(at()); r.setLimits({ jump: 0.08, duck: 0.18, lane: 0.26 });
+    const play = (sec, o) => { for (const end = t + sec; t < end; t += 1 / 8) r.update(at(o), t, 1 / 8); };
+    for (let i = 0; i < 4; i++) { play(4); play(12, bad); assert.ok(r.base.body > 0.55, `kroppen blev ${r.base.body}`); }
+    play(3); const before = r.jumps; play(0.3, { y: 0.21, hipY: 0.45 }); play(0.5); assert.equal(r.jumps, before + 1);
+  }
+});
+
 const slowly = (fps, fn, start, seen, n = 200) => { let sum = 0; for (let i = 0; i < n; i++) { const r = calibrated(1); r.setLimits({ jump: 0.08, duck: 0.18, lane: 0.15 }); let at = null; for (let t = i / n / fps; t < start + 2 && at === null; t += 1 / fps) if (seen(r.update(person({ noise: 0.003, ...fn(t) }), 10 + t, 1 / fps)) && t > start) at = t; if (at === null) return null; sum += at - start; } return sum / n; };
 test('långsam spårning: rörelserna känns igen på första möjliga bild', () => {
   const at = f => [slowly(f, hop(0.2, 0.8), 1, e => e.jumped), slowly(f, t => ({ down: t < 1 ? 0 : Math.min(0.3, t - 1) }), 1, e => e.ducking), slowly(f, t => ({ x: t < 1 ? 0 : Math.min(0.38, 0.95 * (t - 1)) }), 1, e => e.lane === 2)], [jump, duck, step] = at(7.5);
