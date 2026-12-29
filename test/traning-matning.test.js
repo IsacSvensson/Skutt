@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { measure } from '../public/js/reader.js';
-import { Grund, matt } from '../public/js/traning/matt.js';
+import { Grund, matt, plats } from '../public/js/traning/matt.js';
 import { Steg } from '../public/js/traning/steg.js';
 import { Reps } from '../public/js/traning/reps.js';
-import { Plats, Val } from '../public/js/traning/val.js';
+import { Fraga, Plats, Val } from '../public/js/traning/val.js';
 import { RORELSER } from '../public/js/traning/rorelselista.js';
 import { LANGD, hallning, led, leder, rorelse, stallning, YOGA } from '../public/js/traning/hallningar.js';
 import { ASPECT, kropp, slump } from './skelett.mjs';
@@ -59,6 +59,14 @@ test('ett val kräver att man står kvar, och mitten är där man stod', () => {
 });
 test('den som går ur bild väljer ingenting, och inget läses under väntan', () => {
   const v = new Val({ hold: [2, 4, 2], wait: 4, from: 0 }); for (let t = 0; t < 3.9; t += 0.1) assert.equal(v.add(0.5, 0.1), false); assert.equal(v.side, null); v.add(0.5, 0.2); v.add(0.5, 1.5); assert.equal(v.add(null, 0.1), false); assert.equal(v.k, 0); assert.equal(v.add(0, 1), false); assert.equal(v.side, 0); assert.equal(v.add(0, 4), true); assert.equal(v.pick, 0);
+});
+test('en fråga läses först när man står still, och mitten blir där man står', () => {
+  const f = new Fraga({ hold: [2, 4, 2], wait: 4 }), run = (x, s) => { let done = false; for (let t = 0; t < s - 1e-9; t += 0.05) done = f.add(typeof x === 'function' ? x(t) : x, 0.05) || done; return done; };
+  assert.equal(run(0.8, 3.9), false); assert.equal(f.val, null, 'inget läses medan man läser'); run(t => 0.8 + t * 0.3, 3); assert.equal(f.val, null, 'den som går får ingen mitt'); run(1.7, 2); assert.ok(f.val); assert.equal(f.side, 0);
+  run(1.35, 1); assert.equal(f.side, -1); assert.equal(f.pick, null); run(null, 0.1); assert.equal(f.val, null, 'ur bild börjar om'); run(1.35, 1.7); assert.equal(f.side, 0); assert.equal(run(1.7, 2.2), true); assert.equal(f.pick, 1);
+});
+test('kalibreringen vill ha fötterna och plats för händerna', () => {
+  const m = { feet: true, hips: true, y: 0.3, body: 0.4 }; assert.equal(plats(m), ''); assert.match(plats({ ...m, feet: false }), /fötterna/); assert.match(plats({ ...m, y: 0.1 }), /ovanför huvudet/);
 });
 test('sidokliv flyttar sig mindre än ett val', () => {
   const k = kropp({ random: slump(1) }), g = grund(k), x0 = matt(k.still(), ASPECT, g).x; for (const id of ['sidokliv', 'marsch', 'sidolyft']) for (let b = 0; b < 8; b += 0.1) assert.ok(Math.abs(matt(k.gor(id, b, 0), ASPECT, g).x - x0) < 0.3);

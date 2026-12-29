@@ -23,3 +23,15 @@ export class Val {
   get need() { return this.side === null ? null : this.hold[this.side + 1] ?? null; }
   get k() { return this.pick !== null ? 1 : this.need ? Math.min(1, this.held / this.need) : 0; }
 }
+
+/* En fråga på skärmen, i pausen och efter passet. Den som kommer gående får först ställa sig till rätta: där man står still blir mitten, och därifrån räknas stegen åt sidorna.
+   wait = sekunder innan något alls läses. Går man ur bild börjar det om, så ingen svarar av misstag. */
+export class Fraga {
+  constructor({ hold, wait = 0 }) { Object.assign(this, { hold, wait, t: 0, val: null, past: [] }); }
+  add(x, dt) {
+    this.t += dt; if (x === null) { this.val = null; this.past = []; return false; } if (this.t < this.wait) return false;
+    if (this.val) return this.val.add(x, dt); this.past.push({ t: this.t, x }); while (this.t - this.past[0].t > V.still + 0.3) this.past.shift();
+    const xs = this.past.map(p => p.x); if (this.t - this.past[0].t >= V.still && Math.max(...xs) - Math.min(...xs) < V.ror) this.val = new Val({ hold: this.hold, from: median(xs) }); return false;
+  }
+  get side() { return this.val?.side ?? null; } get k() { return this.val?.k ?? 0; } get pick() { return this.val?.pick ?? null; }
+}

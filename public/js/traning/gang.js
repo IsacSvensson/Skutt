@@ -77,6 +77,8 @@ export class Gang {
     if (this.sort === 'lugn') { const rest = d.len - this.into; if (this.i + 1 >= this.delar.length) return null; d.len = this.into; for (const q of this.delar.slice(this.i + 1)) q.at -= rest; this.total -= rest; this.skipped++; return was; }
     if (was.rest || this.marsch) return null; this.marsch = true; this.skipped++; return was;
   }
+  /* Lättaste varianterna resten av passet */
+  lighten() { this.level = this.slotLevel = this.top = 0; this.vagval = null; if (this.now) this.now = this.what(); }
   /* Avsluta lugnt: direkt till nedvarvningen. I en lugn stund till den sista ställningen. */
   calm() {
     if (this.done || this.fas === 'ned' || this.ended) return false; this.ended = 'lugnt'; this.vagval = null; this.del.len = Math.max(0.001, this.into);

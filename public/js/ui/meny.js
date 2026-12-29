@@ -8,9 +8,10 @@ import { game, resetRound } from '../game.js';
 import { choice, setMode, show, showError } from './skarm.js';
 import { people, showFace, showTurns } from './spelare.js';
 import { calibration, keepAwake } from './kalibrering.js';
+import { traning } from '../traning/lage.js';
 
 export function leaveCamera() { calibration.stop(); game.byCamera = false; closeCamera(); reader.base = null; keepAwake(false); }
-export function goMenu() { leaveCamera(); showError('menyFel', ''); show('ovaIgen', !!people.who.limits); setMode('meny'); resetRound({ auto: true }); }
+export function goMenu() { traning.stop(); leaveCamera(); showError('menyFel', ''); show('ovaIgen', !!people.who.limits); setMode('meny'); resetRound({ auto: true }); }
 document.querySelectorAll('input[name=lage]').forEach(r => { r.onchange = () => { show('tidVal', choice('lage') === 'tid'); show('extraRad', choice('lage') === 'fjall'); }; });
 
 /* Kortet för den tredje superkraften. På skateboard byts färdmedlet mot en manual. */

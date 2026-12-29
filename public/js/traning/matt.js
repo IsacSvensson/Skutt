@@ -29,3 +29,9 @@ export function matt(p, aspect, g) {
   m.lean = hips ? mid('axel', 'x') - mid('hoft', 'x') : 0;
   return m;
 }
+
+/* Syns hela kroppen, och får händerna plats ovanför huvudet? Svarar med vad som behöver ändras, eller en tom text. m = måtten från measure() i reader.js. */
+export function plats(m) {
+  if (!m.feet || !m.hips) return 'Backa lite, så att fötterna också syns.';
+  return m.y - T.mat.arm * m.body < 0 ? 'Backa lite, eller vinkla upp kameran. Händerna ska få plats ovanför huvudet.' : '';
+}

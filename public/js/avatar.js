@@ -96,9 +96,10 @@ function plant(p, { yaw, hip, front, back }, B, R, hipY) {
 }
 
 /* Fötternas nedslag sedan förra bilden: [x, sida], där sidan är −1 eller 1 gånger figurens storlek. Används för spår och damm. */
-export const steps = [];
+export const steps = [], grounded = { L: true, R: true };
 
-/* p = { x, y, vx, air 0-1, airT, duck, stumble, fly, spin, turn, ride, cadence, auto, idle } och det som scener kan ändra, se freeBody i spel/lage.js */
+/* p.stand = en färdig hållning från traning/hallningar.js. Då gäller bara den, från fötterna till fingertopparna.
+   p = { x, y, vx, air 0-1, airT, duck, stumble, fly, spin, turn, ride, cadence, auto, idle } och det som scener kan ändra, se freeBody i spel/lage.js */
 export function updateAvatar(dt, p) {
   const s = body, live = performance.now() - real.at < 500 && !p.auto, fly = p.fly ?? 0, { air, duck } = p;
   c.p = p; c.t += dt; steps.length = 0;
@@ -111,7 +112,7 @@ export function updateAvatar(dt, p) {
 
   // 1. Hållningarna läggs på varandra
   wear(p.idle ? 'vila' : 'spring', 1); if (w) wear(R.pose ?? rideKind, w);
-  if (p.idle) { gestures(dt); } else { gesture = null; gestureAt = c.t + 1.2; }
+  if (p.idle && !p.stand) { gestures(dt); } else { gesture = null; gestureAt = c.t + 1.2; }
   const late = p.airT > 0 ? smooth(0.55, 0.92, p.airT) : 0, up = Math.min(1, air * 2.2);
   wear('hoppa', up * (1 - 0.8 * w), up * (1 - B)); wear('falla', up * late * (1 - 0.8 * w), up * late * (1 - B)); if (B) wear('ollie', 0, up * B);
   wear('ducka', duck * (1 - B)); if (B) wear('hukad', 0, duck * B); if (fly) wear('flyga', fly);
@@ -119,8 +120,9 @@ export function updateAvatar(dt, p) {
   if (p.stumble > 0.02) { const k = Math.min(1, p.stumble * 1.6), flail = c.t * 23; for (const n of SIDES) { four.set([1.7 + 0.9 * Math.sin(flail + sign[n]), 0.5, 1.4, 0.7]); blend(arms[n], four, k * 0.85); } trunk[0] += 0.3 * k * Math.sin(p.stumble * 9); trunk[3] -= 0.3 * k; }
 
   // 2. Spelarens riktiga leder. Benen följer först när hen faktiskt lyfter eller flyttar benet, annars springer de.
-  const k = damp(p.idle ? 11 : 26, dt), keep = 1 - fly;
-  for (const n of SIDES) {
+  const k = damp(p.idle ? 11 : 26, dt), keep = 1 - fly, st = p.stand;
+  if (st) { for (const name in s.dirs) { s.dirs[name].copy(st.dirs[name]); s.weights[name] = 0; } for (const n of SIDES) s.foot[n] = st.foot[n]; }
+  else for (const n of SIDES) {
     const L = legs[n], A = arms[n], sg = sign[n], thigh = real.limbs['thigh' + n], lift = live && thigh ? smooth(0.3, 0.65, Math.acos(clamp(-thigh.y, -1, 1))) * (1 - 0.8 * duck) : 0;
     for (let i = 0; i < 4; i++) {
       const name = (i === 0 ? 'thigh' : i === 1 ? 'shin' : i === 2 ? 'uarm' : 'farm') + n, target = i === 0 ? swing(L[0], sg * L[2]) : i === 1 ? swing(L[0] - L[1], sg * L[2] * 0.3) : i === 2 ? swing(A[0], sg * A[2]) : swing(A[0] + A[1], sg * A[3]), r = live ? real.limbs[name] : null;
@@ -129,8 +131,8 @@ export function updateAvatar(dt, p) {
     }
     s.foot[n] += (mix(L[3], -0.5, s.weights['thigh' + n]) - s.foot[n]) * k;
   }
-  tmp.set(trunk[1], Math.cos(trunk[0]), -Math.sin(trunk[0])); if (live && real.torso) tmp.lerp(real.torso, (0.75 - 0.35 * duck) * (1 - 0.6 * w) * (1 - B) * keep * (1 - own)); s.torso.lerp(tmp, k).normalize();
-  tmp.set(1, 0, trunk[2]); if (live && real.shoulders) tmp.lerp(real.shoulders, (1 - w) * (1 - own)); s.shoulders.lerp(tmp, k).normalize();
+  tmp.set(trunk[1], Math.cos(trunk[0]), -Math.sin(trunk[0])); if (live && real.torso) tmp.lerp(real.torso, (0.75 - 0.35 * duck) * (1 - 0.6 * w) * (1 - B) * keep * (1 - own)); st ? s.torso.copy(st.torso) : s.torso.lerp(tmp, k).normalize();
+  tmp.set(1, 0, trunk[2]); if (live && real.shoulders) tmp.lerp(real.shoulders, (1 - w) * (1 - own)); st ? s.shoulders.copy(st.shoulders) : s.shoulders.lerp(tmp, k).normalize();
   // I sidled på brädan vrids kroppen, men huvudet tittar framåt
   const board = B ? rideBoard(dt, p, air, duck) : null, turned = board ? (board.yaw + (p.steer ?? clamp(-p.vx * 0.045, -0.35, 0.35))) * B : 0; neck = board ? -turned * 0.86 : neck * (1 - damp(12, dt));
   tmp.set(1, 0, 0); if (live && real.head) tmp.copy(real.head); s.head.lerp(tmp.applyAxisAngle(UP, neck), damp(12, dt)).normalize(); s.up += (trunk[6] - s.up) * k;
@@ -139,14 +141,15 @@ export function updateAvatar(dt, p) {
   let hipY = 0; for (const n of SIDES) { const a = s.foot[n]; hipY = Math.max(hipY, -(s.dirs['thigh' + n].y * LEN.thigh + s.dirs['shin' + n].y * LEN.shin) + LEN.foot * Math.cos(a) + (a < 0 ? 0.17 * Math.sin(Math.min(1.4, -a)) : 0.07 * Math.sin(a))); }
   hipY += s.up * (1 - Math.min(1, air * 3)) * (1 - w); s.hip = hipY;
   let hipX = 0, hipZ = 0; s.toe.L = s.toe.R = s.sole.L = s.sole.R = 0;
-  if (board) [hipX, hipY, hipZ] = plant(p, board, B, R, hipY); s.hip = hipY;
+  if (board) [hipX, hipY, hipZ] = plant(p, board, B, R, hipY); if (st) { hipX = st.hip.x; hipY = st.hip.y; hipZ = st.hip.z; s.toe.L = st.toe.L; s.toe.R = st.toe.R; } s.hip = hipY;
   parts.torso.position.set(hipX, hipY, hipZ); orient(parts.torso, s.shoulders, s.torso); chest.copy(s.torso).multiplyScalar(LEN.torso - 0.08).add(parts.torso.position);
   for (const n of SIDES) {
     const chain = (upper, lower, len) => { parts[upper].position.copy(spot); parts[upper].quaternion.setFromUnitVectors(DOWN, s.dirs[upper]); parts[lower].position.copy(spot).addScaledVector(s.dirs[upper], len); parts[lower].quaternion.setFromUnitVectors(DOWN, s.dirs[lower]); };
     spot.copy(chest).addScaledVector(s.shoulders, sign[n] * LEN.shoulder); chain('uarm' + n, 'farm' + n, LEN.uarm);
     spot.set(hipX + sign[n] * LEN.hip, hipY, hipZ); chain('thigh' + n, 'shin' + n, LEN.thigh);
     parts['foot' + n].position.copy(parts['shin' + n].position).addScaledVector(s.dirs['shin' + n], LEN.shin); parts['foot' + n].quaternion.setFromEuler(twist.set(s.foot[n], sign[n] * -0.1 * (1 - B) + s.toe[n], 0)); if (s.sole[n]) parts['foot' + n].quaternion.premultiply(slant.setFromAxisAngle(tmp3.set(Math.cos(board.yaw), 0, Math.sin(board.yaw)), s.sole[n]));
-    if (!p.idle && !w && air < 0.05 && !fly && own < 0.5) { const f = n === 'L' ? 0 : 0.5; if (Math.floor(was - f) !== Math.floor(c.g - f)) steps.push([p.x + sign[n] * LEN.hip * (p.size ?? 1), sign[n] * (p.size ?? 1)]); }
+    if (st) { if (st.down[n] && !grounded[n]) steps.push([p.x + parts['foot' + n].position.x, sign[n]]); grounded[n] = st.down[n]; }
+    else if (!p.idle && !w && air < 0.05 && !fly && own < 0.5) { const f = n === 'L' ? 0 : 0.5; if (Math.floor(was - f) !== Math.floor(c.g - f)) steps.push([p.x + sign[n] * LEN.hip * (p.size ?? 1), sign[n] * (p.size ?? 1)]); }
   }
   tmp3.copy(s.torso).lerp(UP, 0.72).normalize(); parts.head.position.copy(chest).addScaledVector(s.torso, 0.085); orient(parts.head, s.head, tmp3);
 
@@ -161,7 +164,7 @@ export function updateAvatar(dt, p) {
 
   // 5. Huvudet och blicken
   const face = attention(dt, p); s.look += (face.yaw - s.look) * damp(7, dt); s.nodding = (s.nodding ?? 0) + (face.pitch - (s.nodding ?? 0)) * damp(7, dt);
-  const free = live && real.head ? 0.45 : 1; parts.head.rotateY(-(trunk[4] * (1 - face.k) + s.look) * free + yaw * -0.35); parts.head.rotateX(-trunk[3] * free + s.nodding); parts.head.rotateZ(-trunk[5] * free);
+  const free = live && real.head ? 0.45 : 1; parts.head.rotateY(-(trunk[4] * (1 - face.k) + s.look) * free + yaw * -0.35); parts.head.rotateX(-trunk[3] * free + s.nodding - (st?.nod ?? 0)); parts.head.rotateZ(-trunk[5] * free);
   me.face.look(face.k ? -(face.toYaw - s.look) / 0.55 : -trunk[4] * 0.9 - p.vx * 0.05, face.k ? -(face.toPitch - s.nodding) / 0.5 : -0.1 + trunk[3] * 0.3);
   me.face.feel(p.mood ?? feeling(p, air, duck, fly)); me.face.update(dt, p.idle ? 0 : 5 * Math.sin(c.g * Math.PI * 4));
   if (!p.idle && me.face.mood === 'bus' && Math.random() < dt * 0.4) me.face.wink();

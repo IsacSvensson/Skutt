@@ -21,7 +21,7 @@ export function blanda(o, to, k) { for (const n of TRUNK) o[n] = mix(o[n], to[n]
 const frac = v => v - Math.floor(v), hump = v => sin(PI * clamp(v, 0, 1)), sgn = s => (s === 'H' ? 1 : -1), other = s => (s === 'H' ? 'V' : 'H');
 const arm = (o, s, a, b, c, d, k = 1) => { const q = o[s]; q.a = mix(q.a, a, k); q.b = mix(q.b, b, k); q.c = mix(q.c, c, k); q.d = mix(q.d, d, k); };
 const both = (o, ...v) => { arm(o, 'H', ...v); arm(o, 'V', ...v); };
-const UP = [2.95, 0.12, 0.55, 0.36], LEVEL = [1.57, 0.02, 7, 7], GUARD = [0.35, 2.1, 0.3, -0.35], RACK = [0.3, 2.55, 0.9, 0.25], FRONT = [1.45, 0.12, 0.12, -0.05], CHEST = [0.62, 1.75, 0.35, -0.75];
+const UP = [2.9, 0.15, 1.05, 0.62], LEVEL = [1.57, 0.02, 7, 7], GUARD = [0.35, 2.1, 0.3, -0.35], RACK = [0.3, 2.55, 0.9, 0.25], FRONT = [1.45, 0.12, 0.12, -0.05], CHEST = [0.62, 1.75, 0.35, -0.75];
 /* Ned och upp igen, med stopp längst ner. down och up = slutet på de båda delarna, som andel av varvet */
 const dip = (u, down, hold, up) => { const t = frac(u); return t < down ? smooth(0, down, t) : t < hold ? 1 : 1 - smooth(hold, up, t); };
 /* Går på stället: en fot i taget, ett steg per slag. Motsatt arm går fram. */
@@ -91,7 +91,7 @@ export const YOGA = {
   famnen(o, g, k, t, e) { const low = e < 0 ? 0.55 : 0; both(o, 1.3 - low, 0.55, 0.12, -1.35); both(o, 1.5 - low, 0.1, 4.5, 4.5, k); o.H.b += 0.12 * (1 - k); },
   vagga(o, g, k, t, e) { const w = sin(2 * PI * t), r = e < 0 ? 0.6 : 1; wide(o, 0.21); o.hx = 0.095 * w * r; o.hy -= 0.045 + 0.02 * Math.abs(w); o.lean = -0.05 * w * r; both(o, 0.15, 0.3, 0.45, 0.35); o.H.c += 0.25 * w * r; o.V.c -= 0.25 * w * r; },
   strackning(o, g, k, t, e) { both(o, ...(e < 0 ? [1.5, 0.1, 2.4, 2.4] : UP), 0.55 + 0.45 * k); o.hy += 0.002 * k; },
-  sidostrackning(o, g, k, t, e) { const s = g >= 0 ? 'V' : 'H', near = other(s); wide(o, 0.15); o.lean = g * (e < 0 ? 0.13 : 0.24 + 0.04 * (1 - k)); o.hx = -g * 0.045; o.hy -= 0.012; hips(o, near); if (e < 0) hips(o, s); else arm(o, s, 3.0, 0.1, -0.3, -0.62); },
+  sidostrackning(o, g, k, t, e) { const s = g >= 0 ? 'V' : 'H', near = other(s); wide(o, 0.15); o.lean = g * (e < 0 ? 0.13 : 0.24 + 0.04 * (1 - k)); o.hx = -g * 0.045; o.hy -= 0.012; hips(o, near); if (e < 0) hips(o, s); else arm(o, s, 2.9, 0.2, 0.95, 0.3); },
   krigare(o, g, k, t, e) { const s = g >= 0 ? 'H' : 'V', far = other(s), w = e < 0 ? 0.25 : 0.33; wide(o, w); Object.assign(o[s], { yaw: 1.25, knee: 1.5 }); Object.assign(o[far], { yaw: 0.25, knee: 0.4 }); o.hy -= (e < 0 ? 0.05 : 0.1) + 0.012 * (1 - k); o.hx = g * (e < 0 ? 0.05 : 0.1); if (e < 0) hips(o); else both(o, ...LEVEL); },
   gudinnan(o, g, k, t, e) { wide(o, e < 0 ? 0.24 : 0.31); for (const s of ['H', 'V']) Object.assign(o[s], { yaw: 0.8, knee: 1.5 }); o.hy -= (e < 0 ? 0.07 : 0.135) + 0.015 * (1 - k); if (e < 0) namaste(o); else both(o, 1.75, 1.35, 6, 0.35); },
   stolen(o, g, k, t, e) { const d = e < 0 ? 0.09 : 0.15 + 0.012 * (1 - k); wide(o, 0.11); o.hy -= d; o.hz = -d * 0.8; o.tilt = e < 0 ? 0.35 : 0.42; if (e < 0) both(o, 0.55, 0.4, 0.14, 0.02); else both(o, 1.75, 0.1, 0.14, 0.08); o.nod = 0.15; },

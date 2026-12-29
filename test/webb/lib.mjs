@@ -75,3 +75,22 @@ export const forward = (page, state, max = 90) => page.evaluate(([state, max]) =
 export const mode = (page, m, timeout = 20000) => page.waitForFunction(m => document.body.dataset.lage === m, m, { timeout });
 export async function newPlayer(page, name) { await page.click('#nySpelare'); await page.fill('#nyNamn', name); await page.click('#nySpara'); await mode(page, 'meny'); }
 export const hands = async (page, m) => { await page.waitForTimeout(1300); await page.evaluate(() => { P.up = true; }); await page.waitForFunction(m => m === 'räknar' ? skutt.calibration.running : document.body.dataset.lage === m, m, { timeout: 8000 }); await page.evaluate(() => { P.up = false; }); };
+
+/* ---------- Träningen ----------
+   En påhittad kropp som gör som figuren visar. Tiden spelas fram utan att rita, så ett pass på tio minuter tar några sekunder.
+   T.kor(sekunder, { x, borta, still, visa, tid }) = x är sidsteget i kroppslängder, + åt höger, tid = sluta när passet har kommit så långt. Svarar när tiden har gått, eller när läget har bytts. */
+export const trana = page => page.evaluate(async () => {
+  const H = await import('/js/traning/hallningar.js'), { pass } = await import('/js/traning/pass.js'), { andning } = await import('/js/traning/stallningar.js'), { RORELSER } = await import('/js/traning/rorelselista.js'), S = skutt, o = H.hallning(), r = H.leder(), n = () => (Math.random() + Math.random() - 1) * 0.003;
+  const POINTS = { axel: [12, 11], armbage: [14, 13], hand: [16, 15], hoft: [24, 23], kna: [26, 25], ankel: [28, 27] }, size = 0.36;
+  const points = x => { H.led(o, r); const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.25, z: 0, visibility: 0.95 })); for (const k in POINTS) POINTS[k].forEach((i, j) => { const q = r.at[k + 'HV'[j]]; lm[i] = { x: 0.5 - (-q.x * size + x * 0.33) / (4 / 3) + n(), y: 0.7 - q.y * size + n(), z: 0, visibility: 0.95 }; }); return lm; };
+  S.tracker.landmarker = null; S.loop.held = true;
+  window.T = { pass, x: 0, slag: 0, per: {}, kor(time, { x = 0, borta = false, still = false, visa = false, tid = null } = {}) {
+    const mode = S.ui.mode, dt = 1 / 20;
+    for (let t = 0; t < time && S.ui.mode === mode; t += dt) {
+      const g = pass.gang; if (S.ui.mode === 'pass' && pass.count <= 0 && !borta && RORELSER[g.now.id]?.mat === 'steg') { T.slag += g.bpm * dt / 60; const q = T.per[g.now.id + g.now.v] ??= [0, 0]; q[0] += g.bpm * dt / 60; T.nu = q; } else T.nu = null; const had = pass.steps; T.x += (x - T.x) * 0.25; if (still || S.ui.mode !== 'pass' || pass.count > 0) H.nolla(o); else if (g.now.yoga) H.stallning(o, g.now.id, g.now.g, andning(g.into, g.del.breath), g.into / 10); else H.rorelse(o, g.now.id, g.beat - g.moveBeat, g.now.v, g.now.per, g.now.half);
+      if (pass.camera) if (borta) { S.tracker.seenAt = -1e9; S.traning.lost(dt); } else { S.tracker.landmarks = points(T.x); S.tracker.seenAt = performance.now(); S.traning.seen(dt); if (T.nu) T.nu[1] += pass.steps - had; }
+      S.loop.tick(dt, performance.now(), false); if (tid && pass.gang.t >= tid) break;
+    }
+    if (visa) S.loop.tick(0.001, performance.now(), true); return S.ui.mode;
+  } };
+});

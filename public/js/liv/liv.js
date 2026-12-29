@@ -37,11 +37,11 @@ export function updateLife(dt, game, player, dist) {
   cheer(game.auto ? 0.22 : clamp(Math.max(joy * 1.6, game.streak / 22, game.scene ? 0.35 : 0), 0, 1), dt);
 
   const calm = !game.auto && !game.scene && !game.power && !game.ride && !game.grind && !game.bossDue, next = director.update(dt, { calm, show: !!act, flock: flockHere(), weather: !!passing() });
-  if (next === 'show') startShow(); else if (next === 'weather') startWeather(); else if (next === 'flock' && !landFlock(game)) director.flock = 1.5;       // trångt just nu, försök snart igen
+  if (next === 'show') { if (!game.lugnt || env.name !== 'musik') startShow(); } else if (next === 'weather') { if (!game.lugnt) startWeather(); } else if (next === 'flock' && !landFlock(game)) director.flock = 1.5;       // trångt just nu, försök snart igen
   if (game.scene) endWeather(); moveSky(dt, { calm, loud: !game.auto });
   moveFlock(dt, dist, game, player, !!game.scene || !!game.power);
   if (act) { act.t += dt; if (act.t >= act.time || act.m.play(act.t, dt, { loud: !game.auto, dist, speed: game.speed, player, game })) endShow(); }
 }
 /* Mellan rundorna är vägen tom. På resultatskärmen hejar djuren, mest när det blev rekord. */
 export function restLife(dt, joyful) { cheer(joyful, dt); if (act || flockHere() || passing()) clearLife(); }
-function clearLife() { endShow(); hideFlock(); clearSky(); }
+export function clearLife() { endShow(); hideFlock(); clearSky(); }

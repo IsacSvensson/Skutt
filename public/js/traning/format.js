@@ -27,3 +27,8 @@ export function cleanSettings(b, old = STANDARD, fail = stop) {
 /* Filen man sparar sin historik i. Den innehåller inget namn. */
 export const tillFil = (settings, passes) => ({ app: 'skutt', format: 1, exportedAt: new Date().toISOString(), settings, passes });
 export function franFil(b, fail = stop) { if (!b || b.app !== 'skutt' || b.format !== 1 || !Array.isArray(b.passes) || b.passes.length > MEST) fail('filen'); return { settings: b.settings ? cleanSettings(b.settings, STANDARD, fail) : null, passes: b.passes.map(p => cleanPass(p, fail)) }; }
+/* Minuterna per vecka. Bara veckor med pass är med, så ingen tom vecka pekas ut. */
+export function veckor(passes, most = 8) {
+  const out = new Map(); for (const p of passes) { const d = new Date(p.startedAt); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); const key = d.toDateString(); if (!out.has(key)) { if (out.size === most) break; out.set(key, { start: d.getTime(), min: 0 }); } out.get(key).min += p.seconds / 60; }
+  return [...out.values()].reverse().map(w => ({ ...w, min: Math.max(1, Math.round(w.min)) }));
+}

@@ -153,7 +153,7 @@ Marschen på 30 sekunder ser ut så här:
 
 | Sekund | Vad som händer |
 |---|---|
-| 0 | *Vägen delar sig snart*. Kameran glider bakom figuren. |
+| 0 | *Vägskäl snart*. Kameran glider bakom figuren. |
 | 6 | Tre vägar: **Lugnare**, **Som nu**, **Mer**. *Kliv till din väg*. |
 | 6–20 | Står man 1,5 sekunder på en sida är vägen vald. Ringen visar hur långt det är kvar. |
 | 20 | Den som inte valde fortsätter som nu, utan kommentar. |
@@ -234,7 +234,7 @@ Två minuter, i slutet av alla promenader och kraftpass och efter *Avsluta lugnt
 | 1 | 10 lugnt | 10 lätt | 10 lagom ↑ | 10 lätt | lugn 5 |
 | 2 | 20 lugnt ↑ | 10 lätt | 20 lugnt | 10 lätt | lugn 5 |
 | 3 | 20 lagom ↑ | 10 lätt | 20 lagom | 10 lagom ↑ | lugn 10 |
-| 4 | 20 raskt ↑ | 10 lagom | 20 raskt | 10 lagom | lugn 10 |
+| 4 | 20 lagom | 10 lagom | 20 raskt ↑ | 10 lagom | lugn 10 |
 | 5 | 20 raskt | 20 lätt ↑ | 20 raskt | 20 lätt | lugn 15 |
 | 6 | 30 lagom ↑ | 20 lätt | 30 lagom | 20 lagom ↑ | lugn 15 |
 
@@ -285,7 +285,7 @@ Läget är ett eget läge i gränssnittet, inte en scen i en runda. Allt ligger 
 | `matt.js` | Mått ur kamerabilden mot ett fast normalläge |
 | `steg.js`, `reps.js`, `val.js` | Stegräknare, repetitioner och trevägsval |
 | `rorelselista.js`, `plan.js`, `gang.js` | Rörelserna, passen och passets gång |
-| `resa.js`, `format.js` | Resan, nästa förslag och formatet som sparas |
+| `resa.js`, `format.js` | Resan, nästa förslag, formatet som sparas och minuterna per vecka |
 | `stallningar.js` | Lugna stunden: texter, andetag och vad kameran ser |
 | `hallningar.js` | Figurens hållning i varje rörelse |
 | `latar.js`, `musik.js` | Låtarna, och schemat som spelar dem |
@@ -305,12 +305,12 @@ De fem första raderna är utan `three.js` och `document` och testas i Node. All
 ## Byggsteg
 
 - [x] 1. Mätningen: steg, repetitioner och trevägsval, med tester
-- [ ] 2. Första promenaden på 10 minuter, från meny till sparat pass
-- [ ] 3. Kraftpasset på 10 minuter
-- [ ] 4. Längre pass, historik, export och import
-- [ ] 5. Resan och nästa förslag
-- [ ] 6. Lugna stunden
-- [ ] 7. Hopp, `README.md`, `ARKITEKTUR.md` och versionsnummer
+- [x] 2. Första promenaden på 10 minuter, från meny till sparat pass
+- [x] 3. Kraftpasset på 10 minuter
+- [x] 4. Längre pass, historik, export och import
+- [x] 5. Resan och nästa förslag
+- [x] 6. Lugna stunden
+- [x] 7. Hopp, `README.md`, `ARKITEKTUR.md` och versionsnummer
 
 ## Inte provat framför en riktig kamera
 
@@ -327,12 +327,5 @@ Allt nedan är bara provat med påhittade kroppar i testerna. Gränserna i `CONF
 
 ## Källor
 
-**Lästa i sin helhet eller i relevanta delar:**
-
 - [CADENCE-Adults, 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6337834/): ungefär 100 steg i minuten motsvarar måttlig ansträngning och 130 hög, för personer mellan 21 och 40 år. Det är mätt vid gång på band. Marsch på stället kan vara annorlunda.
-- [Bø med flera, 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10238337/): det finns få studier om träning och framfall efter förlossning. Artikeln avråder inte från träning, men den som har besvär kan börja lågintensivt, utan löpning och hopp.
-
-**Inte lästa,** eftersom de inte gick att öppna när planen skrevs. Säkerhetstexterna bör jämföras med dem innan läget publiceras:
-
-- [1177 om att röra på sig efter förlossningen](https://www.1177.se/barn--gravid/forlossning/efter-forlossningen/att-trana-och-rora-pa-sig-efter-forlossningen/)
-- [Goom, Donnelly och Brockwell, 2019, om löpning efter förlossning](https://athleticsni.org/download/files/Returning_to_running_postnatal_guideline_for_medical_health_and_fitness_professionals_managing_this_population.05.pdf)
+**Inte jämförda än:** säkerhetstexterna bör jämföras med råden på 1177 innan läget publiceras. 1177 gick inte att öppna när planen skrevs.

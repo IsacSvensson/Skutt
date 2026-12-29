@@ -38,6 +38,7 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `bradan/` | Skateboarden: reglerna för ramper, räcken och manual, brädan och hur figuren står på den |
 | `boss/` | Bossarnas regler, anfall, former och personligheter |
 | `gavor/` | Frågebubblorna: jätten, magneten, skölden, hjärtat och den hemliga porten |
+| `traning/` | Träningen för vuxna: ett eget läge vid sidan av rundorna. Filerna beskrivs i `TRANING.md`. |
 | `portal.js` | Portarna i vägskälen |
 | `liv/` | Allt som bara är till för ögat och örat: djur, skådespel, väder som drar förbi och bakgrundsljud |
 | `vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js`, `skate.js` | De sex världarna: hinder, landmärken och växter |
@@ -71,6 +72,14 @@ Bossen, jakten, bonusbanan, vägskälet och de egna banorna är scener. Spelet k
 Går något sönder i en scen avslutas den och löpningen fortsätter (`dropScene`). Felet skrivs i konsolen, så webbtesterna hittar det.
 
 En egen bana ärver från `OwnTrack` i `egna/bana.js`. Reglerna är en lista med moment i `egna/regler.js`, med en tid och en rörelse var. Loggen, medaljen, signalerna och poängen följer med.
+
+## Träningen
+
+Träningen är ett läge i gränssnittet (`ui.mode` är `pass`), inte en scen i en runda. `main.js` anropar `traning.tick()` från `traning/lage.js`, som inte har några egna beroenden, och resten kopplar in sig där. Världen, figuren och kameran är spelets egna.
+
+- `PoseReader` används bara vid kalibreringen. Den flyttar sitt normalläge när någon är låg länge, så träningen mäter mot ett eget i `traning/matt.js`.
+- Hållningarna i `traning/hallningar.js` skrivs som de syns på skärmen: H är höger i bild. Bara `led()` vet att det är figurens vänstra sida.
+- `game.lugnt` stänger av oväder och fyrverkerier.
 
 ## Rörelser som får användas
 

@@ -13,12 +13,15 @@ import { bigText, flashText, setMode, show, showError, ui } from './skarm.js';
 import { people } from './spelare.js';
 import { goMenu } from './meny.js';
 import { countIn, round, settleBody, startRound } from './runda.js';
+import { traning } from '../traning/lage.js';
+import { plats } from '../traning/matt.js';
 
 export const powers = new PowerReader(), runner = new RunMeter(), oneLeg = new OneLeg();   // runner = löpningen på stället, i jakten och när bossen är yr
 
 let redo = false;
 let startId = 0; // gör att Avbryt under laddningen verkligen avbryter
-async function startWithCamera() {
+/* then = det som ska hända efter kalibreringen i stället för att en runda börjar. strict = hela kroppen ska synas. */
+export async function startWithCamera({ then = null, strict = false } = {}) {
   const id = ++startId, say = t => { $('laddText').textContent = t; }; let cameraOk = false;
   showError('menyFel', ''); setMode('laddar'); say('Väntar på att du godkänner kameran …'); $('laddStapel').style.width = '0';
   try {
@@ -28,7 +31,7 @@ async function startWithCamera() {
     say('Laddar kroppsspårningen …'); await model;
     if (id !== startId) return closeCamera();
     const { who } = people; game.byCamera = true; keepAwake(true); showCameras(); reader.setLimits(who.limits ?? {});
-    calibration.open(redo || (!who.limits && who.id !== null)); redo = false;
+    calibration.open(!strict && (redo || (!who.limits && who.id !== null)), { then, strict }); redo = false;
   } catch (e) {
     if (id !== startId) return;
     console.warn(e); goMenu();
@@ -56,15 +59,17 @@ $('kameraVal').onchange = async () => {
   try { await openCamera(); keepAwake(true); showCameras(); } catch (e) { goMenu(); showError('menyFel', e.message); }
 };
 
+const TIPS = $('kalTips').textContent;
 const TASKS = { hoppa: ['hoppa', 'Hoppa högt!'], hoppa2: ['hoppa', 'Ett hopp till!'], ducka: ['ducka', 'Ducka djupt och res dig igen!'], vanster: ['vanster', 'Ta ett steg åt vänster och stanna'],
   hoger: ['hoger', 'Ta ett steg åt höger och stanna'], mitten: ['mitten', 'Gå tillbaka till mitten'] };
 /* Två delar: först står man still i tre sekunder, sedan kommer övningen om den behövs */
 export const calibration = {
-  running: false, practice: null, wants: false, resume: false, still: new StandStill(), shown: 0,
-  open(wants, resume = false) { this.stop(); Object.assign(this, { wants, resume }); this.view(); setMode('kalibrering'); this.say('Letar efter dig …'); },
+  running: false, practice: null, wants: false, resume: false, then: null, strict: false, still: new StandStill(), shown: 0,
+  open(wants, { resume = false, then = null, strict = false } = {}) { this.stop(); Object.assign(this, { wants, resume, then, strict }); this.view(); setMode('kalibrering'); this.say('Letar efter dig …'); },
   view() {
     const p = this.practice;
-    $('kalRubrik').textContent = p ? 'Visa vad du kan!' : 'Ställ dig framför kameran';
+    $('kalRubrik').textContent = p ? 'Visa vad du kan!' : this.strict ? 'Ställ dig så att hela du syns' : 'Ställ dig framför kameran';
+    $('kalTips').textContent = this.strict ? 'Räkna med ungefär tre meter till kameran, med plats för händerna ovanför huvudet. Ha skor eller bara fötter, inte strumpor. Plocka undan på golvet, ställ en stadig stol inom räckhåll och ha gärna vatten nära.' : TIPS;
     $('kalPanel').classList.toggle('ovar', !!p); document.body.classList.toggle('ovar', !!p); $('kalIkon').toggleAttribute('hidden', !p); if (p) show('kameraRad', false);
     show('kalibrera', !p); show('hoppaOver', !!p); show('ovStapel', !!p); show('kalTips', !p);
   },
@@ -73,6 +78,7 @@ export const calibration = {
   say(text) { if ($('kalStatus').textContent !== text) $('kalStatus').textContent = text; },
   seen(m, dt) {
     if (this.practice) return this.train(m, dt);
+    const cramped = this.strict ? plats(m) : ''; if (cramped) { this.say(cramped); this.shown = 0; if (this.running) { this.still.restart(); bigText(''); } return; }
     const r = this.running ? this.still.add(m, dt) : new StandStill().add(m, 0);
     if (r.problem) { this.say(r.problem); this.shown = 0; if (this.running) bigText(''); return; }
     if (!this.running) return this.say('Vi ser dig! Tryck på Jag är redo och stå rakt och stilla.');
@@ -96,14 +102,14 @@ export const calibration = {
     const s = this.practice.step;
     if (s.startsWith('hoppa')) jump(); else if (s === 'ducka') player.duckUntil = game.time + 0.9; else player.lane = { vanster: 0, hoger: 2, mitten: 1 }[s];
   },
-  done() { const { resume } = this; this.stop(); this.view(); if (!resume) return startRound(); setMode('spel'); countIn(); },
-  lost() { if (this.practice) return this.say('Kliv in i bild, så fortsätter vi.'); this.say('Letar efter dig … Ställ dig så att hela överkroppen syns.'); if (this.running) { this.shown = 0; this.still.restart(); bigText(''); } },
+  done() { const { resume, then } = this; this.stop(); this.view(); if (then) return then(); if (!resume) return startRound(); setMode('spel'); countIn(); },
+  lost() { if (this.practice) return this.say('Kliv in i bild, så fortsätter vi.'); this.say('Letar efter dig … Ställ dig så att hela ' + (this.strict ? 'kroppen' : 'överkroppen') + ' syns.'); if (this.running) { this.shown = 0; this.still.restart(); bigText(''); } },
 };
 async function saveLimits(p) { if (p.id !== null) try { await api('PATCH', 'profiles/' + p.id, { limits: p.limits }); } catch (e) { console.warn('Gränserna sparades inte:', e.message); } }
 $('kalibrera').onclick = () => { sound.unlock(); calibration.start(); };
 $('hoppaOver').onclick = () => calibration.done();
 $('kalTillbaka').onclick = () => goMenu();
-export function recalibrate() { calibration.open(false, true); calibration.start(); }
+export function recalibrate() { calibration.open(false, { resume: true }); calibration.start(); }
 $('kalibreraOm').onclick = $('pausKalibrera').onclick = recalibrate;
 
 /* ---------- Det kameran ser ---------- */
@@ -111,7 +117,7 @@ $('kalibreraOm').onclick = $('pausKalibrera').onclick = recalibrate;
 export function endTry(used) { if (game.tally.tries.length < 8) game.tally.tries.push(powers.summary(used)); powers.reset(); }
 let toldAt = 0;
 camera.seen = (m, dt, move, world) => {
-  if (ui.mode === 'kalibrering') calibration.seen(m, dt);
+  if (ui.mode === 'kalibrering') calibration.seen(m, dt); else if (traning.on) return traning.seen(dt);
   if (move && ui.mode === 'spel' && game.byCamera) { if (round.counting > 0 || game.waiting) settleBody(m); else play(m, dt, move); }
   setAvatarPose(world); updateHandsUp(m.handsUp, dt);
 };
@@ -131,8 +137,8 @@ function balance(m, dt, sliding) {
   const p = player; p.legOn = oneLeg.add(m, dt); if (oneLeg.side) p.leg = oneLeg.side; if (!sliding) shift = reader.offset; else shift += (reader.offset - shift) * dt * 0.9;
   const step = (reader.offset - shift) / CONFIG.balance.shift; p.lean = Math.abs(step) > Math.abs(reader.lean) ? step : reader.lean;
 }
-camera.lost = dt => { if (ui.mode === 'kalibrering') calibration.lost(); updateHandsUp(false, dt); };
-camera.unplugged = () => { if (['spel', 'paus', 'kalibrering'].includes(ui.mode)) { goMenu(); showError('menyFel', 'Kameran kopplades ifrån. Anslut den och starta igen.'); } };
+camera.lost = dt => { if (ui.mode === 'kalibrering') calibration.lost(); else if (traning.on) return traning.lost(dt); updateHandsUp(false, dt); };
+camera.unplugged = () => { if (traning.on) return traning.blind(); if (['spel', 'paus', 'kalibrering'].includes(ui.mode)) { goMenu(); showError('menyFel', 'Kameran kopplades ifrån. Anslut den och starta igen.'); } };
 
 /* Båda händerna över huvudet i en sekund "trycker" på den röda knappen, så att man slipper gå fram till datorn */
 let handsHeld = 0, handsBlocked = false;

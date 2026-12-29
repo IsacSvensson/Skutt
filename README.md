@@ -166,6 +166,18 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 
 **Svårigheten.** Första rundan i Fjälltoppen letar upp en lagom nivå. Sedan börjar varje runda lätt och når spelarens egen gräns efter ungefär 15 minuter. Tog hjärtana slut tidigare blir nästa runda lättare, och tog de slut senare blir den svårare. När 15 minuter har gått kommer *Slutspurt!*: det blir snabbt svårare och inga nya hjärtan kommer. Räkna med att det skiljer flera minuter mellan rundorna. Speltiden visas i resultatet. Rundor utan kamera påverkar inte svårigheten, och tidsrundan har alltid det tempo ni väljer. Målet och hur fort svårigheten ändras ställs in i `adaptive` i `public/js/config.js`.
 
+**Träning för vuxna.** Under *Träning* i menyn finns pass som inte är en runda: inga hinder, hjärtan eller poäng. Figuren visar rörelserna, speglat, och man gör som den.
+
+- **Promenad** på 10, 20 eller 30 minuter höjer pulsen med steg på stället. **Kraft** på 10 eller 20 minuter är mer ansträngande. **Lugn stund** på 5, 10 eller 15 minuter är mjuk och stillsam.
+- **Ställ dig ungefär tre meter bort.** Hela kroppen ska synas, även fötterna och händerna ovanför huvudet.
+- **Vägskälen** ändrar passet på vägen: ett steg åt vänster ger lugnare, ett steg åt höger ger mer. Den som står kvar fortsätter som förut.
+- **Paus** kommer av sig själv när man går ur bild. Stå still i mitten för att fortsätta, eller välj med knapparna. Man kan alltid hoppa över en rörelse eller avsluta lugnt.
+- **Resan** är 30 pass i egen takt, och varje gång finns ett förslag. Alla pass går att välja direkt.
+- **Dina pass** sparas per spelare. De syns inte på föräldrasidan, men spelet har ingen inloggning, så den som väljer spelaren kan se dem. Listan går att spara som fil.
+- **Hopp** är avstängt från början. Det går att träna utan kamera, men då räknas inga steg.
+
+Planen bakom passen, och vad som inte är provat framför en riktig kamera, står i `TRANING.md`.
+
 **Turas om.** Välj flera spelare i menyn. Efter varje runda håller nästa barn upp händerna, och kameran ställs in på nytt av sig själv.
 
 **Ljud.** Varje rörelse har ett eget ljud. Finns en svensk röst installerad på datorn läses rörelserna också upp. Röster som skickar text till internet används inte.
@@ -218,6 +230,7 @@ node test/webb/samling.mjs
 node test/webb/bonus.mjs              # MILJO= byter värld
 node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med flera
 node test/webb/egen.mjs               # MILJO= byter värld
+node test/webb/pass.mjs               # träningen, från menyn till ett sparat pass
 node test/webb/gavor.mjs              # frågebubblorna och vägskälen, MILJO= byter värld
 ```
 

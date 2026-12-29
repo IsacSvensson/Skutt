@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { planera, las, nyckel, namn, varianter, SORTER } from '../public/js/traning/plan.js';
 import { RORELSER } from '../public/js/traning/rorelselista.js';
 import { STALLNINGAR, LUGNA, andning, rader } from '../public/js/traning/stallningar.js';
+import { veckor } from '../public/js/traning/format.js';
 import { Gang } from '../public/js/traning/gang.js';
 
 const KEYS = Object.entries(SORTER).flatMap(([sort, s]) => s.minuter.flatMap(m => (s.nivaer ?? [0]).map((_, i) => nyckel(sort, m, i))));
@@ -51,6 +52,13 @@ test('nästa rörelse sägs åtta sekunder i förväg och varje rörelse börjar
 test('hoppa över ger marsch, och avsluta lugnt går direkt till nedvarvningen på två minuter', () => {
   const { g } = play('promenad-10-lagom', { at: { 130: g => { assert.equal(g.skip().id, 'sidokliv'); assert.equal(g.skip() === null || g.what().rest, true); } } }); assert.equal(g.skipped, 1); assert.ok(g.moves[0].s < 11); assert.ok(Math.abs(g.t - 600) < 0.1);
   const calm = play('kraft-20-lagom', { at: { 300: g => { assert.ok(g.calm()); assert.equal(g.calm(), false); } } }); assert.equal(calm.g.ended, 'lugnt'); assert.ok(Math.abs(calm.g.t - 420) < 0.2, String(calm.g.t));
+});
+test('lättare i pausen sänker till lägsta nivån och stänger vägskälet, men passet blir lika långt', () => {
+  const { g } = play('promenad-20-lagom', { pick: 1, at: { 400: g => g.lighten() } }); assert.equal(g.t >= 1200, true); const h = new Gang(planera('promenad-10-raskt')); while (!h.openVal) h.update(0.05); h.lighten(); assert.equal(h.level, 0); assert.equal(h.openVal, false); assert.equal(h.vagval, null); while (!h.done) h.update(0.05); assert.equal(h.level, 0);
+});
+test('minuterna per vecka: nyast sist, och tomma veckor pekas inte ut', () => {
+  const at = (y, m, d) => new Date(y, m - 1, d, 18).getTime(), p = (startedAt, seconds) => ({ startedAt, seconds }), w = veckor([p(at(2026, 3, 29), 600), p(at(2026, 3, 23), 300), p(at(2026, 3, 1), 65)]); assert.deepEqual(w.map(x => x.min), [1, 15]); assert.equal(new Date(w[1].start).getDate(), 23); assert.deepEqual(veckor([]), []);
+  assert.equal(veckor(Array.from({ length: 20 }, (_, i) => p(at(2026, 6, 1) - i * 7 * 864e5, 600))).length, 8);
 });
 test('den lugna stunden: antal andetag, höger före vänster och hoppa över', () => {
   for (const min of [5, 10, 15]) for (const [id] of LUGNA[min]) assert.ok(STALLNINGAR[id], id); const p = planera('lugn-10'), pair = p.delar.filter(d => d.yoga === 'krigare'); assert.deepEqual(pair.map(d => d.g), [1, -1]);
