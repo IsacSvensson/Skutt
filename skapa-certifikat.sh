@@ -4,8 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 las() { [ -f .env ] && sed -n "s/^$1=//p" .env | tail -1 | tr -d "\r\"'" || true; }
-NAME="$(las SERVER_NAME)"; NAME="${NAME:-docker.home.arpa}"
-IP="$(las SERVER_IP)"; IP="${IP:-192.168.50.12}"
+NAME="$(las SERVER_NAME)"; NAME="${NAME:-spel.home.arpa}"
+IP="$(las SERVER_IP)"
+if [ -z "$IP" ]; then echo "Fyll i SERVER_IP i filen .env först, med serverns IP-adress i hemnätet." >&2; exit 1; fi
 umask 077
 mkdir -p secrets/ca secrets/server
 if [ ! -f secrets/ca/rot.key ]; then

@@ -36,26 +36,29 @@ Varje ändring i `main` testas, byggs och publiceras av `.github/workflows/pages
 
 Bygg själv med `npm ci && npm run vendor && npm run static`. Mappen `dist/` går att lägga på vilken webbplats med HTTPS som helst.
 
-## Egen server: installera på Docker-VM:en
+## Egen server: installera med Docker
 
-VM:en räcker som den är (2 kärnor, 2 GB). Kroppsspårning och grafik körs på datorn ni spelar på. Containern använde cirka 20 MB minne i test och är begränsad till 256 MB. Bygget behöver internet, men sedan klarar sig spelet utan.
+En liten dator eller virtuell maskin räcker (2 kärnor, 2 GB). Kroppsspårning och grafik körs på datorn ni spelar på. Containern använde cirka 20 MB minne i test och är begränsad till 256 MB. Bygget behöver internet, men sedan klarar sig spelet utan.
 
-**1. Kopiera koden.** På laptopen, i en klon av repot:
+Byt `<användare>` och `<serverns-ip>` mot era egna i kommandona nedan.
+
+**1. Kopiera koden.** På er egen dator, i en klon av repot:
 
 ```powershell
 git fetch origin
 git archive --format=zip -o snospurten.zip origin/main
-scp snospurten.zip isac@192.168.50.12:/tmp/
+scp snospurten.zip "<användare>@<serverns-ip>:/tmp/"
 ```
 
-**2. Packa upp och ställ in.** På VM:en:
+**2. Packa upp och ställ in.** På servern:
 
 ```bash
-sudo install -d -o isac -g isac /opt/apps/snospurten
-cd /opt/apps/snospurten
+sudo install -d -o "$USER" -g "$(id -gn)" /opt/snospurten
+cd /opt/snospurten
 unzip -o /tmp/snospurten.zip
 mkdir -p data                        # måste ägas av uid 1000
 cp -n .env.example .env && chmod 600 .env
+nano .env                            # fyll i serverns namn och IP-adress
 sudo ss -ltnp '( sport = :443 or sport = :80 )'
 ```
 
@@ -72,13 +75,13 @@ docker compose ps                    # ska visa "healthy" efter en halv minut
 **4. Installera rotcertifikatet** en gång på varje dator ni spelar på. Webbläsare släpper bara fram kameran på sidor med betrodd HTTPS. I PowerShell på Windows:
 
 ```powershell
-scp isac@192.168.50.12:/opt/apps/snospurten/secrets/ca/snospurten-rot.crt .
+scp "<användare>@<serverns-ip>:/opt/snospurten/secrets/ca/snospurten-rot.crt" .
 Import-Certificate -FilePath .\snospurten-rot.crt -CertStoreLocation Cert:\CurrentUser\Root
 ```
 
 Svara Ja på frågan och starta om webbläsaren. Certifikatet gäller bara för namnet och IP-adressen i `.env`, så det kan inte användas för andra webbplatser.
 
-**5. Spela.** Öppna <https://192.168.50.12> eller, om namnet går att slå upp hemma, <https://docker.home.arpa>.
+**5. Spela.** Öppna `https://` följt av serverns IP-adress eller, om namnet går att slå upp hemma, namnet i `.env`.
 
 Spelet har ingen inloggning. Alla i hemnätet kan spela, öppna föräldrasidan och ta bort spelare. Öppna det därför inte mot internet.
 
@@ -89,7 +92,7 @@ Spelet har ingen inloggning. Alla i hemnätet kan spela, öppna föräldrasidan 
 | Uppdatera | Steg 1, `unzip -o` och `docker compose up -d --build`. `data/`, `secrets/` och `.env` ligger inte i zipfilen och lämnas orörda. |
 | Loggar | `docker compose logs -f` |
 | Övervakning | Lägg checkens adress i `HC_PING_URL`. Period 5 minuter, grace 10 minuter. Den larmar även om databaskopian misslyckas eller certifikatet snart går ut. |
-| Säkerhetskopia | En databaskopia per dag i `data/backup/`, de sju senaste sparas. Mappen följer med i Proxmox-backupen. |
+| Säkerhetskopia | En databaskopia per dag i `data/backup/`, de sju senaste sparas. Kopiera gärna mappen till en annan dator också. |
 | Förnya certifikatet | `bash skapa-certifikat.sh` inom 820 dagar. Det nya börjar gälla inom en timme. Datorerna behöver inte göras om. |
 
 Återställa en kopia:
