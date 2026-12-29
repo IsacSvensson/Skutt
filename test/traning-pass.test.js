@@ -28,6 +28,11 @@ test('vägskälen är så många som planen säger, ligger alltid i en marsch oc
 test('samma muskler arbetar aldrig två gånger i rad, och i kraft aldrig benen två minuter efter varandra', () => {
   for (const key of KEYS) for (let n = 0; n < varianter(las(key)); n++) for (const vagg of [false, true]) { const p = planera(key, { n, vagg }), moves = p.delar.filter(d => d.work).map(d => RORELSER[d.id]); moves.forEach((m, i) => { const next = moves[i + 1]; if (!next) return; assert.ok(!m.grupp.some(g => next.grupp.includes(g)), `${key} ${n}: ${m.name} och ${next.name}`); if (p.sort === 'kraft') assert.ok(!(m.ben && next.ben), `${key} ${n}: ${m.name}, ${next.name}`); }); }
 });
+test('bandet är bara med när man har valt det, ersätter Dra ner och sägs till 15 sekunder före', () => {
+  every((p, name) => assert.ok(!p.delar.some(d => RORELSER[d.id]?.redskap), name));
+  for (const key of KEYS) for (let n = 0; n < varianter(las(key)); n++) { const utan = planera(key, { n }).delar, med = planera(key, { n, band: true }).delar; assert.deepEqual(med.map(d => (d.id === 'bandisar' ? 'dragned' : d.id)), utan.map(d => d.id)); assert.equal(med.some(d => d.id === 'bandisar'), las(key).sort === 'kraft', key); }
+  assert.deepEqual(RORELSER.bandisar.grupp, RORELSER.dragned.grupp); const { log } = play('kraft-20-hard', { opts: { n: 1, band: true } }), start = log.filter(e => e.type === 'byt' && e.to.id === 'bandisar'), said = log.filter(e => e.type === 'snart' && e.next.id === 'bandisar'); assert.equal(start.length, 2); start.forEach((e, i) => { assert.ok(Math.abs(e.t - said[i].t - 15) < 0.2); assert.ok(e.from.rest); });
+});
 test('inget pass har hopp från början, och med hopp är de få, sena och aldrig i rad', () => every((p, name, hopp) => {
   const jumps = p.delar.filter(d => d.hopp); if (hopp !== 'hopp') return assert.equal(jumps.length + p.delar.filter(d => RORELSER[d.id]?.hopp).length, 0, name);
   assert.ok(jumps.length <= 2, name); for (const d of jumps) assert.ok(d.at >= 300 && RORELSER[d.hopp].hopp, name); const moves = p.delar.filter(d => d.work); jumps.forEach(d => assert.ok(!moves[moves.indexOf(d) + 1]?.hopp, name));

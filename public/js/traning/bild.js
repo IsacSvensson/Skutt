@@ -2,10 +2,11 @@
    Figuren står vänd mot den som tränar, som i en spegel. I vägskälen svänger kameran runt bakom ryggen, så att man ser vägen man väljer. */
 import { CONFIG } from '../config.js';
 import { damp, mix, smooth } from '../util.js';
-import { air, camera, env, moveWorld, setTheme, updateTheme } from '../world.js';
+import { air, camera, env, moveWorld, scene, setTheme, updateTheme } from '../world.js';
 import { shot } from '../grafik/tagning.js';
 import { player, resetRound } from '../game.js';
-import { updateAvatar } from '../avatar.js';
+import { handAt, updateAvatar } from '../avatar.js';
+import { build, cyl, matte, Mesh, V3 } from '../grafik/bygg.js';
 import { hideBoard } from '../bradan/brada.js';
 import { ring, updateEffects } from '../effekter.js';
 import { clearLife, updateLife } from '../liv/liv.js';
@@ -29,7 +30,13 @@ let vad = '', k = 1, over = 0.5, glad = 0, himmel = 0;
 export function begin() {
   resetRound({ auto: true, demo: true }); clearLife(); bana.planner = {}; vad = ''; k = 1; glad = 0; himmel = 0; player.x = 0; Object.assign(figur, { x: 0, y: 0, vx: 0, idle: false }); nyHimmel(0);
 }
-export function end() { traning.view = null; player.x = player.vx = 0; clearLife(); resetRound({ auto: true }); }
+/* Gummibandet mellan händerna. Det blir smalare när det dras ut. */
+let band = null; const fran = V3(), till = V3(), UPP = V3(0, 1, 0);
+function visaBand(on) {
+  if (!on) { if (band) band.visible = false; return; } if (!band) { band = new Mesh(build([[cyl, '#ffb21a']], 'form', 0.3), matte); band.castShadow = true; scene.add(band); }
+  handAt('L', fran); handAt('R', till); const long = fran.distanceTo(till), w = 0.034 - 0.012 * Math.min(1, long); band.visible = true; band.position.copy(fran).lerp(till, 0.5); band.scale.set(w, long + 0.08, w * 0.6); band.quaternion.setFromUnitVectors(UPP, till.sub(fran).normalize());
+}
+export function end() { visaBand(false); traning.view = null; player.x = player.vx = 0; clearLife(); resetRound({ auto: true }); }
 /* Himlen byts i vägskälen */
 export function nyHimmel(step = 1) { const list = himlar(); himmel = (himmel + step) % list.length; setTheme(step ? list[himmel] : env.start); if (!step) himmel = Math.max(0, list.indexOf(env.start)); }
 export const valt = side => ring(side * 1.9, ['#ffd166', '#ffffff'], 20, 5);
@@ -47,7 +54,7 @@ export function visa(g, dt, { varme = 0, still = false, klart = false } = {}) {
   Object.assign(player, { x: figur.x, vx: figur.vx, y: figur.y });
   // Vägen rör sig när man går, i takt med musiken
   const speed = still || klart || yoga ? 0 : 2 * (g.bpm || 0) / 110; bana.speed += (speed - bana.speed) * damp(1.6, dt); const dist = bana.speed < 0.02 ? 0 : bana.speed * dt; moveWorld(dist, dt); updateTheme(dt);
-  hideBoard(); updateAvatar(dt, figur); updateEffects(dt, bana, player, dist, null); updateLife(dt, bana, player, dist); updatePal(dt, player, bana, dist ? undefined : 'vila');
+  hideBoard(); updateAvatar(dt, figur); visaBand(now.id === 'bandisar' && !klart); updateEffects(dt, bana, player, dist, null); updateLife(dt, bana, player, dist); updatePal(dt, player, bana, dist ? undefined : 'vila');
   glad += ((klart ? 1 : 0.1 + 0.9 * varme) - glad) * damp(1.5, dt); air.cheer.value = glad;
   const turned = yoga ? STALLNINGAR[now.id].vinkel : RORELSER[now.id]?.sida; traning.view = klart ? KLART : back ? VAG : turned ? SIDA : FRAM; traning.ljud = still ? 0.2 : yoga ? 0.7 : 0.35;
 }

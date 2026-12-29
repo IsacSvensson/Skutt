@@ -1,7 +1,7 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 const vendor = file => new URL('../vendor/' + file, import.meta.url).href;      // räknas från den här filen, så att spelet kan ligga i en undermapp
 export const CONFIG = {
-  version: '4.4.1',
+  version: '4.5.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -177,9 +177,9 @@ export const CONFIG = {
     /* tempo = steg i minuten i promenadens tre nivåer. kraft: arbete = sekunder av varje minut, i varje nivå. */
     tempo: [100, 115, 125], kraft: { bpm: 100, arbete: [30, 40, 45] },
     /* gang: start och varm = takten i uppvärmningens två halvor, glid = sekunder före passet då takten går mot nivån, glidning = slag i minuten per sekund,
-       mjukt = sekunder som en rörelse visas i den lättare varianten, visa och snart = sekunder före bytet som nästa rörelse syns och sägs.
+       mjukt = sekunder som en rörelse visas i den lättare varianten, visa och snart = sekunder före bytet som nästa rörelse syns och sägs, redskap = samma sak när bandet ska fram.
        vagval: varsel = sekunder innan man kan välja, stang = då är det för sent, hold = så länge man står kvar för att välja, efter = sekunder tills kameran vänder tillbaka. */
-    gang: { start: 90, varm: 100, glid: 10, glidning: 2, mjukt: 8, visa: 10, snart: 8, vagval: { varsel: 6, stang: 20, hold: 1.5, efter: 2.5 } },
+    gang: { start: 90, varm: 100, glid: 10, glidning: 2, mjukt: 8, visa: 10, snart: 8, redskap: 15, vagval: { varsel: 6, stang: 20, hold: 1.5, efter: 2.5 } },
     /* musik: volym = i lägena tyst, svag och vanlig, rost = så mycket av den som är kvar medan rösten talar */
     musik: { volym: [0, 0.35, 0.8], rost: 0.35 },
     /* hopp: from = tidigast så många sekunder in i passet, len = sekunder åt gången, most = gånger per pass */

@@ -87,7 +87,7 @@
 <!-- Träningen: texterna under ett pass. Allt ska gå att läsa från tre meter. -->
 <div id="passHud">
   <div id="passVad"><p id="passFas"></p><h2 id="passNamn"></h2><p id="passHur"></p><p id="passLattRad"><b id="passLattOrd">Lättare:</b> <span id="passLatt"></span></p><b id="passAntal"></b></div>
-  <div id="passSedan" hidden><span>Sedan</span><b id="passSedanNamn"></b><span id="passSedanStod" hidden>Ha en stol nära. Stöd är lika bra.</span></div>
+  <div id="passSedan" hidden><span>Sedan</span><b id="passSedanNamn"></b><span id="passSedanTips" hidden></span></div>
   <div id="passVagar" hidden><button data-vag="-1"><svg class="ikon" aria-hidden="true"><use href="#i-vanster"/></svg><b>Lugnare</b><small></small></button><button data-vag="0"><svg class="ikon" aria-hidden="true"><use href="#i-rakt"/></svg><b>Som nu</b><small></small></button><button data-vag="1"><svg class="ikon" aria-hidden="true"><use href="#i-hoger"/></svg><b>Mer</b><small></small></button></div>
   <p id="passKliv" hidden></p>
   <div id="passAndas" hidden><i></i><span id="passAndasOrd">in</span></div>
@@ -215,10 +215,11 @@
 <section class="panel tran" id="traningPanel" data-panel="traning" hidden><div class="inre">
   <h2>Träning</h2>
   <div id="borja" hidden><p>Var börjar du?</p><div class="tre"><button data-start="0">Börjar om</button><button data-start="10">Rör mig någon gång i veckan</button><button data-start="20">Tränar redan</button></div></div>
-  <div id="forslag"><small>Dagens förslag</small><strong id="forslagNamn"></strong><p id="forslagVarfor"></p><button class="stor" id="forslagStart"><svg class="ikon" aria-hidden="true"><use href="#i-spela"/></svg>Starta förslaget</button></div>
+  <div id="forslag"><small>Dagens förslag</small><strong id="forslagNamn"></strong><p id="forslagVarfor"></p><label class="kryss" id="forslagBandRad" hidden><input type="checkbox" id="forslagBand"> Med gummiband i dag</label><button class="stor" id="forslagStart"><svg class="ikon" aria-hidden="true"><use href="#i-spela"/></svg>Starta förslaget</button></div>
   <h3>Eller välj själv</h3>
   <div class="sorter" role="radiogroup" aria-label="Sorts pass"><label><input type="radio" name="trSort" value="promenad" checked><span><svg class="ikon" aria-hidden="true"><use href="#i-ga"/></svg><strong>Promenad</strong><small>Höjer pulsen</small></span></label><label><input type="radio" name="trSort" value="kraft"><span><svg class="ikon" aria-hidden="true"><use href="#i-kraft"/></svg><strong>Kraft</strong><small>Ansträngande</small></span></label><label><input type="radio" name="trSort" value="lugn"><span><svg class="ikon" aria-hidden="true"><use href="#i-lugn"/></svg><strong>Lugn stund</strong><small>Mjukt och stilla</small></span></label></div>
   <div class="val"><fieldset><legend>Minuter</legend><div class="seg" id="trMinuter"></div></fieldset><fieldset id="trNivaRad"><legend>Nivå</legend><div class="seg" id="trNivaer"></div></fieldset></div>
+  <label class="kryss" id="trBandRad" hidden><input type="checkbox" id="trBand"> Med gummiband i dag</label>
   <p id="trOm" role="status"></p>
   <button id="trStart"><svg class="ikon" aria-hidden="true"><use href="#i-spela"/></svg><span>Starta passet</span></button>
   <label class="kryss"><input type="checkbox" id="trKamera"> Med kamera, som räknar stegen</label>
@@ -241,6 +242,13 @@
   <p>Ha skor eller bara fötter, inte strumpor. Plocka undan på golvet och ställ en stadig stol inom räckhåll.</p>
   <button class="stor" id="tryggOk"><svg class="ikon" aria-hidden="true"><use href="#i-bra"/></svg>Jag förstår</button>
   <button id="tryggTillbaka"><svg class="ikon" aria-hidden="true"><use href="#i-bak"/></svg>Tillbaka</button>
+</div></section>
+<section class="panel tran" data-panel="band" hidden><div class="inre">
+  <h2>Ta fram gummibandet</h2>
+  <ol class="steg"><li><b>Titta på det.</b> Är det sprucket eller nött? Använd det inte.</li><li><b>Prova.</b> Håll det i brösthöjd och dra isär det några gånger. Det ska ta emot, men du ska orka tio lugna drag. Bredare grepp är lättare, smalare är tyngre.</li><li><b>Lägg det på stolen.</b> Spelet säger till i god tid när det behövs, och när du kan lägga ifrån dig det.</li></ol>
+  <p class="liten">Håll bandet i brösthöjd, aldrig framför ansiktet. Släpp det inte när det är spänt, och fäst det inte i en dörr eller möbel.</p>
+  <button class="stor" id="bandOk"><svg class="ikon" aria-hidden="true"><use href="#i-bra"/></svg>Bandet är redo</button>
+  <div class="tva"><button id="bandUtan">Utan band i dag</button><button id="bandTillbaka"><svg class="ikon" aria-hidden="true"><use href="#i-bak"/></svg>Tillbaka</button></div>
 </div></section>
 <section class="panel tran" id="passPausPanel" data-panel="passpaus" hidden><div class="inre">
   <h2>Paus</h2>

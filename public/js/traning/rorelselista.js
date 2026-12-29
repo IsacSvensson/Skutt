@@ -1,7 +1,8 @@
 /* Alla rörelser i träningen: namnet, vad man ska göra, en lättare och en tyngre variant, och hur kameran räknar dem.
    slag = så många slag i musiken en rörelse tar: [lättare, vanlig, tyngre].
    mat = vad som räknas: 'steg' (fötter och knän), annars namnet på måttet i matt.js som ger repetitioner, eller null när rörelsen går på tid.
-   grupp = musklerna som arbetar mest. Två rörelser i rad får aldrig ha samma. ben = benen bär arbetet. stod = balansen prövas, så ett stöd ska stå nära innan rörelsen börjar. */
+   grupp = musklerna som arbetar mest. Två rörelser i rad får aldrig ha samma. ben = benen bär arbetet. stod = balansen prövas, så ett stöd ska stå nära innan rörelsen börjar.
+   redskap = gummibandet behövs. Det är bara med när man har valt det inför passet, och det sägs till i god tid. */
 const M = (name, how, easy, hard, slag, mat, grupp, more) => ({ name, how, easy, hard, slag: [].concat(slag).length === 3 ? slag : [slag, slag, slag], mat, grupp, ...more });
 
 export const RORELSER = {
@@ -21,6 +22,7 @@ export const RORELSER = {
   sidoutfall: M('Sidoutfall', 'Kliv brett, böj ena knät', 'Kortare kliv, böj mindre', 'Längre kliv, böj djupare', 4, 'utfall', ['lår', 'insida'], { ben: true }),
   axelpress: M('Axelpress', 'Pressa upp från axlarna', 'Utan vikt, en arm åt gången', 'Tyngre vikter, långsamt ner', 4, 'armbage', ['axlar'], { arm: true }),
   dragned: M('Dra ner', 'Armbågarna ner mot sidorna', 'Börja i axelhöjd', 'Kläm ihop i två slag', [4, 4, 6], 'armbage', ['övre rygg'], { arm: true }),
+  bandisar: M('Dra isär bandet', 'Dra isär i brösthöjd, sakta ihop', 'Håll brett, dra bara lite', 'Smalare grepp, stanna två slag', [4, 4, 6], null, ['övre rygg'], { arm: true, redskap: true }),
   hoftfallning: M('Höftfällning', 'Skjut höften bakåt, rak rygg', 'Händer på låren, fäll lite', 'Håll vikter, långsamt ner', [4, 4, 8], null, ['baksida lår', 'säte'], { ben: true, blind: true, sida: true }),
   korsk: M('Knä mot hand', 'Knä mot motsatt hand, långsamt', 'Handen mot låret räcker', 'Håll knät uppe två slag', [2, 2, 4], 'kna', ['bål']),
   ettben: M('Balans på ett ben', 'Stå på ett ben, stilla', 'Håll i stolen, tårna i golvet', 'Händerna mot bröstet', 4, null, ['höftsida', 'fot'], { ben: true, halva: 'Byt ben', stod: true }),
