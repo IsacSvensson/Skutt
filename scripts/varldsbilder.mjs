@@ -1,5 +1,5 @@
 /* Tar menyns världsbilder ur spelet självt och sparar dem i public/bild. Kör om skriptet när en värld har fått nytt utseende:
-     node scripts/varldsbilder.mjs [vinter djungel godis spel musik skate]
+     node scripts/varldsbilder.mjs [vinter djungel godis spel musik skate halloween]
    Kräver Playwright och en webbläsare. De behövs bara här, inte för att köra spelet. */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -7,7 +7,7 @@ import { openDatabase } from '../server/db.js';
 import { createApp } from '../server/server.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright'), out = new URL('../public/bild/', import.meta.url), SIZE = 192;
-const WORLDS = { vinter: [0, 122], djungel: [0, 622], godis: [0, 616], spel: [0, 526], musik: [0, 526], skate: [0, 526] };              // tema och hur många steg figuren har sprungit, valda så att något typiskt för världen syns bakom
+const WORLDS = { vinter: [0, 122], djungel: [0, 622], godis: [0, 616], spel: [0, 526], musik: [0, 526], skate: [0, 526], halloween: [0, 526] };              // tema och hur många steg figuren har sprungit, valda så att något typiskt för världen syns bakom
 const app = createApp(openDatabase(':memory:')); await new Promise(r => app.listen(0, r)); await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const queue = Object.entries(WORLDS).filter(([w]) => process.argv.length < 3 || process.argv.includes(w));

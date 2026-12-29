@@ -20,7 +20,7 @@ async function phone(w, h) {
     // Tangentbordet gör ytan låg. Panelen ska behålla bredden, och namnet ska synas.
     await page.setViewportSize({ width: w, height: Math.round(h * 0.54) }); await fits('tangentbord'); const name = await page.locator('#nyNamn').boundingBox(), room = await page.locator('#nyPanel').boundingBox(); assert.ok(room.width > w - 30 && name.y > 0 && name.y + name.height < h * 0.54, 'namnet syns ovanför tangentbordet'); await page.setViewportSize({ width: w, height: h });
     await page.fill('#nyNamn', 'Kalle'); await page.click('#nySpara'); await mode(page, 'meny');
-    for (const m of ['djungel', 'godis', 'spel', 'musik', 'skate', 'vinter']) { await page.click(`label:has(> [value=${m}])`); await fits(`meny-${m}`); }
+    for (const m of ['djungel', 'godis', 'spel', 'musik', 'skate', 'halloween', 'vinter']) { await page.click(`label:has(> [value=${m}])`); await fits(`meny-${m}`); }
     const go = await page.locator('#startKamera').boundingBox(); assert.ok(go.y + go.height < h, 'startknappen syns utan att man bläddrar'); await ev(() => document.querySelector('[value=tid]').click()); await fits('tidsrunda'); await ev(() => document.querySelector('[value=fjall]').click());
     for (const [open, close] of [['#visaSamling', '#samlingTillbaka'], ['#visaLista', '#listTillbaka']]) { await page.click(open); await fits(open.slice(1)); await page.click(close); await mode(page, 'meny'); }
     // Träningen: panelerna och texterna under ett pass

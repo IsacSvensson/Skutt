@@ -1,10 +1,11 @@
 /* Sakerna som faller från himlen, två i varje värld. De landar i en fil och ligger sedan kvar som ett vanligt hinder.
    Var och när de faller bestäms av fall() i rules.js, och skuggan ritas i effekter.js. */
 import * as THREE from '../vendor/three/three.module.js';
-import { lump, limb, blade, rbox, turned, spin, dusted, fade, eyes, onto } from './former.js';
+import { lump, limb, blade, rbox, turned, spin, dusted, fade, eyes, onto, curve } from './former.js';
 import { meteorParts } from './tvspel.js';
 import { mirrorBall, amp } from './musik.js';
 import { cone } from './skate.js';
+import { coffin, skeleton, spiderBody, spiderLeg } from './gastar.js';
 
 const O = [0, 0, 0], I = [1, 1, 1], P = Math.PI, INK = '#22212e', WHITE = '#ffffff';
 const ball = new THREE.SphereGeometry(1, 16, 11), dot = new THREE.IcosahedronGeometry(1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 18);
@@ -43,6 +44,12 @@ const PARTS = {
   skate: {
     jattekon: () => [...onto(cone(), [0, 0, 0], [0, 0.2, 0.05], 2.2), ...gape(1.24, 0.42, 0.24, 0.17, '#7a1e10'), ...crumbs(['#ff7a2e', WHITE, '#b3abc4'], 1.05, 0.14)],
     basketboll: () => [[ball, { a: '#ff8a34', gloss: 0.25 }, [0, 1.02, 0], O, [1.02, 1.02, 1.02]], ...[[0, 0.3, 0], [P / 2, 0, 0], [0, P / 2 + 0.3, 0]].map(r => [new THREE.TorusGeometry(1.015, 0.035, 6, 40), '#5a2a1c', [0, 1.02, 0], r]), ...gape(1.3, 0.94, 0.3, 0.19, '#5a2a1c'), ...crumbs(['#b3abc4', '#cfc4b8', '#ff8a34'], 1.02, 0.15)],
+  },
+  halloween: {
+    // Kistan har landat på högkant, och locket gick upp
+    kista: () => [...onto(coffin({ open: 0.8 }), [-0.08, 0, -0.1], [0, 0.06, 0], 1.0), ...onto(skeleton({ few: true, reach: 0.8, glow: '#8dff4a' }), [-0.06, 0.03, 0.12], O, 0.98), ...crumbs(['#5b484a', '#80593f', '#453538'], 0.86, 0.2)],
+    // Spindeln har firat ned sig och reser sig på bakbenen
+    spindelfall: () => [...onto(spiderBody({ high: 0 }), [0, 1.12, -0.05], [-0.42, 0, 0], 1.25), ...[-1, 1].flatMap(a => [0, 1, 2, 3].flatMap(i => onto(i < 1 ? [[limb(curve([[a * 0.22, 0, 0.2], [a * 0.72, 0.55, 0.42], [a * 0.8, 0.95, 0.66], [a * 0.5, 0.75, 0.98]], 8), [0.1, 0.1, 0.095, 0.09, 0.08, 0.07, 0.055, 0.035, 0.008], 6), '#6a5078']] : spiderLeg(a, i, 0.82, 0.68), [0, i < 1 ? 1.12 : 0.05, 0], O, 1.12))), [limb([[0, 1.5, -0.6], [0.05, 4.4, -0.7]], 0.022, 4), '#dfe6f2', O, O, I, 1.2], ...crumbs(['#5b484a', '#dfe6f2', '#453538'], 0.95, 0.18)],
   },
 };
 export const fallersFor = (name, build) => Object.fromEntries(Object.entries(PARTS[name]).map(([id, parts]) => [id, { type: 'block', move: 'faller', alive: true, geo: build(parts()) }]));

@@ -13,10 +13,11 @@ import { elefanter } from './elefanter.js';
 import { flamingogang } from './flamingogang.js';
 import { fyrverkeri } from './fyrverkeri.js';
 import { klossbygge } from './klossbygge.js';
+import { likvagn } from './likvagn.js';
 import { slade } from './slade.js';
 import { tag } from './tag.js';
 
-const SHOWS = { vinter: { slade }, djungel: { elefanter }, godis: { tag }, spel: { klossbygge }, musik: { fyrverkeri }, skate: { flamingogang } }, made = {};
+const SHOWS = { vinter: { slade }, djungel: { elefanter }, godis: { tag }, spel: { klossbygge }, musik: { fyrverkeri }, skate: { flamingogang }, halloween: { likvagn } }, made = {};
 let director = new Director(), round = null, act = null, joy = 0, spin = 0, world = '';
 
 /* Bygger världens skådespel i förväg och svarar med det som ska synas */

@@ -62,4 +62,13 @@ export const THEMES = {
     grade: { sat: 1.12, contrast: 1.08, gain: [0.98, 1, 1.05], lift: [0, 0.006, 0.02], vignette: 0.5, edge: [0.1, 0.2, 0.45], glow: 1.45 } },
   neonstrand: { sea: true, neon: true, low: '255,90,190', cotton: '#5a2c9c', sky: ['#14063c', '#3c1278', '#8c24a4', '#ff5fa8', '#b0489c'], ridge: ['#8a3cb0', '#3c1a74'], stars: 0.7, sun: ['#ffb8e8', 2.3], fill: ['#a884ff', '#c060c0', 1.5], from: moon, mist: '#ff9cdc', haze: 0.42,
     grade: { sat: 1.22, contrast: 1.09, gain: [1.03, 0.96, 1.06], lift: [0.012, 0, 0.026], vignette: 0.52, edge: [0.26, 0.06, 0.45], glow: 1.6 } },
+  /* ---------- Halloween ---------- */
+  fullmane: { haunt: true, cotton: '#2e3560', sky: ['#04061a', '#0b1238', '#1c2a5c', '#3c4c84', '#3a4674'], ridge: ['#2c3560', '#10142c'], stars: 1, sun: ['#cfe0ff', 2.7], fill: ['#8494e8', '#565080', 1.6], from: moon, mist: '#a9bcff', haze: 0.6,
+    grade: { sat: 1.1, contrast: 1.12, gain: [0.97, 0.99, 1.05], lift: [0.002, 0, 0.016], vignette: 0.62, edge: [0.05, 0.06, 0.2], glow: 1.5 } },
+  rodmane: { haunt: true, low: '255,70,30', disc: '#ff6a3a', cotton: '#4a1624', sky: ['#120410', '#34091e', '#701828', '#b8382c', '#7c2a30'], ridge: ['#4a1a2c', '#1c0a18'], stars: 0.4, sun: ['#ffa07c', 2.9], fill: ['#c480a4', '#7c4458', 1.6], from: dusk, mist: '#ff7a4a', haze: 0.55,
+    grade: { sat: 1.12, contrast: 1.12, gain: [1.05, 0.96, 0.97], lift: [0.014, 0, 0.008], vignette: 0.62, edge: [0.2, 0.03, 0.08], glow: 1.45 } },
+  spokdimma: { haunt: true, low: '120,200,130', cotton: '#2a4a44', sky: ['#06140f', '#0f2a24', '#24503f', '#4f8a62', '#44765a'], ridge: ['#2c5244', '#10241f'], stars: 0, sun: ['#dcffd8', 2.5], fill: ['#84c4a4', '#4c6c58', 1.65], from: moon, mist: '#a4ffb0', haze: 0.95,
+    grade: { sat: 1.06, contrast: 1.1, gain: [0.96, 1.03, 0.97], lift: [0, 0.01, 0.004], vignette: 0.62, edge: [0.03, 0.12, 0.08], glow: 1.5 } },
+  haxnatt: { haunt: true, witch: true, cotton: '#432060', sky: ['#0a0418', '#200a40', '#441468', '#7c2c98', '#5a2478'], ridge: ['#3e1c5c', '#160a28'], stars: 1, sun: ['#e0c8ff', 2.6], fill: ['#a47cf4', '#6c4488', 1.6], from: moon, mist: '#d070ff', haze: 0.6,
+    grade: { sat: 1.16, contrast: 1.11, gain: [1.01, 0.96, 1.07], lift: [0.008, 0, 0.022], vignette: 0.62, edge: [0.12, 0.03, 0.26], glow: 1.55 } },
 };

@@ -6,6 +6,7 @@ import { blade, limb, lump, onto, spin, striped, swirlBall, turned } from './for
 import { meteorParts } from './tvspel.js';
 import { mirrorBall } from './musik.js';
 import { treads, wheel } from './skate.js';
+import { pumpkin } from './gastar.js';
 
 const { sin, cos, hypot, sqrt } = Math, UP = new THREE.Vector3(0, 1, 0);
 /* n punkter jämnt utspridda över en kula med radien r */
@@ -33,6 +34,8 @@ const parts = {
   musik: () => mirrorBall(1, 11),
   // Ett skateboardhjul med mönster runt om, så att det syns att det rullar
   skate: () => [...wheel('#ffc62e', '#fffaf2', 1.15), ...treads('#ff6a4d', 1.15, 8)],
+  // Pumpan har ett ansikte på båda sidor, så att det alltid tittar fram när den rullar
+  halloween: () => [...pumpkin({ mood: 1 }), ...onto(pumpkin().slice(2), [0, 0, 0], [0, Math.PI, 0])],
 };
 const made = {};
 export const ballGeo = name => (made[name] ??= build(parts[name](), 'ingen'));

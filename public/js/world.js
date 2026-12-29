@@ -10,7 +10,8 @@ import { fallersFor } from './fallande.js';
 import { ditchesFor } from './diken.js';
 import { paintMusicSign, makeMusic } from './musik.js';
 import { paintSkateSign, makeSkate } from './skate.js';
-import { paintPiste, paintStones, paintBiscuit, paintPixels, paintStreet, paintConcrete, paintGround } from './bana.js';
+import { paintHalloweenSign, makeHalloween } from './halloween.js';
+import { paintPiste, paintStones, paintBiscuit, paintPixels, paintStreet, paintConcrete, paintCobbles, paintGround } from './bana.js';
 import { air, makeMatte, rootPoints } from './grafik/yta.js';
 import { renderer, scene, camera, hemi, sun, aimSun, bild, kvalitet } from './grafik/ritare.js';
 import { THREE, V3, Color, Matrix4, Mesh, Group, build, blank, matte, rooted, box, ball, blob, cyl, dot, glowDot, canvasTexture, tiled, scatter, detailOf } from './grafik/bygg.js';
@@ -103,6 +104,7 @@ const ENV = {
   spel: { make: makeGame, path: paintPixels, sign: paintGameSign, under: '#5cb548', gloss: 0.3, glitter: 0, road: { gloss: 0.3, glint: 0, wet: 0 }, ground: { gloss: 0.05, glint: 0 }, dust: { puff: { ...PUFF, shape: 'ruta', size: [0.16, 0.05], gravity: 7, spin: 0 }, bits: { ...BITS, shape: 'ruta', spin: 0 } } },
   musik: { make: makeMusic, path: paintStreet, sign: paintMusicSign, under: '#4d9a94', gloss: 0.26, glitter: 0, road: { gloss: 0.55, glint: 0, wet: 0.5 }, ground: { gloss: 0.04, glint: 0 }, dust: { puff: PUFF, bits: { ...BITS, shape: 'not', size: [0.12, 0.07], gravity: 3 } } },
   skate: { make: makeSkate, path: paintConcrete, sign: paintSkateSign, under: '#2fc0c8', gloss: 0.3, glitter: 0, road: { gloss: 0.2, glint: 0, wet: 0 }, ground: { gloss: 0.03, glint: 0.25 }, dust: { puff: PUFF, bits: { ...BITS, shape: ['prick', 'stjarna'], size: [0.09, 0.05] } } },
+  halloween: { make: makeHalloween, path: paintCobbles, sign: paintHalloweenSign, under: '#4a4648', gloss: 0.16, glitter: 0, road: { gloss: 0.42, glint: 0, wet: 0.28 }, ground: { gloss: 0.03, glint: 0 }, dust: { puff: PUFF, bits: { ...BITS, shape: ['fladdermus', 'lov'], size: [0.16, 0.1], gravity: 1.5, spin: 2 } } },
 };
 /* En miljö byggs första gången den väljs */
 function makeWorld(name) {

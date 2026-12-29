@@ -31,7 +31,7 @@ test('egna banor: lagom långa, i rätt ordning och aldrig mer än en fil i tage
     }
     assert.ok(t.items[0].t > 1.2, 'tid att förstå vad som händer'); assert.ok(t.length - last > 0.3);
   }
-  assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, v.size])), { vinter: 3, djungel: 2, godis: 2, spel: 7, musik: 1, skate: 5 });
+  assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, v.size])), { vinter: 3, djungel: 2, godis: 2, spel: 7, musik: 1, skate: 5, halloween: 5 });
 });
 
 test('egna banor: den som gör allt i tid får guld, den som inte gör något får ändå brons', () => {

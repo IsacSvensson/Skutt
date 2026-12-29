@@ -11,6 +11,7 @@ import { sound } from '../sound.js';
 const PASSING = {
   vinter: { day: ['snoby'], night: ['snoby', 'stjarnfall'] }, djungel: { day: ['skur', 'lovvind'], night: ['lovvind', 'stjarnfall'] }, godis: { day: ['strosselregn'], night: ['strosselregn', 'stjarnfall'] },
   spel: { day: ['pixelregn'], night: ['pixelregn', 'stjarnfall'] }, musik: { day: ['konfettiregn'], night: ['konfettiregn', 'stjarnfall'] }, skate: { day: ['skur', 'sandvind'], night: ['sandvind', 'stjarnfall'] },
+  halloween: { day: ['fladdermoss', 'tjocka'], night: ['fladdermoss', 'tjocka', 'stjarnfall'] },
 };
 const LONG = 12, ARC = 15, R = Math.random;                      // sekunder: vädret och regnbågen
 let now = null, left = 0, arc = 0, star = 5, flash = 8, thunder = 0, splash = 0, last = null;

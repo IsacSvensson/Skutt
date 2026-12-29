@@ -13,7 +13,7 @@ export function paintHorizon(c, w, h, t) {
   // Diset lägger sig bara över det som redan är målat
   const haze = (from, to, a = 1) => { const q = c.createLinearGradient(0, from, 0, to), k = rgb(t.sky[4]).join(); q.addColorStop(0, `rgba(${k},0)`); q.addColorStop(1, `rgba(${k},${a})`); c.globalCompositeOperation = 'source-atop'; c.fillStyle = q; c.fillRect(0, from, w, h - from); c.globalCompositeOperation = 'source-over'; };
   if (t.low) soft(w * 0.43, h * 0.86, 430, t.low, 0.45);
-  (t.jungle ? paintJungle : t.candy ? paintCandy : t.game ? paintGame : t.music ? paintTown : t.sea ? paintSeafront : paintMountains)({ c, w, h, t, wrap, haze, soft });
+  (t.jungle ? paintJungle : t.candy ? paintCandy : t.game ? paintGame : t.music ? paintTown : t.sea ? paintSeafront : t.haunt ? paintHaunted : paintMountains)({ c, w, h, t, wrap, haze, soft });
 }
 
 /* Molnen målas en gång i gråskala: ljust = ovansidan, mörkt = undersidan. Färgen läggs på av temat. */
@@ -181,3 +181,23 @@ function paintSeafront({ c, w, h, t, wrap, haze, soft }) {
   haze(h * 0.93, h, 0.85);
 }
 const blend2 = (a, b, t) => '#' + rgb(a).map((v, i) => Math.round(mix(v, rgb(b)[i], t)).toString(16).padStart(2, '0')).join('');
+
+/* Halloweenvärldens horisont: ett slott på en klippa, sneda kors på kullarna, döda träd i lager och ögon som lyser inne i skogen */
+function paintHaunted({ c, w, h, t, wrap, haze, soft }) {
+  const lamp = '#ffb13a', ridge = (k, far) => blend(t.ridge[k], t.sky[3], far), line = (at, amp, k) => x => h * at - amp * Math.sin(x / w * P * 4 + k) - amp * 0.45 * Math.sin(x / w * P * 14 + k * 3) - amp * 0.2 * Math.sin(x / w * P * 34 + k);
+  const fill = (fn, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 6) c.lineTo(x, fn(x)); c.lineTo(w, h); c.fill(); };
+  // Spetsiga klippor, som trasiga tänder
+  const JAG = [[[-0.9, 0.3], [-0.72, 0.62], [-0.52, 0.4], [-0.3, 0.56], [-0.06, 1], [0.1, 0.66], [0.3, 0.8], [0.46, 0.42], [0.8, 0.5], [0.96, 0.2]], [[-1, 0.22], [-0.66, 0.36], [-0.5, 0.74], [-0.32, 0.5], [0.12, 0.92], [0.2, 0.6], [0.52, 0.66], [0.66, 0.34], [1, 0.26]]];
+  for (const [n, H, far] of [[11, 0.36, 0.62], [9, 0.26, 0.42]]) { c.fillStyle = ridge(0, far); for (let i = 0; i < n; i++) { const x = (i + R() * 0.7) / n * w, T = h * H * (0.6 + R() * 0.5), W = w * 0.07; wrap(x, W * 1.5, X => { c.beginPath(); c.moveTo(X - W * 1.4, h); for (const [q, y] of JAG[i % 2]) c.lineTo(X + W * q, h - T * y); c.lineTo(X + W * 1.4, h); c.fill(); }); } haze(h * (1 - H), h, 0.6); }
+  // Slottet på sin klippa, med tända fönster
+  { const X = w * 0.57, B = h * 0.72, k = ridge(1, 0.1); c.fillStyle = k; c.beginPath(); c.moveTo(X - 210, h); c.lineTo(X - 120, B + 44); c.lineTo(X - 92, B + 4); c.lineTo(X + 96, B); c.lineTo(X + 116, B + 34); c.lineTo(X + 230, h); c.fill();
+    for (const [x, W, H, tilt] of [[-74, 15, 74, -0.04], [-40, 24, 52, 0], [-8, 17, 118, 0.03], [30, 26, 60, 0], [62, 14, 92, 0.05], [84, 9, 58, 0.02]]) { c.save(); c.translate(X + x, B + 8); c.rotate(tilt); c.fillStyle = k; c.fillRect(-W, -H, W * 2, H); c.beginPath(); c.moveTo(-W * 1.3, -H); c.lineTo(0, -H - W * 3.2); c.lineTo(W * 1.3, -H); c.fill(); c.fillStyle = lamp; for (let i = 0; i < 4; i++) if (R() < 0.6) { c.beginPath(); c.roundRect(-3 + (i % 2 ? 5 : -5), -H + 10 + i * 13, 5, 9, 2.5); c.fill(); } c.restore(); } soft(X - 8, B - 96, 60, '255,170,70', 0.25); }
+  haze(h * 0.7, h, 0.5);
+  // En rad kors och gravstenar på kullen
+  const hill = line(0.9, 17, 1); fill(hill, ridge(1, 0.34)); for (let i = 0; i < 34; i++) { const x = (i + R() * 0.6) / 34 * w, H = 12 + R() * 13, y = hill(x) + 3; c.save(); c.translate(x, y); c.rotate((R() - 0.5) * 0.4); if (i % 3) { c.fillRect(-1.7, -H, 3.4, H); c.fillRect(-H * 0.3, -H * 0.76, H * 0.6, 3.4); } else { c.beginPath(); c.roundRect(-H * 0.3, -H * 0.72, H * 0.6, H, [H * 0.3, H * 0.3, 0, 0]); c.fill(); } c.restore(); }
+  // Döda träd i två lager
+  const branch = (x, y, a, l, k) => { const X = x + Math.sin(a) * l, Y = y - Math.cos(a) * l; c.lineWidth = Math.max(0.8, k); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + X) / 2 + l * 0.12, (y + Y) / 2, X, Y); c.stroke(); if (k > 1.1) for (const d of [-0.55, 0.2, 0.62]) if (R() < 0.86) branch(x + (X - x) * (0.6 + R() * 0.4), y + (Y - y) * (0.6 + R() * 0.4), a + d + (R() - 0.5) * 0.4, l * (0.52 + R() * 0.16), k * 0.56); };
+  c.lineCap = 'round'; for (const [at, amp, far, n, H] of [[0.95, 11, 0.22, 26, 42], [1, 8, 0.03, 19, 62]]) { const y = line(at, amp, at * 9); c.strokeStyle = ridge(1, far); for (let i = 0; i < n; i++) { const x = (i + 0.2 + R() * 0.6) / n * w; if (x < 70 || x > w - 70) continue; branch(x, y(x) + 6, (R() - 0.5) * 0.3, H * (0.7 + R() * 0.5), H * 0.12); } fill(y, ridge(1, far)); haze(h * (at - 0.06), h, 0.45); }
+  // Ögonpar mellan stammarna
+  for (let i = 0; i < 9; i++) { const x = (i + 0.3 + R() * 0.5) / 9 * w, y = h * (0.945 + R() * 0.03), s = 1.7 + R(); c.fillStyle = i % 3 ? '#ffd23a' : '#ff4a2a'; for (const d of [-1, 1]) { c.save(); c.translate(x + d * s * 2.3, y); c.rotate(d * 0.4); c.beginPath(); c.ellipse(0, 0, s * 1.5, s * 0.7, 0, 0, 7); c.fill(); c.restore(); } }
+}

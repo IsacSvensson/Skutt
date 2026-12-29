@@ -13,6 +13,7 @@ const PRINT = {
   spel: { shape: 2, color: ['#4fe0ff', '#ff5fd0', '#ffe14f'], alpha: 0.85, life: 0.6, size: 0.24, grow: 0.7, glow: true, dust: { shape: 'ruta', color: ['#4fe0ff', '#ff5fd0', '#ffe14f'], size: [0.07, 0.03], n: 2, up: [1, 2], speed: 0.6, life: 0.45, gravity: 5, glow: true } },
   musik: { shape: 1, color: ['#ff4fa0', '#4fd8ff', '#ffd23f', '#8a6bff'], alpha: 0.95, life: 0.75, size: 0.22, grow: 2.4, glow: true, dust: null },
   skate: { shape: 0, color: ['#6b5f86'], alpha: 0.3, life: 1.2, size: 0.14, grow: 0, dust: { shape: 'prick', color: ['#ffffff', '#ffe0b0'], size: [0.06, 0.03], n: 3, up: [0.6, 1.6], speed: 0.6, life: 0.45, gravity: 6 } },
+  halloween: { shape: 0, color: ['#8dff4a'], alpha: 0.5, life: 1.3, size: 0.14, grow: 0, glow: true, dust: { shape: 'moln', color: ['#8a7f9a', '#b9b2c8'], size: [0.1, 0.3], n: 1, up: [0.2, 0.7], speed: 0.4, life: 0.6, gravity: -0.3, alpha: 0.45 } },
 };
 
 /* ---------- Avtrycken på marken, alla i ett ritanrop ---------- */

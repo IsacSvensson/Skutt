@@ -28,7 +28,7 @@ const birds = (() => {
   const geo = build([[lump([[0, 0, 0.05, 0.17], [0, 0.03, -0.24, 0.13], [0, -0.01, 0.34, 0.08]], { k: 0.16, detail: 4 }), '#ffffff'], [feather(1), '#e6e6ee'], [feather(-1), '#e6e6ee'], [new THREE.ConeGeometry(0.05, 0.18, 6), '#ffb84a', [0, 0.02, -0.43], [-P / 2, 0, 0]], [new THREE.ConeGeometry(0.15, 0.36, 3), '#d8d8e2', [0, 0.02, 0.5], [-P / 2, 0, 0], [1, 1, 0.25]]], 'ingen');
   const m = new THREE.InstancedMesh(geo, makeMatte({ flap: true, side: THREE.DoubleSide }), 8); m.frustumCulled = false; scene.add(m); return m;
 })(), at = new THREE.Object3D();
-const BIRDS = { vinter: ['#66809a', '#8aa2b8'], djungel: ['#ff5a48', '#35b6ea', '#ffc62e'], godis: ['#ff8fbc', '#7ad8ff', '#ffe066', '#c0a4ff'], spel: ['#ff5f86', '#8a7af0', '#2fc8ba', '#ff9f40'], musik: ['#a8b0c8', '#c8cede', '#8890aa'], skate: ['#ffffff', '#f0f4f8', '#ff9fc0'] };
+const BIRDS = { vinter: ['#66809a', '#8aa2b8'], djungel: ['#ff5a48', '#35b6ea', '#ffc62e'], godis: ['#ff8fbc', '#7ad8ff', '#ffe066', '#c0a4ff'], spel: ['#ff5f86', '#8a7af0', '#2fc8ba', '#ff9f40'], musik: ['#a8b0c8', '#c8cede', '#8890aa'], skate: ['#ffffff', '#f0f4f8', '#ff9fc0'], halloween: ['#3a2a4a', '#4a3a52', '#2a2036'] };
 let birdsFor = '';
 function moveBirds(t) {
   if (birdsFor !== env.name) { birdsFor = env.name; for (let i = 0; i < 8; i++) birds.setColorAt(i, tone.set(BIRDS[env.name][i % BIRDS[env.name].length])); birds.instanceColor.needsUpdate = true; }

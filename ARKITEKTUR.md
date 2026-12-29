@@ -34,14 +34,15 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `kroppstrad.js`, `kropp.js` | MediaPipe i en egen tråd, så att spelet kan rita medan kamerabilden tolkas. Går tråden inte att starta sköter sidan det själv. |
 | `sparval.js` | Provar grafikkortet mot processorn på spelaren framför kameran och väljer det som är snabbast utan att bilden hackar |
 | `scener/` | Det som tar över banan en stund: boss, jakt, bonusbana och vägskäl |
-| `egna/` | Världarnas egna banor: Slalombacken, Lianerna, Geléhoppet, 2D-läget, Taktbanan och Skateparken |
+| `egna/` | Världarnas egna banor: Slalombacken, Lianerna, Geléhoppet, 2D-läget, Taktbanan, Skateparken och Kyrkogården |
 | `bradan/` | Skateboarden: reglerna för ramper, räcken och manual, brädan och hur figuren står på den |
 | `boss/` | Bossarnas regler, anfall, former och personligheter |
 | `gavor/` | Frågebubblorna: jätten, magneten, skölden, hjärtat och den hemliga porten |
 | `traning/` | Träningen för vuxna: ett eget läge vid sidan av rundorna. Filerna beskrivs i `TRANING.md`. |
 | `portal.js` | Portarna i vägskälen |
 | `liv/` | Allt som bara är till för ögat och örat: djur, skådespel, väder som drar förbi och bakgrundsljud |
-| `vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js`, `skate.js` | De sex världarna: hinder, landmärken och växter |
+| `vinter.js`, `djungel.js`, `godis.js`, `tvspel.js`, `musik.js`, `skate.js`, `halloween.js` | De sju världarna: hinder, landmärken och växter |
+| `gastar.js` | Halloweenvärldens figurer: skelett, zombier, spöken, vampyrer, spindlar, gravstenar och pumpor. De används av världen, bossen, jägarna, banan och samlingen |
 | `diken.js`, `fallande.js` | Dikena man hoppar över och den som bor där, och sakerna som faller från himlen. En uppsättning för varje värld. |
 | `world.js`, `teman.js`, `himmel.js`, `mark.js`, `bana.js` | Banan, byte av värld, de 24 temana, himlarna och marken |
 | `former.js`, `grafik/bygg.js` | Grundformerna, och hur de slås ihop till en modell med färg, skuggor och blankhet i varje hörn |

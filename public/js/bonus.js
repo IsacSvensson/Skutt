@@ -1,4 +1,4 @@
-/* Bonusbanorna på skärmen: stjärnregn, skattkammare, godisregn och myntregn. Reglerna finns i Bonus i rules.js.
+/* Bonusbanorna på skärmen: stjärnregn, skattkammare, godisregn, myntregn och så vidare. Reglerna finns i Bonus i rules.js.
    Allt som ska samlas faller ned från himlen, och portar växer upp längs banan. */
 import { mix, smooth, calmMotion } from './util.js';
 import { env, THREE, Mesh, Group, scene, build, matte } from './world.js';
@@ -7,6 +7,7 @@ import { many } from './grafik/mangd.js';
 import { starShape } from './krafter.js';
 import { amp, drum, guitar, note, plectrum, vinyl } from './musik.js';
 import { boombox, cone, wheel } from './skate.js';
+import { bat, pumpkin, skull } from './gastar.js';
 import { boardParts } from './bradan/foremal.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], ball = new THREE.SphereGeometry(1, 16, 10), disc = new THREE.CylinderGeometry(1, 1, 1, 22), gem = new THREE.OctahedronGeometry(1, 0), box = new THREE.BoxGeometry(1, 1, 1), star = starShape[0];
@@ -54,6 +55,11 @@ const LOOK = {
     big: () => [[flat([[0.1, 0.62], [-0.42, -0.08], [-0.02, -0.08], [-0.14, -0.62], [0.42, 0.12], [0.04, 0.12]]), '#ffffff', O, O, I, 1.2]],
     gate: () => [...[-1, 1].flatMap(s => [...onto(wheel(s > 0 ? '#ff6a4d' : '#1fb8bd', '#ffffff', 1.2), [s * 4.8, 0.95, 0], [0, 0, P / 2], 0.95).slice(0, 2), ...[0, 1, 2, 3].flatMap(i => onto(wheel(['#ffc62e', '#ff5fa2', '#1fb8bd', '#7a56e8'][(i + (s > 0 ? 2 : 0)) % 4], '#ffffff', 1.3, true), [s * 4.8, 0.62 + i * 1.22, 0], [0, 0, P / 2], 0.9)), ...onto(cone(), [s * 4.8, 5.3, 0], O, 1.5)]), ...onto(boardParts({ art: ['#ff6a4d', '#ffc62e', '#1fb8bd'], wheels: '#ff5fa2' }), [0, 6.1, 0], [-P / 2 - 0.12, P / 2, 0], 5.6), ...Array.from({ length: 11 }, (_, i) => [ball, ['#ffc62e', '#ff7ab8', '#5fe0d8'][i % 3], [-4 + i * 0.8, 4.95 - 0.35 * Math.cos((i - 5) / 5 * P / 2), 0.5], O, [0.15, 0.17, 0.15], 1.8])],
     heap: () => [...onto(boombox('#7a56e8'), [0, 0, -0.55], [0, 0.15, 0], 0.72), ...pile(13, (p, r, i) => onto(wheel(['#ff6a4d', '#ffc62e', '#1fb8bd', '#7a56e8', '#ff5fa2'][i % 5], '#ffffff', 1.1, true), [p[0] * 1.2, p[1] + 0.1, p[2] + 0.35], r, 0.3)), ...onto(cone(), [0.95, 0, 0.35], [0, 0.4, 0.1], 0.85)] },
+  halloween: { tint: ['#ffffff'], extra: ['#8dff4a', '#c79bff', '#ff8a4a', '#ffffff'],
+    item: () => onto(pumpkin({ few: true, skin: ['#d2500f', '#ff9a30'] }), O, O, 0.36),
+    big: () => onto(skull({ few: true, glow: '#ffffff' }), O, O, 0.46),
+    gate: () => [[limb(ARC, ARC.map((_, i) => 0.3 + 0.07 * Math.sin(i * 1.9)), 9), fade('#33282f', '#75627a', 0, 6)], ...[0.06, 0.16, 0.27, 0.38, 0.62, 0.73, 0.84, 0.94].flatMap((t, i) => { const [x, y] = on(t), out = i < 4 ? -1 : 1; return [[limb(curve([[x, y, 0], [x + out * 0.6, y + 0.45, 0.2], [x + out * 0.75, y + 1.15, 0.05]], 5), [0.16, 0.13, 0.1, 0.075, 0.05, 0.008], 6), '#6a5868'], ...onto(i % 2 ? skull({ few: true, glow: '#8dff4a' }) : pumpkin({ few: true, mood: i % 4 ? 1 : 0 }), [x * 0.94, y * 0.96, 0.4], [0, -x * 0.08, 0], 0.4)]; }), ...onto(bat({ up: 0.25 }), [0, 6.9, 0.1], O, 2.2)],
+    heap: () => [...[[0, 0.5, -0.1, 0.62, 0], [-0.85, 0.34, 0.3, 0.42, 1], [0.85, 0.38, 0.2, 0.47, 0], [0.1, 1.3, -0.15, 0.42, 1], [0.35, 0.24, 0.75, 0.3, 0]].flatMap(([x, y, z, r, mood]) => onto(pumpkin({ few: true, mood }), [x, y, z], [0, x * 0.4, 0.06 * x], r)), ...onto(skull({ few: true }), [-0.4, 0.22, 0.8], [0, -0.3, 0.15], 0.24)] },
 };
 
 /* Det som visar bonusbanan i ett vägskäl */

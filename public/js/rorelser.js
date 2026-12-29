@@ -90,6 +90,8 @@ export const POSES = {
   kickbike: { leg: (o, c) => (c.s < 0 ? set(o, 0.2, 0.35, 0, 0) : set(o, 0.1 + 0.65 * wave(c.f), 0.3 + 0.35 * Math.max(0, wave(c.f)), 0.12, -0.2 + 0.4 * wave(c.f))), arm: o => set(o, 1.08, 0.42, 0.02, 0), body: (o, c) => set(o, 0.22, 0, 0, -0.08) },
   cykel: { leg: (o, c) => set(o, 1.0 + 0.36 * wave(c.f), 1.12 + 0.36 * cos(c.f * TAU), 0.04, -0.15), arm: o => set(o, 1.08, 0.42, 0.02, 0), body: (o, c) => set(o, 0.42, 0.04 * wave(c.g), 0, -0.28) },
   inlines: { leg: (o, c) => { const w = wave(c.f), k = Math.max(0, w); set(o, 0.45 - 0.55 * k, 0.75 - 0.4 * k, 0.12 + 0.35 * k, 0); }, arm: (o, c) => set(o, 0.6 * wave(c.f), 0.5, 0.75, 0.3), body: (o, c) => set(o, 0.42, 0.08 * wave(c.g), 0.2 * wave(c.g), -0.24) },
+  // Högerhanden håller lyktan framför kroppen och lyfter den högt när tuck går mot 1
+  lykta: { arm: (o, c) => { const k = c.p.tuck ?? 0; c.s > 0 ? set(o, mix(0.95, 2.75, k), mix(0.35, 0.22, k), mix(0.75, 0.2, k), 0) : set(o, 0.35 + 0.35 * wave(c.f), 0.45, 1.15, 0.7); }, body: (o, c) => set(o, 0.1, 0.12 * sin(c.t * 1.9), 0, -0.05) },
   /* Störtlopp: lågt och hopsjunket, med stavarna bakåt */
   skidor: {
     leg: (o, c) => { const k = c.p.duck ?? 0; set(o, 0.95 + 0.62 * k, 1.45 + 0.85 * k + 0.08 * sin(c.t * 13), 0.1 + 0.05 * c.s * clamp((c.p.vx ?? 0) * 0.1, -1, 1), 0); },
