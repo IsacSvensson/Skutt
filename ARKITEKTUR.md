@@ -96,6 +96,7 @@ Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stä
 - **Partiklar** skrivs en gång och räknas sedan av grafikkortet, i två ritanrop oavsett antal. Använd `spray()`.
 - **Kvaliteten anpassar sig.** `grafik/kvalitet.js` sänker upplösning, skuggor och glöd när datorn inte hinner med, och höjer bara igen i menyn. Spelet startar på lägsta nivån när det saknas ett riktigt grafikkort.
 - **Rörelserna går före bilden.** Är spårningen för långsam fast bilden är på lägsta nivån ritar spelet 30 bilder i sekunden, och sedan 20. Ett steg blir kvar bara om spårningen blir minst 15 procent snabbare. Reglerna räknas lika ofta som förut. Loggen visar i `ritning` vad som provades och i `drawFps` hur många bilder som ritades.
+- **Långsam spårning har egna regler.** Går det mer än `pose.SLOW` sekunder mellan kamerabilderna räcker en bild för en duckning, och ett kliv ut från mitten förutses. Loggen räknar förutsedda kliv i `earlySteps` och de som togs tillbaka i `falseSteps`. Blir de många, höj `STEP_SPEED`.
 - **Sektioner långt bort ritas med grövre former** (`detailOf`), och omgivningen är fem sektioner som flyttas fram i stället för att byggas nya.
 
 ## Minne och hack

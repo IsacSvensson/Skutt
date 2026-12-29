@@ -217,8 +217,8 @@ function movePlayer(dt) {
   p.land = Math.max(0, p.land - dt * 4.5); p.spin = Math.max(0, p.spin - dt * 1.7);
   p.y = Math.max(p.lift, p.airT >= 0 ? arc(p.airT, { HEIGHT, from }) : 0) + p.fly * 3.9;
   const ducking = (p.duckKey || p.duckCam || g.time < p.duckUntil) && p.airT < 0 && p.fly < 0.3; if (ducking) p.lastDuck = g.time;
-  p.duck += ((ducking ? 1 : 0) - p.duck) * damp(16, dt);
-  const before = p.x; p.x += (CONFIG.laneX[p.lane] - p.x) * damp(11, dt); p.vx = (p.x - before) / dt;
+  p.duck += ((ducking ? 1 : 0) - p.duck) * damp(CONFIG.move.duck, dt);
+  const before = p.x; p.x += (CONFIG.laneX[p.lane] - p.x) * damp(CONFIG.move.lane, dt); p.vx = (p.x - before) / dt;
   p.stumble = Math.max(0, p.stumble - dt * 1.5); g.shake = Math.max(0, g.shake - dt * 2.6);
 }
 

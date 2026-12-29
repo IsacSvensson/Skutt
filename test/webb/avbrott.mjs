@@ -14,7 +14,8 @@ try {
   await until(() => skutt.counting <= 0); await ev(() => { P.play = true; }); await until(() => !skutt.game.scene);
 
   // En bubbla är nästan framme när bonusbanan börjar, och det finns inget att ge
-  await ev(() => { skutt.game.gifts.next = 0; }); await until(() => { const g = skutt.game, s = g.stars.find(s => s.gift && !s.done); if (!s) g.gifts.next = 0; if (!s || s.z < -g.speed * 0.8) return false; s.lane = skutt.player.lane; return true; });
+  // Kraften töms, för är den laddad rensas banan var tolfte sekund och på låg fart hinner bubblan inte fram däremellan
+  await ev(() => { skutt.game.gifts.next = 0; }); await until(() => { skutt.game.energy = 0; const g = skutt.game, s = g.stars.find(s => s.gift && !s.done); if (!s) g.gifts.next = 0; if (!s || s.z < -g.speed * 0.8) return false; s.lane = skutt.player.lane; return true; });
   await ev(() => { const g = skutt.game; g.gifts.next = 1e9; g.shield = true; g.hearts = g.mode.hearts; window.gifts = g.tally.gifts.length; g.eventDue = { what: 'bonus', level: g.level, from: -1 }; }); await until(() => skutt.game.tally.gifts.length > gifts); await page.waitForTimeout(500);
   assert.equal(await ev(() => skutt.game.scene?.key), 'bonus'); assert.equal(await ev(() => skutt.game.tally.gifts.at(-1)[1]), 'inget'); console.log('bonusbanan fortsätter efter bubblan'); await until(() => !skutt.game.scene);
 

@@ -193,7 +193,7 @@ Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, vi
 | Hopp och kliv registreras sent | Spelet provar första gången om grafikkortet eller processorn följer kroppen snabbast, medan spelaren står framför kameran. Stäng andra program och låt datorn sitta i laddaren. Rensas webbplatsens data provas båda igen. |
 | Barnet går för nära skärmen | Spelet följer med och säger "Backa lite!". En tejpbit eller matta på golvet hjälper. |
 | Hopp missas | Föräldrasidan visar om de är för små eller för sena. Sänk gränsen eller gör om övningen. |
-| Spelet reagerar sent | Mer ljus i rummet, och stäng andra tunga program. Bilder per sekund syns under kamerabilden. |
+| Spelet reagerar sent | Mer ljus i rummet, och stäng andra tunga program. Bilder per sekund syns under kamerabilden. Under 10 är långsamt. Finns det en snabbare dator hemma, spela på den. |
 | "Kliv in i bild" | Backa, eller vinkla kameran så att hela överkroppen syns. |
 
 ## Förbättra spelet med loggen

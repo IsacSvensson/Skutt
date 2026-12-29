@@ -1,7 +1,7 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 const vendor = file => new URL('../vendor/' + file, import.meta.url).href;      // räknas från den här filen, så att spelet kan ligga i en undermapp
 export const CONFIG = {
-  version: '5.0.1',
+  version: '5.0.2',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -152,6 +152,9 @@ export const CONFIG = {
     LOST_BASE: 4, LOST_SHARE: 0.75, GROWN: 1.18, BACK_GROWN: 1.1, // så många sekunder, och så stor del av dem, på fel höjd betyder att barnet har flyttat sig. Så mycket större kropp och längre rygg i bild betyder närmare.
     LOST_LOW: 10, LOST_HIGH: 1.2, HIGH_MIN: 0.2, // utan längre rygg är det troligen en huksittning, så då väntar vi längre. Svävar gör ingen.
     DUCK_FAST: 1.4,       // en duckning så här mycket djupare än gränsen räknas direkt, utan att vänta på nästa bild
+    /* När det går mer än SLOW sekunder mellan kamerabilderna finns det inte tid att vänta på en till: en bild räcker för en duckning som är minst DUCK_ONE djup (svikten före ett hopp är grundare), och ett kliv förutses.
+       Den som är på väg ut från mitten med minst STEP_SPEED kroppslängder/s, och redan har kommit STEP_FROM av vägen till filgränsen, räknas som STEP_LEAD sekunder längre fram. Med tätare bilder behövs det inte, och då skulle gungningar kunna räknas som kliv. */
+    SLOW: 0.1, DUCK_ONE: 0.15, STEP_SPEED: 0.7, STEP_FROM: 0.5, STEP_LEAD: 0.1, STEP_REGRET: 0.6,
     TOO_CLOSE: 1.35, CLOSE_FOR: 1.5, CLOSE_EVERY: 8, // så mycket större i bild än vid kalibreringen: säg till, men inte för ofta
     PASS_TIME: 1.3, PASS_FAR: 2, PASS_REST: 0.4, WANT_MOVE: 0.1, // den som kliver från en yttre fil stannar i mitten. Så lång tid och så många gånger längre bort krävs för att hamna i den andra yttre filen, om man inte först har stått PASS_REST sekunder i mitten. Pilen på skärmen hjälper till: mitt på gränsen räknas ett kliv på WANT_MOVE åt rätt håll.
     LANE_MAX: 0.20,       // filgränsen ligger aldrig längre från mitten än så (andel av bildbredden)
@@ -194,6 +197,7 @@ export const CONFIG = {
   // Precis när ett hinder är framme räcker en lite mindre rörelse. TIME = sekunder innan, near = del av den vanliga gränsen, kinds = hinder som är snällare än så.
   ease: { TIME: 0.55, near: 0.85, kinds: { palmsvep: 0.6 }, duckMin: 0.08 },
   jump: { HEIGHT: 1.55, TIME: 0.78 },
+  move: { lane: 18, duck: 24 },        // hur fort figuren glider till den nya filen och ned i en duckning. 90 % är klart efter 2,3 delat med värdet, i sekunder
   mediapipe: { bundle: vendor('mediapipe/vision_bundle.mjs'), loader: vendor('mediapipe/vision_wasm_module_internal.js'),
     wasm: vendor('mediapipe/vision_wasm_module_internal.wasm'), model: vendor('mediapipe/pose_landmarker_lite.task') },
 };

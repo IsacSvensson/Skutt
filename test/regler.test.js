@@ -279,6 +279,25 @@ test('3-2-1 godtar aldrig en feltolkad kropp, och hoppen räknas efteråt', () =
   const r = new PoseReader(); r.setBase(child(1)); let t = 0; for (; t < 20; t += 1 / 8) { r.update(t % 5 < 2.5 ? wrong : child(1.3), t, 1 / 8); assert.ok(r.base.body > 0.1 && r.base.body < 3, `${t}: ${r.base.body}`); }
   playChild(r, 12, () => 1, () => 0, t); r.zero(); playChild(r, 4, () => 1, s => (s % 2 < 0.5 ? 0.25 * Math.sin(s % 2 / 0.5 * Math.PI) : 0), t + 12); assert.equal(r.jumps, 2);
 });
+/* Långsam spårning. fn(sekunder) = kroppens läge, start = när rörelsen börjar, seen = så känns den igen. Svarar med sekunder i genomsnitt från att den börjar, null om någon missas. */
+const slowly = (fps, fn, start, seen, n = 200) => { let sum = 0; for (let i = 0; i < n; i++) { const r = calibrated(1); r.setLimits({ jump: 0.08, duck: 0.18, lane: 0.15 }); let at = null; for (let t = i / n / fps; t < start + 2 && at === null; t += 1 / fps) if (seen(r.update(person({ noise: 0.003, ...fn(t) }), 10 + t, 1 / fps)) && t > start) at = t; if (at === null) return null; sum += at - start; } return sum / n; };
+test('långsam spårning: rörelserna känns igen på första möjliga bild', () => {
+  const at = f => [slowly(f, hop(0.2, 0.8), 1, e => e.jumped), slowly(f, t => ({ down: t < 1 ? 0 : Math.min(0.3, t - 1) }), 1, e => e.ducking), slowly(f, t => ({ x: t < 1 ? 0 : Math.min(0.38, 0.95 * (t - 1)) }), 1, e => e.lane === 2)], [jump, duck, step] = at(7.5);
+  assert.ok(jump < 0.105, `hopp ${jump}`); assert.ok(duck < 0.27, `duckning ${duck}`); assert.ok(step < 0.19, `kliv ${step}`);
+});
+test('långsam spårning: varken gungningar, svikt eller resning blir något annat än de är', () => {
+  for (const fps of [5, 6, 7.5, 9.5]) for (let i = 0; i < 40; i++) {
+    const go = (fn, limits) => { const r = calibrated(1); r.setLimits({ jump: 0.08, duck: 0.18, lane: 0.15, ...limits }); let lanes = 0; for (let t = i / 40 / fps; t < 6; t += 1 / fps) lanes += r.update(person({ noise: 0.003, ...fn(t) }), 10 + t, 1 / fps).laneChanged; return { r, lanes }; };
+    assert.equal(go(t => ({ x: 0.1 * Math.sin(t * 5) })).lanes, 0, `${fps}: gungar`); assert.equal(go(t => ({ x: t > 1 ? Math.min(0.1, (t - 1) * 0.3) : 0 })).lanes, 0, `${fps}: ett litet steg`);
+    const h = go(hop(0.2, 2), { duck: 0.09 }).r; assert.equal(h.ducks, 0, `${fps}: svikten före hoppet`); assert.equal(h.jumps, 1);
+    const u = go(t => ({ down: t < 1 ? 0 : t < 1.2 ? (t - 1) * 1.5 : t < 1.8 ? 0.3 : Math.max(0, 0.3 - (t - 1.8) * 2.2) })).r; assert.equal(u.jumps, 0, `${fps}: resning`); assert.equal(u.ducks, 1);
+    assert.equal(go(t => ({ x: t < 1 ? 0 : t < 1.4 ? (t - 1) * 0.95 : t < 3 ? 0.38 : t < 3.4 ? 0.38 - (t - 3) * 0.95 : 0 })).lanes, 2, `${fps}: ut och tillbaka till mitten`);
+  }
+});
+test('långsam spårning: klivet förutses aldrig bort från pilen, och aldrig med täta bilder', () => {
+  const go = (fps, want) => { const r = calibrated(1); r.setLimits({ jump: 0.08, duck: 0.18, lane: 0.15 }); for (let i = 0; i < 60; i++) { r.want = null; for (let t = i / 60 / fps; t < 3; t += 1 / fps) { r.want = t > 1 ? want : null; r.update(person({ noise: 0.003, x: t < 1 ? 0 : t < 1.4 ? (t - 1) * 0.95 : t < 2 ? 0.38 : 0 }), 10 + i * 4 + t, 1 / fps); } } return r.earlySteps; };
+  assert.ok(go(7.5, null) > 0); assert.ok(go(7.5, 2) > 0); assert.equal(go(7.5, 0), 0, 'pilen visar åt andra hållet'); assert.equal(go(7.5, 1), 0, 'pilen säger stå kvar'); assert.equal(go(20, 2), 0);
+});
 test('loggens räknare överlever en ommätning mitt i rundan, men räknar inget medan den står still', () => {
   const r = calibrated(1); run(r, 2, hop(0.2), 1); assert.equal(r.jumps, 1); r.setBase(r.base, r.home); assert.equal(r.jumps, 1, 'efter 3-2-1');
   r.idle = true; const o = run(r, 2, hop(0.2), 1); assert.equal(o.jumps.length, 1, 'rörelsen känns igen'); assert.equal(r.jumps, 1, 'men räknas inte'); r.idle = false; r.zero(); assert.deepEqual([r.jumps, r.ducks, r.rebased, r.moved], [0, 0, 0, { nara: 0, lagt: 0, hogt: 0 }]);

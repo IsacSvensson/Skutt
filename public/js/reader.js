@@ -147,9 +147,9 @@ export function eased(limits, type, kind) {
 export class PoseReader {
   constructor() { this.base = null; this.limits = { ...CONFIG.pose.limits }; this.idle = false; this.reset(); this.zero(); }
   /* Räknarna till loggen börjar om när en runda börjar, men inte när normalläget mäts om mitt i den. idle = rundan står still, och då räknas inget. */
-  zero() { Object.assign(this, { jumps: 0, earlyJumps: 0, falseStarts: 0, ducks: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 } }); }
+  zero() { Object.assign(this, { jumps: 0, earlyJumps: 0, falseStarts: 0, earlySteps: 0, falseSteps: 0, ducks: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 } }); }
   reset() {
-    Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, side: 1, sideAt: -9, mid: 0, want: null, trail: [], rise: 0, hipRise: 0, offset: 0,
+    Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, side: 1, sideAt: -9, mid: 0, guessedAt: -9, want: null, trail: [], rise: 0, hipRise: 0, offset: 0,
       ease: null, past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, resting: false, early: false, upright: 0, lean: 0, peak: 0 });
   }
   // home är storleken i bild vid kalibreringen. Den ligger kvar, så att spelet märker om barnet kommer närmare.
@@ -160,7 +160,7 @@ export class PoseReader {
   get edge() { return Math.min(this.limits.lane, CONFIG.pose.LANE_MAX * this.base.aspect / this.base.body); }
 
   update(m, t, dt) {
-    const c = CONFIG.pose, b = this.base, one = this.idle ? 0 : 1, { jump, duck } = this.limits, was = { lane: this.lane, jumping: this.jumping, ducking: this.ducking };
+    const c = CONFIG.pose, b = this.base, one = this.idle ? 0 : 1, { jump, duck } = this.limits, was = { lane: this.lane, jumping: this.jumping, ducking: this.ducking }, slow = dt > c.SLOW;
     const hop = this.ease?.type === 'low' ? eased(this.limits, 'low', this.ease.kind) : jump, dip = this.ease?.type === 'high' ? eased(this.limits, 'high', this.ease.kind) : duck;   // gränserna just nu
     this.rise = (b.y - m.y) / b.body;                                   // + = högre än normalt, − = lägre
     this.hipRise = m.hips && b.hips ? (b.hipY - m.hipY) / b.body : this.rise;
@@ -169,9 +169,9 @@ export class PoseReader {
     // Lutningen räknas från hur barnet brukar stå. Kameran kan luta lite, och få står helt rakt.
     const tip = m.lean ?? 0; if (Math.abs(tip - this.upright) < CONFIG.balance.lean * 0.8) this.upright += (tip - this.upright) * dt / 5; if (m.hips) this.lean += ((tip - this.upright) / CONFIG.balance.lean - this.lean) * Math.min(1, dt * 14);
 
-    // Farten uppåt, mätt över de senaste två bilderna
+    // Farten uppåt, mätt över de senaste två bilderna, eller bara den senaste när det är långt mellan dem
     this.past = this.past.filter(p => t - p.t < 0.4);
-    const ref = this.past.at(-2) ?? this.past.at(-1), v = ref && t - ref.t < 0.2 ? (this.rise - ref.rise) / (t - ref.t) : 0;
+    const older = this.past.at(-2), ref = older && t - older.t < 0.2 ? older : this.past.at(-1), v = ref && t - ref.t < 0.3 ? (this.rise - ref.rise) / (t - ref.t) : 0;
     const lowest = Math.min(0, ...this.past.map(p => p.rise));
     this.past.push({ t, rise: this.rise });
 
@@ -191,23 +191,27 @@ export class PoseReader {
     }
     if (this.jumping) this.peak = Math.max(this.peak, this.rise);
 
-    // DUCKNING: under gränsen i två bilder i rad. Svikten precis efter ett hopp räknas inte.
+    // DUCKNING: under gränsen i två bilder i rad, eller en när det är långt mellan dem. Svikten precis efter ett hopp räknas inte, och ska man hoppa nu kan det vara svikten före.
     if (this.rise < -dip && !this.jumping && t - this.landedAt > 0.25) this.duckFrames++;
     else if (this.rise > -dip * c.DUCK_END) { this.duckFrames = 0; this.ducking = false; }
-    if ((this.duckFrames >= 2 || (this.duckFrames && this.rise < -dip * c.DUCK_FAST)) && !this.ducking) { this.ducking = true; this.ducks += one; }
+    if ((this.duckFrames >= 2 || (this.duckFrames && ((slow && this.rise < -c.DUCK_ONE && this.ease?.type !== 'low') || this.rise < -dip * c.DUCK_FAST))) && !this.ducking) { this.ducking = true; this.ducks += one; }
 
     // FIL: en dödzon runt gränsen hindrar att filen fladdrar
     const e = this.edge, h = e * c.LANE_DEAD, o = this.offset;
     // Ett vanligt kliv är längre än mittfilen är bred. side = den yttre filen spelaren nyss stod i. Därifrån stannar klivet i mitten, om det inte är riktigt långt.
     // want = filen som pilen på skärmen visar. Ligger den på andra sidan ska man förbi mitten, och då gäller den vanliga gränsen.
     const want = this.want, far = side => (e + h) * (this.side === side && want !== 2 - side && t - this.sideAt < c.PASS_TIME ? c.PASS_FAR : 1);
-    if (o < -far(2)) this.lane = 0; else if (o > far(0)) this.lane = 2; else if (Math.abs(o) < e - h || (this.lane === 0 && o > 0) || (this.lane === 2 && o < 0)) this.lane = 1;
+    // Vid långsam spårning förutses klivet, men bara utåt från mitten och aldrig åt ett annat håll än pilen
+    const before = this.trail.at(-1), way = Math.sign(o), speed = slow && before ? (o - before.o) / Math.max(0.03, t - before.t) * way : 0;
+    const guess = speed > c.STEP_SPEED && this.lane === 1 && this.side === 1 && Math.abs(o) > e * c.STEP_FROM && (want === null || (want - 1) * way > 0) ? o + way * speed * c.STEP_LEAD : o;
+    if (guess < -far(2)) this.lane = 0; else if (guess > far(0)) this.lane = 2; else if (Math.abs(o) < e - h || (this.lane === 0 && o > 0) || (this.lane === 2 && o < 0)) this.lane = 1;
     // Mitt på gränsen avgör pilen, men bara om spelaren verkligen har klivit åt det hållet den senaste sekunden
     this.trail.push({ t, o }); while (this.trail[0].t < t - 1) this.trail.shift();
     if (want !== null && want !== this.lane) {
       const moved = o - this.trail[0].o, s = want === 1 ? (this.lane === 2 ? -1 : 1) : want - 1;
       if (moved * s > c.WANT_MOVE && (want === 1 ? Math.abs(o) < e + h : o * s > e - h)) this.lane = want;
     }
+    if (this.lane !== 1 && was.lane === 1 && Math.abs(o) <= e + h && guess !== o) { this.earlySteps += one; this.guessedAt = t; } else if (this.lane === 1 && was.lane !== 1 && t - this.guessedAt < c.STEP_REGRET) this.falseSteps += one;
     if (this.lane !== 1) { this.side = this.lane; this.sideAt = t; }
     this.mid = Math.abs(o) < e - h ? this.mid + dt : 0; if (this.mid > c.PASS_REST) this.side = 1;
 
