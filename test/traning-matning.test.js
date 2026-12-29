@@ -44,6 +44,18 @@ test('10 repetitioner räknas med högst ett fel i varje rörelse och variant', 
     assert.ok(Math.abs(r.count - 10) <= 1, `${id} ${v}, omfång ${omfang}, ${fps} bilder: ${r.count}`);
   }
 });
+test('försvinner kroppen mitt i en rörelse räknas den inte, men ett ögonblick gör inget', () => {
+  // Nere i böjen, borta i s sekunder, sedan stående. dold = lederna syns inte, annars är hela kroppen borta och bara lost() anropas.
+  const run = (id, down, s, dold, efter = 'still') => { const k = kropp({ random: slump(5) }), g = grund(k), move = RORELSER[id], r = new Reps(move.mat), per = move.slag[1], dt = 0.05, see = p => r.add(matt(p, ASPECT, g), dt); for (let t = 0; t < 1; t += dt) see(k.still()); for (let t = 0; t < per * 0.6 * down; t += dt) see(k.gor(id, t / 0.6, 0, per));
+    for (let t = 0; t < s - 1e-9; t += dt) if (dold) r.add({ ...matt(k.still(), ASPECT, g), feet: false, hips: false, legs: false, armbage: null }, dt); else r.lost(dt); if (efter === 'nere') for (let t = per * 0.6 * down; t < per * 0.6; t += dt) see(k.gor(id, t / 0.6, 0, per)); for (let t = 0; t < 1; t += dt) see(k.still()); const first = r.count; for (let t = 0; t < 3 * per * 0.6; t += dt) see(k.gor(id, t / 0.6, 0, per)); for (let t = 0; t < 1; t += dt) see(k.still()); return [first, r.count - first]; };
+  for (const [id, down] of [['knaboj', 0.5], ['axelpress', 0.3], ['korsk', 0.5]]) for (const dold of [true, false]) { for (const s of [0.1, 0.3]) assert.equal(run(id, down, s, dold)[0], 1, `${id} ${s} s`); for (const s of [1, 3, 10]) { const [first, more] = run(id, down, s, dold); assert.equal(first, 0, `${id} borta ${s} s`); assert.ok(Math.abs(more - 3) <= (id === 'korsk' ? 1 : 0), `${id} räknar vidare: ${more}`); } }
+  assert.deepEqual(run('knaboj', 0.45, 2, false, 'nere'), [0, 3], 'den som kommer tillbaka nere får först resa sig');
+});
+test('steg: ojämna ben, små lyft och släpande sidokliv räknas, och ett glapp ger inga extra steg', () => {
+  const go = (id, fn, { omfang = 1, v = 0, bpm = 100 } = {}) => { const k = kropp({ random: slump(9), omfang }), g = grund(k), s = new Steg(), dt = 0.05, bredd = !!RORELSER[id].bredd; for (let t = 0; t < 2; t += dt) s.add(matt(k.still(), ASPECT, g), dt, { bpm, bredd }); for (let t = 0; t < 6000 / bpm; t += dt) { const m = fn(matt(k.gor(id, t * bpm / 60, v), ASPECT, g), t); if (m) s.add(m, dt, { bpm, bredd }); else s.lost(dt); } return s.count; }, near = (n, to, what) => assert.ok(Math.abs(n - to) <= 5, `${what}: ${n} av ${to}`);
+  for (const o of [0.3, 0.5]) near(go('marsch', m => m, { omfang: o }), 100, 'små lyft'); for (const q of [0.5, 0.2]) near(go('marsch', m => ({ ...m, steg: m.steg > 0 ? m.steg : m.steg * q })), 100, 'ojämna ben'); for (const v of [-1, 0, 1]) near(go('sidokliv', m => ({ ...m, steg: 0 }), { v }), 100, 'sidokliv utan fotlyft'); for (const bpm of [100, 125]) near(go('sidokliv', m => m, { bpm }), 100, 'sidokliv');
+  near(go('marsch', (m, t) => (t % 10 < 3 ? null : m)), 70, 'borta tre sekunder av tio');
+});
 test('repetitionerna följer den som når långt, men en grund rörelse räcker från början', () => {
   const r = new Reps('boj'), go = low => { for (let i = 0; i < 40; i++) r.add({ feet: true, hips: true, low: low * Math.sin(Math.PI * i / 40) }, 0.05); };
   go(0.09); assert.equal(r.count, 1); for (let i = 0; i < 8; i++) go(0.4); assert.equal(r.count, 9); assert.ok(r.hi > 0.25);

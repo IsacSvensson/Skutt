@@ -11,7 +11,7 @@ import { reader, tracker } from '../tracker.js';
 import { game } from '../game.js';
 import { traning } from './lage.js';
 import { las, namn, NIVAER, nyckel, SORTER } from './plan.js';
-import { STANDARD } from './format.js';
+import { gjort, STANDARD } from './format.js';
 import { Fraga } from './val.js';
 import { forslag, hoppNu, nummer, platsFor, redoForHopp, redoForVikter, resan, RESAN, tak, VARFOR, VARLDAR } from './resa.js';
 import { on, pass, startPass } from './pass.js';
@@ -30,9 +30,11 @@ async function hamta() {
 async function spara(change) { Object.assign(data.settings, change); const { who } = people; if (who.id !== null) try { await api('PATCH', 'training/' + who.id, change); } catch (e) { console.warn('Valet sparades inte:', e.message); } }
 export async function oppna() { showError('trFel', ''); await hamta(); visaVal(); setMode('traning'); }
 function visaVal() {
-  const { settings: s, passes } = data; nasta = forslag(passes, { start: s.start ?? 0 }); show('borja', !passes.length && s.start === null); $('forslagNamn').textContent = namn(nasta.key); $('forslagVarfor').textContent = VARFOR[nasta.varfor];
-  for (const [name, v] of [['trMusik', s.musik], ['trHopp', s.hopp]]) document.querySelector(`input[name=${name}][value="${v}"]`).checked = true; $('trRost').checked = s.rost; $('trRakna').checked = s.rakna; $('trVagg').checked = s.vagg; $('trKamera').checked = camera; show('trRostRad', !!voice.find()); show('trHoppText', s.hopp !== 'av'); omValet();
+  const { settings: s, passes } = data; nasta = forslag(passes, { start: s.start ?? 0 }); show('borja', !passes.some(gjort) && s.start === null); $('forslagNamn').textContent = namn(nasta.key); $('forslagVarfor').textContent = VARFOR[nasta.varfor];
+  for (const [name, v] of [['trMusik', s.musik], ['trHopp', s.hopp]]) document.querySelector(`input[name=${name}][value="${v}"]`).checked = true; $('trRost').checked = s.rost; $('trRakna').checked = s.rakna; $('trVagg').checked = s.vagg; $('trKamera').checked = camera; show('trRostRad', !!voice.find()); hoppText(s.hopp); omValet();
 }
+/* Hopp slås på först när man själv säger att den mjuka studsen har känts bra. Svaret sparas inte, bara valet. */
+function hoppText(v) { show('trHoppText', v !== 'av'); show('trHoppRad', v === 'hopp'); $('trHoppRedo').checked = data.settings.hopp === 'hopp'; }
 const seg = (box, name, list, on, pick) => box.replaceChildren(...list.map(([v, t]) => { const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span'); Object.assign(i, { type: 'radio', name, value: v, checked: v === on }); i.onchange = () => pick(v); s.textContent = t; l.append(i, s); return l; }));
 function omValet() {
   const s = SORTER[val.sort], { passes } = data; if (!s.minuter.includes(val.min)) val.min = val.min > 20 ? s.minuter.at(-1) : s.minuter.includes(10) ? 10 : s.minuter[0]; document.querySelector(`input[name=trSort][value=${val.sort}]`).checked = true;
@@ -41,7 +43,8 @@ function omValet() {
 }
 document.querySelectorAll('input[name=trSort]').forEach(r => { r.onchange = () => { val.sort = r.value; omValet(); }; });
 document.querySelectorAll('input[name=trMusik]').forEach(r => { r.onchange = () => spara({ musik: +r.value }); });
-document.querySelectorAll('input[name=trHopp]').forEach(r => { r.onchange = () => { spara({ hopp: r.value }); show('trHoppText', r.value !== 'av'); omValet(); }; });
+document.querySelectorAll('input[name=trHopp]').forEach(r => { r.onchange = () => { if (r.value !== 'hopp') spara({ hopp: r.value }); else if (data.settings.hopp !== 'hopp') spara({ hopp: 'studs' }); hoppText(r.value); omValet(); }; });
+$('trHoppRedo').onchange = () => { spara({ hopp: $('trHoppRedo').checked ? 'hopp' : 'studs' }); omValet(); };
 for (const [id, key] of [['trRost', 'rost'], ['trRakna', 'rakna'], ['trVagg', 'vagg']]) $(id).onchange = () => spara({ [key]: $(id).checked });
 $('trKamera').onchange = () => { camera = $('trKamera').checked; };
 $('borja').querySelectorAll('[data-start]').forEach(b => { b.onclick = () => { spara({ start: +b.dataset.start }); visaVal(); }; });
@@ -61,7 +64,7 @@ $('visaTraning').onclick = () => { sound.unlock(); oppna(); }; $('trTillbaka').o
 /* ---------- Efter passet ---------- */
 const FELT = ['latt', 'lagom', 'tungt'];
 on.slut = () => {
-  const p = pass.saved; if (pass.short) { return lamna(); } data.passes = [p, ...data.passes]; if (pass.gang.sort === 'lugn') return klart(); fraga(true);
+  const p = pass.saved; if (pass.short) return lamna(); data.passes = [p, ...data.passes]; if (p.seconds < T.kort) { traning.stop(); leaveCamera(); visaVal(); return setMode('traning'); } if (pass.gang.sort === 'lugn') return klart(); fraga(true);
 };
 /* timed = frågan försvinner av sig själv, för den som bara går därifrån har hoppat över den */
 let asked = 0;

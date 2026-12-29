@@ -44,6 +44,11 @@ test('förslagen höjer aldrig mer än ett steg, aldrig två gånger i rad och a
     }
   }
 });
+test('ett påbörjat pass syns i listan men höjer inget, och ett tungt gör nästa lättare', () => {
+  const kort = (key, ago, more) => gjort(key, ago, { seconds: 40, finished: false, felt: null, paths: [], ...more }), full = [gjort('promenad-20-lagom', 3), gjort('kraft-10-latt', 5)], f = l => forslag(l, { now: NOW });
+  assert.equal(forslag([kort('promenad-30-raskt', 0)], { now: NOW }).varfor, 'forsta'); for (const p of [kort('promenad-30-raskt', 0), kort('promenad-20-lagom', 0, { seconds: 300, felt: 'latt' }), kort('kraft-20-hard', 0)]) { assert.deepEqual(f([p, ...full]), f(full)); assert.equal(resan([p, ...full]).klar.size, 2); assert.equal(nummer(p.plan, [p]), 0); assert.equal(tak(p.kind, [p, p, p]), 1); }
+  const t = f([gjort('promenad-20-lagom', 1, { seconds: 300, felt: 'tungt' }), gjort('kraft-10-latt', 0), gjort('kraft-10-latt', 3), ...full]); assert.equal(t.key, 'promenad-20-lugnt'); assert.equal(hoppNu('hopp', [kort('promenad-10-lugnt', 0), gjort('promenad-10-lugnt', 20)], NOW), 'studs');
+});
 test('tak, nummer, hopp och vikter', () => {
   const list = [gjort('promenad-10-lugnt', 1), gjort('kraft-10-latt', 2), gjort('kraft-10-lagom', 4)]; assert.deepEqual([tak('promenad', list), tak('kraft', list)], [1, 2]); assert.deepEqual([nummer('promenad-10-raskt', list), nummer('kraft-10-latt', list), nummer('kraft-20-latt', list)], [1, 2, 0]); assert.ok(redoForVikter(list)); assert.ok(!redoForVikter(list.slice(0, 2)));
   assert.ok(!redoForHopp(list)); const many = Array.from({ length: 8 }, (_, i) => gjort('kraft-10-lagom', i * 3, { moves: i < 2 ? [{ id: 'studs' }] : [] })); assert.ok(redoForHopp(many)); assert.ok(TRAPPA.kraft.length);

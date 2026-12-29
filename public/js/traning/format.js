@@ -17,6 +17,8 @@ export function cleanPass(b, fail = stop, now = Date.now()) {
     moves: list(b.moves ?? [], 60, 'moves').map(m => { if (!m || typeof m !== 'object' || !MOVES.has(m.id)) fail('moves'); return { id: m.id, v: int(m.v, -1, 1, 'moves'), s: round1(num(m.s, 0, 900, 'moves')), n: orNull(m.n, v => int(v, 0, 2000, 'moves')) }; }),
     levelFrom: int(b.levelFrom, 0, 2, 'levelFrom'), levelTo: int(b.levelTo, 0, 2, 'levelTo'), paths: list(b.paths ?? [], 12, 'paths').map(v => int(v, -1, 1, 'paths')), felt: cleanFelt(b.felt, fail), finished: !!b.finished, journey: orNull(b.journey, v => int(v, 0, 29, 'journey')), input: ['kamera', 'tangent'].includes(b.input) ? b.input : fail('input') };
 }
+/* Ett pass räknas i Resan och i nästa förslag när minst halva är gjort. Kortare pass finns ändå kvar i historiken. */
+export const gjort = p => p.seconds >= p.minutes * 30;
 export const cleanFelt = (v, fail = stop) => (v === null || v === undefined ? null : KANSLA.includes(v) ? v : fail('felt'));
 /* Valen i menyn. Det som saknas behåller sitt gamla värde. start = platsen i Resan där man valde att börja. */
 export function cleanSettings(b, old = STANDARD, fail = stop) {

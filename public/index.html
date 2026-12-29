@@ -87,7 +87,7 @@
 <!-- Träningen: texterna under ett pass. Allt ska gå att läsa från tre meter. -->
 <div id="passHud">
   <div id="passVad"><p id="passFas"></p><h2 id="passNamn"></h2><p id="passHur"></p><p id="passLattRad"><b id="passLattOrd">Lättare:</b> <span id="passLatt"></span></p><b id="passAntal"></b></div>
-  <div id="passSedan" hidden><span>Sedan</span><b id="passSedanNamn"></b></div>
+  <div id="passSedan" hidden><span>Sedan</span><b id="passSedanNamn"></b><span id="passSedanStod" hidden>Ha en stol nära. Stöd är lika bra.</span></div>
   <div id="passVagar" hidden><button data-vag="-1"><svg class="ikon" aria-hidden="true"><use href="#i-vanster"/></svg><b>Lugnare</b><small></small></button><button data-vag="0"><svg class="ikon" aria-hidden="true"><use href="#i-rakt"/></svg><b>Som nu</b><small></small></button><button data-vag="1"><svg class="ikon" aria-hidden="true"><use href="#i-hoger"/></svg><b>Mer</b><small></small></button></div>
   <p id="passKliv" hidden></p>
   <div id="passAndas" hidden><i></i><span id="passAndasOrd">in</span></div>
@@ -228,7 +228,8 @@
     <label class="kryss"><input type="checkbox" id="trRakna"> Visa antal repetitioner</label>
     <label class="kryss"><input type="checkbox" id="trVagg"> Jag har en fri vägg nära</label>
     <fieldset><legend>Hopp</legend><div class="seg"><label><input type="radio" name="trHopp" value="av"><span>Av</span></label><label><input type="radio" name="trHopp" value="studs"><span>Mjuk studs</span></label><label><input type="radio" name="trHopp" value="hopp"><span>Hopp</span></label></div></fieldset>
-    <p class="liten" id="trHoppText" hidden>Vänta med hopp om du får ont, läcker urin eller känner tyngd i underlivet när du rör dig. Fråga då en fysioterapeut. Känns det bra? Börja med mjuk studs, och känn efter även dagen därpå.</p>
+    <p class="liten" id="trHoppText" hidden>Vänta med hopp om du får ont, läcker urin eller känner tyngd i underlivet när du rör dig. Fråga då en fysioterapeut. Känns det bra? Börja med mjuk studs, och känn efter även dagen därpå. Det är helt okej att stanna vid mjuk studs.</p>
+    <label class="kryss" id="trHoppRad" hidden><input type="checkbox" id="trHoppRedo"> Jag har provat mjuk studs, och det kändes bra även dagen efter. Tills du har kryssat i gäller mjuk studs.</label>
     <button type="button" class="lank" id="trSakert">Om säkerhet</button>
   </div></details>
   <p class="fel" id="trFel" role="alert" hidden></p>

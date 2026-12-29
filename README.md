@@ -168,7 +168,7 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 
 **Träning för vuxna.** Under *Träning* i menyn finns pass som inte är en runda: inga hinder, hjärtan eller poäng. Figuren visar rörelserna, speglat, och man gör som den.
 
-- **Promenad** på 10, 20 eller 30 minuter höjer pulsen med steg på stället. **Kraft** på 10 eller 20 minuter är mer ansträngande. **Lugn stund** på 5, 10 eller 15 minuter är mjuk och stillsam.
+- **Promenad** på 10, 20 eller 30 minuter höjer pulsen med steg på stället. **Kraft** på 10 eller 20 minuter är mer ansträngande och ger grundläggande styrka och uthållighet, men är inget komplett styrkeprogram. **Lugn stund** på 5, 10 eller 15 minuter är mjuk och stillsam.
 - **Ställ dig ungefär tre meter bort.** Hela kroppen ska synas, även fötterna och händerna ovanför huvudet.
 - **Vägskälen** ändrar passet på vägen: ett steg åt vänster ger lugnare, ett steg åt höger ger mer. Den som står kvar fortsätter som förut.
 - **Paus** kommer av sig själv när man går ur bild. Stå still i mitten för att fortsätta, eller välj med knapparna. Man kan alltid hoppa över en rörelse eller avsluta lugnt.

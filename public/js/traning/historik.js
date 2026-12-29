@@ -3,14 +3,14 @@ import { $ } from '../util.js';
 import { api, TEXT } from '../api.js';
 import { people } from '../ui/spelare.js';
 import { show } from '../ui/skarm.js';
-import { franFil, tillFil, veckor } from './format.js';
+import { franFil, gjort, tillFil, veckor } from './format.js';
 import { SORTER } from './plan.js';
 
 export const ORD = { latt: 'Lätt', lagom: 'Lagom', tungt: 'Tungt' };
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
-const dag = t => new Date(t).toLocaleDateString('sv', { day: 'numeric', month: 'long' }), minuter = p => Math.max(1, Math.round(p.seconds / 60));
+const dag = t => new Date(t).toLocaleDateString('sv', { day: 'numeric', month: 'long' }), minuter = p => (p.seconds < 60 ? 'under 1 min' : `${Math.round(p.seconds / 60)} min`);
 /* 12 mars · Promenad · 10 min · 1 040 steg · Lagom */
-export const rad = p => [dag(p.startedAt), SORTER[p.kind].name, `${minuter(p)} min`, p.steps ? `${p.steps.toLocaleString('sv')} steg` : null, ORD[p.felt]].filter(Boolean);
+export const rad = p => [dag(p.startedAt), SORTER[p.kind].name, minuter(p), gjort(p) ? null : 'Påbörjat', p.steps ? `${p.steps.toLocaleString('sv')} steg` : null, ORD[p.felt]].filter(Boolean);
 /* data = { settings, passes }. Ändringar görs direkt i listan och skickas sedan. */
 let data = null, changed = () => {};
 const say = t => { $('histText').textContent = t; show('histText', !!t); };
