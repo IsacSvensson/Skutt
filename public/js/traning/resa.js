@@ -1,5 +1,6 @@
 /* Resan: 30 pass i egen takt, och vilket pass som föreslås nästa gång. Bara regler. Tabellerna förklaras i TRANING.md.
    Allt räknas ut ur listan med gjorda pass, så ett borttaget pass eller en inläst fil ger alltid rätt svar. */
+import { gjort } from './format.js';
 import { las, nyckel } from './plan.js';
 
 /* Trapporna: ett steg åt höger är ett steg tyngre. UTANFOR = pass som inte ligger på trappan: [ett steg lättare, ett steg tyngre] */
@@ -22,7 +23,7 @@ const sortFor = i => las(RESAN[i]).sort, FREE = 4;
 /* Vilka platser som är fyllda. Alla pass räknas om minst halva är gjord. passes = nyast först. */
 export function resan(passes, start = 0) {
   const klar = new Map(), from = start ?? 0, open = i => i >= from && !klar.has(i), nasta = () => { for (let i = from; i < 30; i++) if (open(i)) return i; return null; };
-  for (const p of [...passes].reverse()) { if (p.seconds < p.minutes * 30) continue; const i = plats(p.kind, open, nasta()); if (i !== null) klar.set(i, p); }
+  for (const p of [...passes].reverse()) { if (!gjort(p)) continue; const i = plats(p.kind, open, nasta()); if (i !== null) klar.set(i, p); }
   return { klar, from, nasta: nasta(), open };
 }
 /* Platsen ett pass fyller: samma sort i världen man är i, annars den valfria, annars nästa */
@@ -33,13 +34,14 @@ export const platsFor = (sort, passes, start) => { const r = resan(passes, start
 const DAG = 864e5, dagar = (a, b) => Math.round((new Date(a).setHours(0, 0, 0, 0) - new Date(b).setHours(0, 0, 0, 0)) / DAG);
 const summa = p => Math.sign(p.paths.reduce((a, b) => a + b, 0));
 export const VARFOR = { forsta: 'Ett bra pass att börja med.', resan: 'Nästa pass i Resan.', upp: 'Förra passet kändes lätt, så här är ett steg till.', samma: 'Samma som sist, en gång till.', ner: 'Lite lättare än sist.', slut: 'Nivån du slutade på sist.', mellan: 'En promenad mellan kraftpassen.', mjuk: 'En mjuk start.', lugn: 'En stund för andetagen.' };
-/* Svarar med { key, varfor }. passes = nyast först, start = platsen i Resan där man började */
+/* Svarar med { key, varfor }. passes = nyast först, start = platsen i Resan där man började.
+   Ett påbörjat pass höjer aldrig något. Kändes det tungt får det ändå göra nästa lättare. */
 export function forslag(passes, { start = 0, now = Date.now() } = {}) {
-  const r = resan(passes, start), work = passes.filter(p => p.kind !== 'lugn'), last = passes[0], slot = r.nasta; if (!last) return { key: RESAN[slot ?? 0], varfor: 'forsta' };
+  const r = resan(passes, start), done = passes.filter(p => gjort(p) || p.felt === 'tungt'), work = done.filter(p => p.kind !== 'lugn'), last = done[0], slot = r.nasta; if (!last) return { key: RESAN[slot ?? 0], varfor: 'forsta' };
   const away = dagar(now, last.startedAt) >= 14; let sort = slot === null ? (work[0]?.kind === 'promenad' ? 'kraft' : 'promenad') : sortFor(slot), changed = false;
   if (sort === 'lugn' && last.kind === 'lugn') sort = 'promenad'; if (sort === 'lugn' && !away) return { key: RESAN[slot], varfor: 'lugn' }; if (sort === 'lugn') sort = 'promenad';
   // Kraft högst två gånger i veckan, med minst en dag emellan
-  if (sort === 'kraft') { const k = passes.filter(p => p.kind === 'kraft'); if (k.filter(p => dagar(now, p.startedAt) < 7).length >= 2 || (k[0] && dagar(now, k[0].startedAt) < 2)) { sort = 'promenad'; changed = true; } }
+  if (sort === 'kraft') { const k = passes.filter(p => p.kind === 'kraft' && p.seconds >= 60); if (k.filter(p => dagar(now, p.startedAt) < 7).length >= 2 || (k[0] && dagar(now, k[0].startedAt) < 2)) { sort = 'promenad'; changed = true; } }
   let next = null; for (let i = slot ?? 30; i < 30; i++) if (r.open(i) && sortFor(i) === sort) { next = RESAN[i]; break; }
   const same = work.filter(p => p.kind === sort), p = same[0]; next ??= p?.plan ?? TRAPPA[sort][0]; if (!p) return { key: next, varfor: changed ? 'mellan' : 'resan' };
   if (away) return { key: ner(p.plan), varfor: 'mjuk' };
@@ -52,11 +54,11 @@ export function forslag(passes, { start = 0, now = Date.now() } = {}) {
   if (key === p.plan && why !== 'slut') why = why === 'resan' ? 'resan' : 'samma'; return { key, varfor: changed ? 'mellan' : why };
 }
 /* De två första passen av varje sort går det bara att höja en nivå */
-export const tak = (sort, passes) => (passes.filter(p => p.kind === sort).length < 2 ? 1 : 2);
+export const tak = (sort, passes) => (passes.filter(p => p.kind === sort && gjort(p)).length < 2 ? 1 : 2);
 /* Vilket av de olika passen det blir */
-export const nummer = (key, passes) => { const { sort, minuter } = las(key); return passes.filter(p => p.kind === sort && p.minutes === minuter).length; };
+export const nummer = (key, passes) => { const { sort, minuter } = las(key); return passes.filter(p => p.kind === sort && p.minutes === minuter && gjort(p)).length; };
 /* Hopp föreslås först när kroppen har vant sig. Efter två veckors uppehåll blir hopp mjuk studs igen. */
-export const redoForHopp = passes => passes.length >= 8 && passes.filter(p => p.kind === 'kraft' && p.levelTo >= 1).length >= 4 && passes.filter(p => p.moves.some(m => m.id === 'studs')).length >= 2;
-export const hoppNu = (hopp, passes, now = Date.now()) => (hopp === 'hopp' && passes[0] && dagar(now, passes[0].startedAt) >= 14 ? 'studs' : hopp);
+export const redoForHopp = all => { const passes = all.filter(gjort); return passes.length >= 8 && passes.filter(p => p.kind === 'kraft' && p.levelTo >= 1).length >= 4 && passes.filter(p => p.moves.some(m => m.id === 'studs')).length >= 2; };
+export const hoppNu = (hopp, passes, now = Date.now()) => { const last = passes.find(gjort); return hopp === 'hopp' && last && dagar(now, last.startedAt) >= 14 ? 'studs' : hopp; };
 /* Vikter föreslås efter två kraftpass i rad som kändes lätta eller lagom */
-export const redoForVikter = passes => { const k = passes.filter(p => p.kind === 'kraft').slice(0, 2); return k.length === 2 && k.every(p => p.felt === 'latt' || p.felt === 'lagom'); };
+export const redoForVikter = passes => { const k = passes.filter(p => p.kind === 'kraft' && gjort(p)).slice(0, 2); return k.length === 2 && k.every(p => p.felt === 'latt' || p.felt === 'lagom'); };

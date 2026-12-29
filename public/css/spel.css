@@ -72,7 +72,7 @@ legend{padding:0;margin-bottom:8px;font:400 19px/1.1 var(--rubrik)}
 .stapel i{display:block;height:100%;width:0;background:var(--varld);border-radius:9px;transition:width .25s}
 input[type=text],select{width:100%;min-height:50px;border:3px solid var(--is2);border-radius:16px;padding:8px 14px;font:800 18px/1.2 Nunito,system-ui,sans-serif;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
 .kryss{display:flex;align-items:center;gap:8px;font-weight:800;cursor:pointer}
-.kryss input{width:22px;height:22px;accent-color:var(--varld2)}
+.kryss input{flex:none;width:22px;height:22px;accent-color:var(--varld2)}
 .smatt{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}.smatt:not(:has(>:not([hidden]))){display:none}
 
 /* ---------- Startsidan ---------- */

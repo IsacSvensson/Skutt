@@ -1,7 +1,7 @@
 /* Alla rörelser i träningen: namnet, vad man ska göra, en lättare och en tyngre variant, och hur kameran räknar dem.
    slag = så många slag i musiken en rörelse tar: [lättare, vanlig, tyngre].
    mat = vad som räknas: 'steg' (fötter och knän), annars namnet på måttet i matt.js som ger repetitioner, eller null när rörelsen går på tid.
-   grupp = musklerna som arbetar mest. Två rörelser i rad får aldrig ha samma. ben = benen bär arbetet. */
+   grupp = musklerna som arbetar mest. Två rörelser i rad får aldrig ha samma. ben = benen bär arbetet. stod = balansen prövas, så ett stöd ska stå nära innan rörelsen börjar. */
 const M = (name, how, easy, hard, slag, mat, grupp, more) => ({ name, how, easy, hard, slag: [].concat(slag).length === 3 ? slag : [slag, slag, slag], mat, grupp, ...more });
 
 export const RORELSER = {
@@ -23,7 +23,7 @@ export const RORELSER = {
   dragned: M('Dra ner', 'Armbågarna ner mot sidorna', 'Börja i axelhöjd', 'Kläm ihop i två slag', [4, 4, 6], 'armbage', ['övre rygg'], { arm: true }),
   hoftfallning: M('Höftfällning', 'Skjut höften bakåt, rak rygg', 'Händer på låren, fäll lite', 'Håll vikter, långsamt ner', [4, 4, 8], null, ['baksida lår', 'säte'], { ben: true, blind: true, sida: true }),
   korsk: M('Knä mot hand', 'Knä mot motsatt hand, långsamt', 'Handen mot låret räcker', 'Håll knät uppe två slag', [2, 2, 4], 'kna', ['bål']),
-  ettben: M('Balans på ett ben', 'Stå på ett ben, stilla', 'Tårna kvar i golvet', 'Lyft knät högre, armarna upp', 4, null, ['höftsida', 'fot'], { ben: true, halva: 'Byt ben' }),
+  ettben: M('Balans på ett ben', 'Stå på ett ben, stilla', 'Håll i stolen, tårna i golvet', 'Händerna mot bröstet', 4, null, ['höftsida', 'fot'], { ben: true, halva: 'Byt ben', stod: true }),
   tahavning: M('Tåhävning', 'Upp på tå, sakta ner', 'Lyft hälarna bara lite', 'Stanna två slag högst upp', [2, 2, 4], null, ['vader']),
   vaggpress: M('Vägghävning', 'Händer på väggen, böj armarna', 'Stå närmare väggen', 'Stå längre från väggen', [4, 4, 6], null, ['bröst'], { arm: true, blind: true, sida: true }),
   // Mellan rörelserna, i uppvärmningen och i nedvarvningen

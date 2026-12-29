@@ -18,7 +18,7 @@ import { Steg } from './steg.js';
 import { Reps } from './reps.js';
 import { Fraga, Plats } from './val.js';
 import { RORELSER } from './rorelselista.js';
-import { andning, med, rader, TACK } from './stallningar.js';
+import { andning, med, rader, STALLNINGAR, TACK } from './stallningar.js';
 import { musik, saga } from './musik.js';
 import { begin, end, nyHimmel, valt, visa } from './bild.js';
 
@@ -67,7 +67,7 @@ traning.seen = dt => {
   if (move.mat === 'steg' && steg.add(m, dt, { bpm: g.bpm, bredd: !!move.bredd })) { pass.steps++; takt.push(g.t); if (now.fas === 'pass' && !now.rest) g.moves.at(-1).n++; }
   if (reps && now.fas === 'pass' && !now.rest && move.mat !== 'steg' && reps.add(m, dt)) { pass.reps++; g.moves.at(-1).n++; }
 };
-traning.lost = dt => { if (pass.fraga) { pass.fraga.x = null; pass.fraga.dt = dt; } };
+traning.lost = dt => { steg?.lost(dt); reps?.lost(dt); if (pass.fraga) { pass.fraga.x = null; pass.fraga.dt = dt; } };
 /* Kameran slutade fungera. Passet går vidare utan den, för klockan och figuren behöver den inte. */
 traning.blind = () => { pass.camera = false; game.byCamera = false; if (ui.mode === 'kalibrering') { calibration.stop(); setMode('pass'); } pausa('Kameran stannade. Du kan fortsätta utan den.'); };
 
@@ -75,7 +75,7 @@ traning.blind = () => { pass.camera = false; game.byCamera = false; if (ui.mode 
 function happened(e, g) {
   const say = (t, calm) => saga(t, pass.settings.rost, calm), lugn = g.sort === 'lugn';
   if (e.type === 'fas' && e.fas === 'varm') say('Vi värmer upp'); if (e.type === 'fas' && e.fas === 'ned') { musik.plinga([12, 7, 4], 0.25); say('Nu varvar vi ned', true); }
-  if (e.type === 'snart') say(`Snart: ${e.next.name}`); if (e.type.startsWith('ton')) musik.ton(e.n);
+  if (e.type === 'snart') say(`Snart: ${e.next.name}` + (RORELSER[e.next.id]?.stod ? '. Ha en stol nära.' : '')); if (e.type.startsWith('ton')) musik.ton(e.n);
   if (e.type === 'byt' && e.to.yoga) { musik.plinga([12]); if (lugn) say(e.from?.id === e.to.id ? 'Andra sidan' : e.to.name, true); } if (e.type === 'halva') { musik.plinga([7, 12]); say(e.text); }
   if (e.type === 'varsel') { musik.plinga([0, 4, 7]); say('Vägen delar sig snart'); } if (e.type === 'oppna') say('Kliv till din väg');
   if (e.type === 'valt') { musik.plinga(e.side > 0 ? [7, 12] : e.side < 0 ? [7, 4] : [7]); valt(e.side); nyHimmel(); }
@@ -92,7 +92,7 @@ export function spara() {
 
 /* ---------- Paus ---------- */
 export function pausa(text = 'Ta den tid du behöver.') {
-  if (ui.mode !== 'pass' || pass.gang.done) return; $('passPausText').textContent = text; bigText(''); musik.still(true); globalThis.speechSynthesis?.cancel(); setMode('passpaus'); show('passKalibrera', pass.camera); show('passTungtText', false);
+  if (ui.mode !== 'pass' || pass.gang.done) return; $('passPausText').textContent = text; steg?.clear(); reps?.avbryt(); bigText(''); musik.still(true); globalThis.speechSynthesis?.cancel(); setMode('passpaus'); show('passKalibrera', pass.camera); show('passTungtText', false);
   pass.fraga = pass.camera ? Object.assign(new Fraga({ hold: T.paus.hold, wait: 0.6 }), { x: null, dt: 0, on: side => [lugnt, fortsatt, hoppa][side + 1]() }) : null; on.paus();
 }
 export function fortsatt() { if (ui.mode !== 'passpaus') return; pass.fraga = null; borta = 0; setMode('pass'); hud(); pass.count = T.paus.in; pass.told = 0; pass.plats = new Plats(); }
@@ -119,7 +119,7 @@ export function hud() {
   let how = move?.how ?? '', easy = move?.easy ?? ''; if (g.sort === 'kraft' && now.rest && now.fas === 'pass') { how = TIPS[g.i % TIPS.length]; easy = ''; } if (lugn) { const all = d.breath[0] + d.breath[1], r = rader(d, g.into / all, g.i === 0, g.i === g.delar.length - 1, g.plan.minuter); how = r.row; easy = r.easy; box.classList.toggle('mer', !!r.more); } else if (d.text) { how = d.text; easy = ''; } else if (now.v < 0 && now.fas === 'pass' && !now.soft) { how = move.easy; easy = ''; } else if (now.v > 0) how = move.hard;
   if (g.vagval) { how = ''; easy = ''; } text('passNamn', g.vagval ? vagNamn(g.vagval) : now.name + (now.half ? `, ${move.halva.toLowerCase()}` : now.g < 0 ? ', andra sidan' : '')); text('passHur', how); text('passLatt', easy); show('passLattRad', !!easy); text('passLattOrd', lugn && box.classList.contains('mer') ? 'Mer:' : 'Lättare:');
   text('passFas', { varm: 'Vi värmer upp', ned: 'Vi varvar ned', pass: now.rest && !g.vagval ? 'Hämta andan' : '', lugn: '' }[now.fas]);
-  const next = g.next, near = next && !g.vagval && next.left <= (lugn ? 8 : C.visa) && !(now.fas === 'ned' && !next.name); show('passSedan', !!near); if (near) { text('passSedanNamn', next.name); }
+  const next = g.next, near = next && !g.vagval && next.left <= (lugn ? 8 : C.visa) && !(now.fas === 'ned' && !next.name); show('passSedan', !!near); if (near) { text('passSedanNamn', next.name); show('passSedanStod', !!(next.yoga ? STALLNINGAR : RORELSER)[next.id]?.stod); }
   text('passTid', clock(Math.ceil(g.left))); show('passTidRad', !lugn); text('passSteg', pass.camera ? `${pass.steps.toLocaleString('sv')} steg` : ''); const m = g.moves.at(-1), count = pass.settings.rakna && pass.camera && now.fas === 'pass' && !now.rest && raknas(now.id) === 'reps' ? m.n : null; text('passAntal', count === null ? '' : String(count));
   $('passRad').style.transform = `scaleX(${(g.t / g.total).toFixed(4)})`; if (g.bpm) $('passPuls').style.setProperty('--slag', (1 - g.beat % 1).toFixed(2));
   show('passAndas', !!d.breath); if (d.breath) { const k = andning(g.into, d.breath); $('passAndas').style.setProperty('--k', k.toFixed(3)); text('passAndasOrd', g.into % (d.breath[0] + d.breath[1]) < d.breath[0] ? 'in' : 'ut'); }

@@ -118,6 +118,7 @@ En rörelseminut är arbete och sedan marsch: 30 och 30 sekunder i lätt, 40 och
 - **Uppvärmning:** marsch, rulla axlarna, peta med tån åt sidan och lätta knäböj. På 3:00 även lätta knälyft och höftcirklar.
 - **Vägghävning** byter plats med tåhävningen om man har kryssat i att man har en fri vägg nära.
 - **Under passet** påminner spelet om att sluta medan man orkar två till, och att andas ut när det är tungt.
+- **Vad det ger:** grundläggande styrka, uthållighet och rörelsevana. Det är inte ett komplett styrkeprogram, för det mesta görs utan motstånd. *Dra ner* har inget motstånd alls.
 - **Vikter:** passen fungerar utan. Vattenflaskor föreslås först efter två kraftpass som kändes lätta eller lagom.
 
 ## Rörelserna
@@ -141,9 +142,13 @@ Nivån väljer variant: lugnt och lätt visar den lättare, lagom grunden, raskt
 | Axelpress | Pressa upp från axlarna | Utan vikt, en arm åt gången | Tyngre vikter, långsamt ner | repetitioner |
 | Dra ner | Armbågarna ner mot sidorna | Börja i axelhöjd | Kläm ihop i två slag | repetitioner |
 | Höftfällning | Skjut höften bakåt, rak rygg | Händer på låren, fäll lite | Håll vikter, långsamt ner | tid |
-| Balans på ett ben | Stå på ett ben, stilla | Tårna kvar i golvet | Lyft knät högre, armarna upp | tid |
+| Balans på ett ben | Stå på ett ben, stilla | Håll i stolen, tårna i golvet | Händerna mot bröstet | tid |
 | Tåhävning | Upp på tå, sakta ner | Lyft hälarna bara lite | Stanna två slag högst upp | tid |
 | Vägghävning | Händer på väggen, böj armarna | Stå närmare väggen | Stå längre från väggen | tid |
+
+- **Före balans** påminner spelet om att ha en stol nära, i text och röst. Stöd är lika bra som utan. Den tyngre varianten tar bort hjälpen från armarna men lyfter inte benet högre, så att bara en sak blir svårare.
+- **Ur bild mitt i en repetition:** efter en halv sekund avbryts den och räknas inte. Den som kommer tillbaka nere får först resa sig. Stegräknaren börjar också om.
+- **En räknad rörelse är bara det.** Kameran vet inte hur tungt det var eller om tekniken var säker. Därför styr upplevelsen av passet nästa förslag, aldrig antalet.
 
 Det som kameran inte ser säkert går på tid. Då står det inget om att något saknas.
 
@@ -181,7 +186,7 @@ Marschen på 30 sekunder ser ut så här:
 > Gör rörelserna mindre och andas lugnt, eller vila en stund. Avsluta för i dag om du har ont, läcker urin eller känner tyngd i underlivet. Kommer det tillbaka? Fråga vården. Ont i bröstet eller svårt att andas: ring 112.
 
 **När hopp slås på:**
-> Vänta med hopp om du får ont, läcker urin eller känner tyngd i underlivet när du rör dig. Fråga då en fysioterapeut. Känns det bra? Börja med mjuk studs, och känn efter även dagen därpå.
+> Vänta med hopp om du får ont, läcker urin eller känner tyngd i underlivet när du rör dig. Fråga då en fysioterapeut. Känns det bra? Börja med mjuk studs, och känn efter även dagen därpå. Det är helt okej att stanna vid mjuk studs.
 
 **Vid kalibreringen:**
 > Ha skor eller bara fötter, inte strumpor. Plocka undan på golvet och ställ en stadig stol inom räckhåll.
@@ -191,6 +196,7 @@ Marschen på 30 sekunder ser ut så här:
 - **Av** från början.
 - **Mjuk studs:** tårna är kvar i golvet. Den ersätter knälyft i promenaden och tåhävning i kraft.
 - **Hopp** föreslås efter minst åtta pass, varav fyra kraftpass på lagom och två pass med mjuk studs. Den som vill kan slå på det ändå, efter att ha läst texten.
+- **Hopp slås på med ett kryss:** *Jag har provat mjuk studs, och det kändes bra även dagen efter.* Tills dess gäller mjuk studs. Bara valet sparas, inget om varför.
 - Högst två gånger 20 sekunder per pass, aldrig de första fem minuterna och aldrig i lugnt eller lätt. Originalrörelsen står kvar som lättare variant.
 - Byten: stegstjärna blir jumping jacks, knälyft blir hoppsasteg, knäböj blir upphopp och tåhävning blir små hopp.
 - Efter 14 dagars uppehåll går hopp tillbaka till mjuk studs.
@@ -297,7 +303,8 @@ De fem första raderna är utan `three.js` och `document` och testas i Node. All
 - **Mätningen har ett fast normalläge.** `PoseReader` flyttar sitt när någon är låg länge, så den används inte här.
 - **Stegräknaren** använder bara knän och fötter, inte händer.
 - **Passen sparas i en egen tabell,** `passes`, och valen i `training`. De syns inte på föräldrasidan och följer inte med i dess export. Spelet har ingen inloggning, så den som väljer spelaren kan se dem.
-- **Passet sparas direkt när det tar slut,** och svaret läggs till efteråt. Under en minut sparas inget. Gäster sparas inte.
+- **Passet sparas direkt när det tar slut,** och svaret läggs till efteråt. Under tio sekunder är det ett felklick och sparas inte. Under en minut ställs ingen fråga. Gäster sparas inte.
+- **Ett påbörjat pass,** där mindre än halva är gjort, syns i historiken men räknas inte i Resan och höjer aldrig nästa förslag. Kändes det tungt blir nästa ändå lättare.
 - **På GitHub Pages** ligger historiken bara i webbläsaren. Därför går den att spara som fil. Filen innehåller inget namn.
 - **Passet går även utan kamera,** med knappar och pilar. Då räknas inga steg.
 - **Mynt:** blir butiken i `TODO.md` av ger ett pass 4 mynt per minut, som Fjälltoppen.
@@ -325,7 +332,17 @@ Allt nedan är bara provat med påhittade kroppar i testerna. Gränserna i `CONF
 - [ ] Tempona, musiken och rösten känns bra
 - [ ] Andetagen är lagom långa
 
+## Längre fram
+
+Förslag från en senare granskning, som inte är byggda. Prova kameran först.
+
+- **Verkligt motstånd:** en dragövning med gummiband och en tydligare trappa för varje rörelse, till exempel stöd, kroppsvikt, fler repetitioner och sedan vikt.
+- **Vardagsrörelser:** resa sig från en stol, kliva upp på ett lågt steg och gå med riktningsbyten.
+- **Egna anpassningar,** till exempel mindre böj i knäna eller alltid med stöd. Besluta först vad som får sparas, för spelet har ingen inloggning.
+- **Uppföljning:** fördelningen mellan promenad, kraft och lugn stund, och hur passen har känts.
+- **Före en bredare publik:** en legitimerad fysioterapeut och en PT går igenom rörelserna och texterna.
+
 ## Källor
 
-- [CADENCE-Adults, 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6337834/): ungefär 100 steg i minuten motsvarar måttlig ansträngning och 130 hög, för personer mellan 21 och 40 år. Det är mätt vid gång på band. Marsch på stället kan vara annorlunda.
+- [CADENCE-Adults, 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6337834/): ungefär 100 steg i minuten motsvarar måttlig ansträngning och 130 hög, för personer mellan 21 och 40 år. Det är mätt vid gång på band. Marsch på stället kan vara annorlunda. Tempona är därför riktmärken för musiken, och samtalstestet avgör om nivån är rätt.
 **Inte jämförda än:** säkerhetstexterna bör jämföras med råden på 1177 innan läget publiceras. 1177 gick inte att öppna när planen skrevs.
