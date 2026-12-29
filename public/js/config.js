@@ -1,7 +1,7 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 const vendor = file => new URL('../vendor/' + file, import.meta.url).href;      // räknas från den här filen, så att spelet kan ligga i en undermapp
 export const CONFIG = {
-  version: '5.0.3',
+  version: '5.1.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -139,6 +139,8 @@ export const CONFIG = {
     ramp: { length: 3.4, height: 1.05, wide: 2.15, up: 1.75, time: 1.2, trick: 2.5, trickTime: 1.4, sharp: 0.32, points: 5, trickPoints: 15 },
     rail: { length: [3.4, 5], height: 0.62, wedge: 1.5, push: [2.6, 1.7], back: 0.55, rest: [0.75, 0.45], points: 2, tick: 0.4, save: 10, done: 20 },
     manual: { max: 12, keys: 5, tick: 0.5, points: 2, cheer: [3, 6, 9] } },
+  /* Har barnet tröttnat? Efter misses missar i rad, och minst seconds sekunder utan att kroppen har rört sig, pausar spelet och frågar. height och side = så stor rörelse räknas, i kroppslängder. */
+  still: { misses: 2, seconds: 6, height: 0.05, side: 0.12 },
   countIn: 3,                          // nedräkning efter paus, omkalibrering och "Kliv in i bild"
 
   // Rörelsetolkning. Alla mått är andelar av kroppslängden (axel till ankel).
@@ -155,7 +157,10 @@ export const CONFIG = {
     /* När det går mer än SLOW sekunder mellan kamerabilderna finns det inte tid att vänta på en till: en bild räcker för en duckning som är minst DUCK_ONE djup (svikten före ett hopp är grundare), och ett kliv förutses.
        Den som är på väg ut från mitten med minst STEP_SPEED kroppslängder/s, och redan har kommit STEP_FROM av vägen till filgränsen, räknas som STEP_LEAD sekunder längre fram. Med tätare bilder behövs det inte, och då skulle gungningar kunna räknas som kliv. */
     SLOW: 0.1, DUCK_ONE: 0.15, STEP_SPEED: 0.7, STEP_FROM: 0.5, STEP_LEAD: 0.1, STEP_REGRET: 0.6,
-    TOO_CLOSE: 1.35, CLOSE_FOR: 1.5, CLOSE_EVERY: 8, // så mycket större i bild än vid kalibreringen: säg till, men inte för ofta
+    TOO_CLOSE: 1.35, CLOSE_FOR: 1.5, CLOSE_EVERY: 8, // så mycket större i bild än vid kalibreringen räknas som för nära. Spelet säger till först när barnet missar något, och inte för ofta
+    /* Ställer sig någon framför spelaren flyttas normalläget till den personen. Det gamla läget sparas i MEMO sekunder. Syns någon där igen i MEMO_FOR sekunder gäller det direkt.
+       MEMO_BACK = så mycket måste rygglängden i bild skilja mellan de två, MEMO_NEAR = så nära det gamla läget, i kroppslängder. */
+    MEMO: 20, MEMO_FOR: 0.4, MEMO_BACK: 0.1, MEMO_NEAR: 0.06,
     PASS_TIME: 1.3, PASS_FAR: 2, PASS_REST: 0.4, WANT_MOVE: 0.1, // den som kliver från en yttre fil stannar i mitten. Så lång tid och så många gånger längre bort krävs för att hamna i den andra yttre filen, om man inte först har stått PASS_REST sekunder i mitten. Pilen på skärmen hjälper till: mitt på gränsen räknas ett kliv på WANT_MOVE åt rätt håll.
     LANE_MAX: 0.20,       // filgränsen ligger aldrig längre från mitten än så (andel av bildbredden)
     TORSO_TO_BODY: 2.5,   // kroppslängd ≈ bål × 2,5 när fötterna inte syns

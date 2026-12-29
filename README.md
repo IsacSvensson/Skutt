@@ -149,7 +149,7 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 | TV-spel | 2D-läget | Allt blir ett plattformsspel från sidan, med gropar, monster och frågetecken |
 | Musik | Taktbanan | Kliver till plattorna i takt, så att man spelar en låt, och avslutar med ett trumsolo |
 | Skateboard | Skateparken | Hoppar från ramper, lutar emot på räcken, gör manual på ett ben och flyger över poolen från jätterampen |
-| Halloween | Kyrkogården | Kliver förbi öppna gravar, hoppar över händer och lyfter lyktan med handen för att skrämma bort spöken. Vägen ut går genom gapet på en jätteskalle |
+| Halloween | Kyrkogården | Kliver förbi öppna gravar, hoppar över händer och lyfter lyktan med handen för att skrämma bort spöken. Den som går rakt i en grav förlorar ett hjärta, men högst ett per besök och aldrig det sista. Vägen ut går genom gapet på en jätteskalle |
 
 **Slumpad ordning.** Mellan bossarna kommer egna banor, jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2, samma sak kommer aldrig tre gånger i rad och ibland är en nivå utan händelse. Från nivå 3 blir det ofta ett vägskäl: två portar växer upp, bilder visar vad som väntar bakom dem, och man väljer genom att ställa sig till vänster eller höger. Den som står kvar i mitten får en av dem. Nivåns klocka står still under tiden.
 
@@ -194,9 +194,10 @@ Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, vi
 |---|---|
 | Kameran släpps inte fram | Adressen ska börja med `https://` och sidan ska inte visa någon certifikatvarning. Se steg 4. |
 | Hopp och kliv registreras sent | Spelet provar första gången om grafikkortet eller processorn följer kroppen snabbast, medan spelaren står framför kameran. Stäng andra program och låt datorn sitta i laddaren. Rensas webbplatsens data provas båda igen. |
-| Barnet går för nära skärmen | Spelet följer med och säger "Backa lite!". En tejpbit eller matta på golvet hjälper. |
+| Barnet går för nära skärmen | Spelet följer med, och säger "Backa lite!" om barnet börjar missa. En tejpbit eller matta på golvet hjälper. |
 | Hopp missas | Föräldrasidan visar om de är för små eller för sena. Sänk gränsen eller gör om övningen. |
 | Spelet reagerar sent | Mer ljus i rummet, och stäng andra tunga program. Bilder per sekund syns under kamerabilden. Under 10 är långsamt. Finns det en snabbare dator hemma, spela på den. |
+| "Är du kvar?" | Spelet har pausat för att barnet missade flera hinder utan att röra sig. Hjärtana som gick åt är tillbaka. Håll upp båda händerna för att fortsätta. |
 | "Kliv in i bild" | Backa, eller vinkla kameran så att hela överkroppen syns. |
 
 ## Förbättra spelet med loggen
@@ -228,6 +229,7 @@ node test/webb/musik.mjs
 node test/webb/skate.mjs              # ramper, räcken och manual
 node test/webb/halloween.mjs          # lyktan mot spökena och demondinosaurien
 node test/webb/nara.mjs
+node test/webb/kvar.mjs               # barnet tröttnar mitt i rundan
 node test/webb/kamera.mjs
 node test/webb/sparning.mjs           # kroppsspårningen i en egen tråd, och valet mellan grafikkort och processor
 node test/webb/avbrott.mjs            # ur bild mitt i en bana, MILJO= byter värld

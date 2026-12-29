@@ -7,7 +7,7 @@ import { sound } from '../sound.js';
 import { air, burst, env, Group, scene } from '../world.js';
 import { shot } from '../grafik/tagning.js';
 import { confetti, ring } from '../effekter.js';
-import { addEnergy, addScore, cheer, difficulty, game, on, player, punch } from '../spel/lage.js';
+import { addEnergy, addScore, cheer, difficulty, game, stillMissing, on, player, punch } from '../spel/lage.js';
 import { clearAhead } from '../spel/hinder.js';
 import { Scene } from '../scener/scen.js';
 import { Track } from './regler.js';
@@ -22,7 +22,7 @@ export class OwnTrack extends Scene {
   /* ---------- Det som varje värld gör på sitt sätt ---------- */
   build() {}                                   // ställer ut allt på banan, i this.root
   hit() {}                                     // ett moment klarades
-  miss() {}                                    // ett moment missades
+  miss() {}                                    // ett moment missades. Svarar med 1 om det kostade ett hjärta
   shots() { return null; }                     // kameran medan banan pågår
   stop() {}                                    // rensar det som build ställde ut
 
@@ -53,7 +53,7 @@ export class OwnTrack extends Scene {
     const f = this.rules, p = player, now = f.update(dt, clear, dist);
     if (now === 'in') { f.fill(p.lane); this.build(); this.root.visible = true; sound.own(); on.say(this.title + '!', 1900); this.tell('in'); }
     if (f.on) this.root.position.z = f.now * f.speed;
-    for (const i of f.judge(this.moves())) if (i.hit) { this.good(i); this.hit(i); } else this.miss(i);
+    for (const i of f.judge(this.moves())) if (i.hit) { this.good(i); this.hit(i); } else stillMissing(this.miss(i) === 1 ? 1 : 0);
     if (now === 'ut') this.prize();
     if (now === 'slut') addEnergy(f.share >= CONFIG.egen.share ? CONFIG.stars.full : CONFIG.egen.energy);
     return now;

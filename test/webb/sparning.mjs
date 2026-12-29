@@ -29,7 +29,7 @@ await visit('långsam modell', async page => {
   await page.route('**/js/kropp.js', r => r.fulfill({ contentType: 'text/javascript', body: SLOW }));
   await page.addInitScript(card); await page.addInitScript(() => { const G = WebGL2RenderingContext.prototype; for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) G[n] = () => {}; });
 }, async page => {
-  await page.click('#kalibrera'); await mode(page, 'spel'); const r = await page.evaluate(() => new Promise(ok => { skutt.game.safeUntil = 1e9; const t0 = performance.now(); let n = 0; const f = now => { n++; if (now - t0 < 14000) requestAnimationFrame(f); else ok({ fps: Math.round(n / (now - t0) * 1000), nivå: skutt.kvalitet.now.name, läge: skutt.ui.mode, väntar: skutt.game.waiting }); }; requestAnimationFrame(f); }));
+  await page.click('#kalibrera'); await mode(page, 'spel'); const r = await page.evaluate(() => new Promise(ok => { skutt.game.safeUntil = 1e9; skutt.game.still.miss = () => null; const t0 = performance.now(); let n = 0; const f = now => { n++; if (now - t0 < 14000) requestAnimationFrame(f); else ok({ fps: Math.round(n / (now - t0) * 1000), nivå: skutt.kvalitet.now.name, läge: skutt.ui.mode, väntar: skutt.game.waiting }); }; requestAnimationFrame(f); }));
   const s = await state(page); console.log('långsam modell', JSON.stringify({ ...s, ...r })); assert.ok(s.cost > 35); assert.ok(r.fps > 45, `${r.fps} bilder/s`); assert.equal(r.nivå, 'hög'); assert.equal(r.väntar, false); assert.equal(r.läge, 'spel');
 });
 
@@ -69,7 +69,7 @@ await visit('glesare ritning', async page => {
   await page.route('**/js/kropp.js', r => r.fulfill({ contentType: 'text/javascript', body: SHARED })); await page.addInitScript(card); await page.addInitScript(light);
   await page.addInitScript(() => { const ch = new BroadcastChannel('prov'); setInterval(async () => { if (!window.skutt) return; skutt.kvalitet.set(0); const { pace } = await import('/js/tracker.js'); window.takt = pace; ch.postMessage(pace.gap > 0); }, 100); });
 }, async page => {
-  await page.waitForFunction(() => !skutt.tracker.trial, null, { timeout: 30000 }); await page.click('#kalibrera'); await mode(page, 'spel'); await page.evaluate(() => { skutt.game.safeUntil = 1e9; });
+  await page.waitForFunction(() => !skutt.tracker.trial, null, { timeout: 30000 }); await page.click('#kalibrera'); await mode(page, 'spel'); await page.evaluate(() => { skutt.game.safeUntil = 1e9; skutt.game.still.miss = () => null; });
   await page.waitForFunction(() => takt.log.length > 0, null, { timeout: 40000 }); const r = await page.evaluate(async () => { const { round } = await import('/js/ui/runda.js'), a = round.drawn, b = round.frames, t = performance.now(); await new Promise(ok => setTimeout(ok, 4000)); const s = (performance.now() - t) / 1000; return { ritas: (round.drawn - a) / s, varv: (round.frames - b) / s, steg: takt.log, läge: skutt.ui.mode }; });
   console.log('glesare ritning', JSON.stringify(r)); assert.equal(r.steg[0][3], 1); assert.ok(r.ritas > 20 && r.ritas < 34, `${r.ritas} bilder/s`); assert.ok(r.varv > r.ritas * 1.4, 'reglerna räknas lika ofta som förut'); assert.equal(r.läge, 'spel');
 });

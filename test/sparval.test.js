@@ -38,8 +38,10 @@ test('ritningen: saktas ned bara när spårningen är långsam, och bara så lå
   const one = paced(g => (g ? 70 : 125)); assert.equal(one.gap, PACE.steps[1]); assert.deepEqual(one.log, [[30, 125, 70, 1]]);
   assert.equal(paced(g => [125, 100, 75][PACE.steps.indexOf(g)]).gap, PACE.steps[2]);
 });
-test('ritningen: hjälper det inte ritas det som förut, och provas inte om', () => {
-  const p = paced(() => 125, 200); assert.equal(p.gap, 0); assert.deepEqual(p.log, [[30, 125, 125, 0]]);
+test('ritningen: 30 bilder i sekunden gäller så länge det är långsamt, men 20 bara om det hjälper', () => {
+  const p = paced(() => 125, 200); assert.equal(p.gap, PACE.steps[1]); assert.deepEqual(p.log, [[30, 125, 125, 1], [20, 125, 125, 0]]);
   const half = paced(g => (g ? 100 : 125), 200); assert.equal(half.gap, PACE.steps[1], 'det första steget hjälpte, men inte det andra'); assert.deepEqual(half.log.map(l => l[3]), [1, 0]);
+  paced(() => 40, PACE.calm - 2, 90, p); assert.equal(p.gap, PACE.steps[1], 'en kort stund räcker inte'); paced(() => 40, PACE.calm + 2, 90, p); assert.equal(p.gap, 0, 'snabb igen, så då ritas allt');
+  paced(() => 125, 30, 90, p); assert.equal(p.gap, PACE.steps[1], 'långsam en gång till'); paced(() => 40, PACE.calm * 2, 90, p); assert.equal(p.gap, PACE.steps[1], 'pendlar inte fram och tillbaka');
   p.reset(); assert.deepEqual([p.gap, p.done, p.log], [0, false, []]);
 });

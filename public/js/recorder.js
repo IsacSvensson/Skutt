@@ -47,10 +47,10 @@ export class Recorder {
 }
 
 /* Det som bara loggen behöver när rundan är slut: hindren, och mätvärden om datorn, kameran och svårigheten. round = se ui/runda.js.
-   renderFps = varv i spelloopen, drawFps = bilder som verkligen ritades, earlySteps = kliv som förutsågs, falseSteps = de av dem som togs tillbaka direkt, ritning = steg som har provats för att ge spårningen mer tid: [bilder/s, ms före, ms efter, 1 om det hjälpte]. */
+   renderFps = varv i spelloopen, drawFps = bilder som verkligen ritades, earlySteps = kliv som förutsågs, falseSteps = de av dem som togs tillbaka direkt, tillbaka = gånger då normalläget gick tillbaka när någon som stod framför hade gått, kvar = gånger då spelet frågade om någon var kvar, ritning = steg som har provats för att ge spårningen mer tid: [bilder/s, ms före, ms efter, 1 om det hjälpte]. */
 export function roundLog(g, r, tracker, round) {
   const list = g.recorder.finish();
   return { obstacles: list, meta: { version: CONFIG.version, renderFps: round.playTime ? tenths(round.frames / round.playTime) : null, drawFps: round.playTime ? tenths(round.drawn / round.playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: round.world, grafik: round.quality, ...g.tally, filer: list.flatMap((o, n) => (o.ok || !o.lanes ? [] : [[n, o.lanes]])),
     ...(g.curve && { svarighet: [g.curve.top, +g.curve.plan(g.time).toFixed(2)] }),
-    ...(g.byCamera && { trackFps: tenths(tracker.fps), trackMs: tenths(tracker.cost), delegate: tracker.delegate, thread: tracker.thread, sparval: tracker.tried, ritning: round.pace, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, earlySteps: r.earlySteps, falseSteps: r.falseSteps, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tooClose: round.tooClose }) } };
+    ...(g.byCamera && { trackFps: tenths(tracker.fps), trackMs: tenths(tracker.cost), delegate: tracker.delegate, thread: tracker.thread, sparval: tracker.tried, ritning: round.pace, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, earlySteps: r.earlySteps, falseSteps: r.falseSteps, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tillbaka: r.returned, tooClose: round.tooClose, kvar: round.away }) } };
 }

@@ -109,6 +109,22 @@ export class Stages {
 
 /* Jakten: spelaren springer på stället för att hålla försprånget lead (0 = precis bakom, 1 = långt efter).
    state: vanta = de sista hindren passerar, in = jägaren kommer, spring = nu springer man, ut = jägaren ger upp, eller har tagit spelaren */
+/* Märker när spelaren har slutat spela men står kvar i bild. x och y är kroppens plats i kroppslängder, busy = armarna eller benen gör något.
+   miss() svarar med antalet hjärtan som gick förlorade medan spelaren stod stilla när det är dags att fråga, annars null. */
+export class Still {
+  constructor() { this.reset(); }
+  reset() { this.at = null; this.since = 0; this.misses = 0; this.lost = 0; }
+  see(x, y, t, busy = false) {
+    const c = CONFIG.still, a = this.at; if (a && !busy && Math.abs(x - a.x) < c.side && Math.abs(y - a.y) < c.height) return;
+    this.reset(); this.at = { x, y }; this.since = t;
+  }
+  miss(t, lost = 0) {
+    if (!this.at) return null; this.misses++; this.lost += lost; const c = CONFIG.still, back = this.lost;
+    if (this.misses < c.misses || t - this.since < c.seconds) return null;
+    this.reset(); return back;
+  }
+}
+
 export class Chase extends Stages {
   constructor(level, kind, heat = 0) { super(); Object.assign(this, { level, kind, heat, time: 0, lead: CONFIG.chase.start, steps: 0, won: null, still: 0, caught: false }); }   // still = sekunder med jägaren ikapp, caught = tagen
   get running() { return this.state === 'spring'; }
