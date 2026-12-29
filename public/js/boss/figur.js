@@ -33,9 +33,9 @@ function make(name) {
   const joint = (at, parent, ...inside) => { const g = new Group(); g.position.set(...at); if (inside.length) g.add(...inside); parent.add(g); return g; }, face = (list, at = [0, 0, 0]) => { const m = mesh(list, 'ingen'); m.castShadow = false; m.position.set(...at); return m; };
   const waist = joint(JOINTS.waist, root, mesh(parts.body, 'mark')), body = waist.children[0], head = joint(minus(JOINTS.head, JOINTS.waist), waist, mesh(parts.head)); body.position.y = -JOINTS.waist[1];
   const b = { name, root, skin, waist, body, head, type: TYPES[name], now: {}, vel: {}, squash: 0, sv: 0, lid: 1, look: [0, 0], gap: 0, brow: 0, blink: 2, lit: 0, big: 1 };
-  b.iris = face(FACE.iris(parts.eyes)); b.eyes = joint([0, parts.eyes[0], 0], head, face(FACE.white(parts.eyes)), b.iris); b.spin = face(parts.dizzy); head.add(b.spin);
+  b.iris = face(parts.iris ?? FACE.iris(parts.eyes)); b.eyes = joint([0, parts.eyes[0], 0], head, face(parts.white ?? FACE.white(parts.eyes)), b.iris); b.spin = face(parts.dizzy); head.add(b.spin);
   b.brows = [-1, 1].map(s => { const m = face(FACE.brow(parts.brows), [s * parts.brows[2], parts.brows[0], parts.brows[1]]); head.add(m); return m; }); b.browY = parts.brows[0];
-  if (parts.jaw) b.jaw = joint(parts.jaw.at, head, mesh(parts.jaw.parts)); else { b.shut = face(parts.mouth); b.open = face(FACE.gap(parts.gap), [0, parts.gap[0], parts.gap[1]]); head.add(b.shut, b.open); }
+  if (parts.jaw) b.jaw = joint(parts.jaw.at, head, mesh(parts.jaw.parts)); else { b.shut = face(parts.mouth); b.open = face(parts.open ?? FACE.gap(parts.gap), [0, parts.gap[0], parts.gap[1]]); head.add(b.shut, b.open); }
   b.mouthY = parts.jaw ? 0.3 : parts.gap[0]; b.mouthZ = parts.jaw ? 1.7 : parts.gap[1] + 0.2;
   if (parts.loose) { const on = parts.loose.on === 'head'; b.looseAt = on ? parts.loose.at : minus(parts.loose.at, JOINTS.waist); b.loose = joint(b.looseAt, on ? head : waist, mesh(parts.loose.parts)); b.trophy = new Mesh(b.loose.children[0].geometry, matte); b.trophy.castShadow = true; b.trophy.visible = false; scene.add(b.trophy); }
   const arm = mesh(parts.arm), fore = mesh(parts.fore), leg = mesh(parts.leg), side = (m, s) => { if (s > 0) return m; const c = m.clone(); c.scale.x = -1; return c; }, [ax, ay, az] = minus(JOINTS.arm, JOINTS.waist), [fx, fy, fz] = JOINTS.fore, [lx, ly, lz] = JOINTS.leg;

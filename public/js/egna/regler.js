@@ -94,6 +94,15 @@ export const PLANS = {
     t += 1; items.push({ t, need: 'hopp', kind: 'jatteramp', early: 0.5, late: 0.25, points: 10 });
     return { items, ramps, rails, pads, jump: t, length: t + 4.6 };
   },
+
+  /* Kyrkogården: varannan gång gapar gravar i två av filerna, däremellan händer, nät och spöken. Spökena skräms bort med lyktan, alltså med handen uppe.
+     Sist hoppar man ut genom gapet på jätteskallen. */
+  halloween({ gap, count, lane, random }) {
+    const items = [], next = walker(lane, random), scares = [{ need: 'hand', kind: 'spoke', early: 1, late: 0.35, cue: 2, points: 6 }, { need: 'hopp', kind: 'hander' }, { need: 'ducka', kind: 'nat' }]; let t = 1.7, n = 0;
+    for (let i = 0; i < count; i++, t += gap) items.push(i % 2 ? { t, ...scares[n++ % 3] } : { t, need: 'fil', kind: 'grav', lane: next(), late: 0.1 });
+    t += 0.8; items.push({ t, need: 'hopp', kind: 'gap', early: 0.6, late: 0.3, points: 10 });
+    return { items, gate: t, length: t + 1.6 };
+  },
 };
 
 /* Hopp och duckningar som görs på sekunden när får en egen belöning. Handen räknas inte, den får gärna vara uppe i god tid. */

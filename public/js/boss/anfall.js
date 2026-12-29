@@ -8,10 +8,11 @@ import { build, kinds, setFade } from '../world.js';
 import { blank, ball } from '../grafik/bygg.js';
 import { many } from '../grafik/mangd.js';
 import { spray } from '../grafik/partiklar.js';
-import { blade, curve, dusted, eyes, fade, limb, lump, pond, rbox, spin, striped, swirl, swirlBall, turned } from '../former.js';
+import { blade, curve, dusted, eyes, fade, limb, lump, onto, pond, rbox, spin, striped, swirl, swirlBall, turned } from '../former.js';
 import { grid, raise } from '../rutor.js';
 import { game } from '../spel/lage.js';
 import { treads, wheel } from '../skate.js';
+import { bat, hand, pumpkin } from '../gastar.js';
 import { ATTACKS } from './regler.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], WHITE = '#ffffff';
@@ -149,6 +150,20 @@ const MADE = {
     jattehjul: thing([['#ffc62e', '#ff6a4d'], ['#1fb8bd', '#fffaf2'], ['#ff5fa2', '#ffc62e']].map(([k, d]) => () => [...wheel(k, WHITE, 0.9), ...treads(d, 0.9)]), 'ingen',
       (m, q, o) => { m.position.y = 1.08 + 0.3 * Math.abs(Math.sin(q.eta * 5)) * Math.min(1, q.eta); m.rotation.set(-q.eta * 9, 0, 0.09 * Math.sin(q.eta * 7 + o.userData.x)); m.scale.setScalar((0.35 + 0.65 * q.up) * 1.08); },
       (q, o, dt) => drip(o, dt, 0.05, () => spray({ x: o.userData.x + (Math.random() - 0.5), y: 0.15, z: q.z - 0.8, n: 1, shape: 'moln', color: ['#ffffff', '#d9d1dc'], area: 0.3, speed: 0.6, up: [0.5, 1.4], size: [0.25, 0.7], life: 0.55, gravity: 0, alpha: 0.65 }))),
+  },
+  halloween: {
+    // Händer som river sig upp ur jorden på rad
+    dodshander: wave(() => [...onto(hand('#b4d088'), [0.06, 0, 0], [0.1, 0, 0], 1.18), [lump([[0, 0.02, 0, 0.3], [0.26, 0, 0.1, 0.2], [-0.24, 0, -0.06, 0.22]], { k: 0.08, detail: 4, rough: 0.07, freq: 6 }), '#6b5558', O, O, [1.1, 0.7, 1]]], 'mark',
+      (a, i, q) => { const h = hash(i); a.position.z = 0.16 * Math.sin(i * 2.3); a.position.y = -0.9 * (1 - q.up) + 0.05 * Math.sin(q.t * 13 + i * 2); a.rotation.set(0.2 * Math.sin(q.t * 9 + i * 1.7), (h - 0.5) * 1.1, 0.2 * Math.sin(q.t * 7 + i * 2.4)); a.scale.setScalar(0.86 + 0.24 * h); },
+      (q, o, dt) => drip(o, dt, 0.045, () => spray({ x: side(), y: 0.2, z: q.z - 0.2, n: 1, shape: ['moln', 'prick'], color: ['#5b484a', '#8a7f9a', '#453538'], area: 0.25, speed: 0.8, up: [1, 2.6], size: [0.16, 0.4], life: 0.6, gravity: 6, alpha: 0.85, spin: 3 }))),
+    // En svärm fladdermöss i huvudhöjd
+    fladdersvarm: wave(() => onto(bat({ long: 0.56, tall: 0.4, up: 0.1 }), [0, -0.08, 0], O, 1.12), 'ingen',
+      (a, i, q) => { const [y, z] = ripple(across(i), q.t), f = Math.sin(q.t * 17 + i * 2.1); a.position.y = 1.96 + y * 0.6 + 0.05 * f + (1 - q.up) * 1.4; a.position.z = z + 0.2 * Math.sin(i * 2.7); a.position.x *= 0.2 + 0.8 * q.up; a.rotation.set(0.25 * f, 0.2 * Math.sin(q.t * 5 + i), 0.16 * Math.sin(q.t * 7 + i * 1.9)); a.scale.set(1, 1 + 0.22 * f, 1); },
+      (q, o, dt) => drip(o, dt, 0.05, () => spray({ x: side(), y: 2, z: q.z - 0.5, n: 1, shape: 'fladdermus', color: ['#3a2450', '#5a3a6e'], area: 0.2, speed: 0.6, up: [0.2, 1.2], size: [0.3, 0.12], life: 0.6, gravity: -1, spin: 2 }))),
+    // Pumpor som vrålar medan de rullar
+    rullpumpa: thing([() => pumpkin({ mood: 1 }), () => [...pumpkin({ mood: 1 }), ...onto(pumpkin().slice(2), O, [0, P, 0])]], 'ingen',
+      (m, q, o) => { m.position.y = 0.98 + 0.34 * Math.abs(Math.sin(q.eta * 5)) * Math.min(1, q.eta); m.rotation.set(-q.eta * 7, 0, 0.12 * Math.sin(q.eta * 7 + o.userData.x)); m.scale.setScalar(0.35 + 0.65 * q.up); },
+      (q, o, dt) => drip(o, dt, 0.04, () => spray({ x: o.userData.x + (Math.random() - 0.5), y: 0.9, z: q.z - 0.8, n: 1, shape: ['gnista', 'moln'], color: ['#ff8a24', '#ffd23a', '#8a7f9a'], area: 0.3, speed: 0.6, up: [0.8, 2], size: [0.3, 0.1], life: 0.5, gravity: -1, glow: true }))),
   },
 };
 

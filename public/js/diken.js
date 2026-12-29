@@ -1,4 +1,4 @@
-/* Dikena tvärs över banan, ett i varje värld: vaken, floden, chokladfloden, lavasprickan och lerpölen.
+/* Dikena tvärs över banan, ett i varje värld: vaken, floden, chokladfloden, lavasprickan, lerpölen, poolen och slemträsket.
    Gropen är en platt ruta som ser djup ut (makeTrench i grafik/vatten.js). I varje dike bor någon som följer spelaren med blicken och hoppar med.
    Den håller till mellan två filer, så att ingen springer in i den. Den närmaste kanten är låg, så att man ser ned i gropen på långt håll. */
 import * as THREE from '../vendor/three/three.module.js';
@@ -7,6 +7,7 @@ import { lump, limb, blade, rbox, turned, spin, fade, dusted, eyes, beady, onto,
 import { makeTrench, trenchShape } from './grafik/vatten.js';
 import { spray } from './grafik/partiklar.js';
 import { sound } from './sound.js';
+import { femur, hand, skull, zombie } from './gastar.js';
 
 const P = Math.PI, O = [0, 0, 0], I = [1, 1, 1], INK = '#22212e', WHITE = '#ffffff', HOME = 1.2, EDGE = 1.42;
 const ball = new THREE.SphereGeometry(1, 16, 11), bead = new THREE.SphereGeometry(1, 10, 7), cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
@@ -101,6 +102,17 @@ const DITCHES = {
       () => [[lump([[0, 0, -0.5, 0.24], [0, 0, 0, 0.36], [0, 0.02, 0.5, 0.24], [0, 0.1, 0.78, 0.1]], { k: 0.3, detail: 6 }), { a: '#ff6a4d', gloss: 0.6 }, O, O, [1.1, 0.2, 1]], [rbox(0.1, 0.03, 1.2, 0.01), WHITE, [0, 0.07, 0]]]],
       live([duck, board], q, x) { const up = along(q), rock = 0.05 * Math.sin(q.t * 2.2), y = 0.04 + 0.03 * Math.sin(q.t * 1.7), a = facing(q, x); board.position.set(x, y + 0.03, 0.05); board.rotation.set(rock - 0.2 * Math.min(1, up), a, rock * 1.4); duck.position.set(x, y + 0.02 + up * 0.8, 0.05); duck.rotation.set(-0.22 * Math.min(1, up), a, 0.12 * Math.sin(q.t * 2.6) + (up > 0.05 ? 0.25 * Math.sin(q.t * 15) : 0)); },
       size: 0.52,
+    },
+  },
+  halloween: {
+    // En zombie som sträcker sig upp ur slemmet, och en hand som letar efter något att ta tag i
+    slemtrask: {
+      water: { deep: '#1d6b1c', light: '#7bea34', foam: '#e4ff9a', wall: '#3a2a38', lip: '#5a4a58', depth: 0.2, flow: 0.12, cells: 1.2, lines: 0.5, froth: 0.8, neon: 0.7, gloss: 0.5 }, splash: ['#8dff4a', '#c8ff7a', '#3aa52a'],
+      bank: () => banks(10, (x, z, i, low) => [[lump([[0, 0, 0, 0.27 + 0.08 * hash(i)], [0.24, -0.03, 0.06, 0.2]], { detail: 3, k: 0.08, rough: 0.07, freq: 6 }), i % 3 ? '#77738c' : '#9a98ae', [x, -0.02, z + (hash(i + 4) - 0.5) * 0.14], [0, i, 0], [1.15, low * 0.8, 0.9]], ...(i % 4 === 1 ? onto(skull({ few: true }), [x + 0.36, 0.12 * low, z], [-0.1, (hash(i) - 0.5) * 1.2, 0.2], 0.2) : i % 4 === 3 ? onto(femur(), [x + 0.3, 0.14 * low, z + 0.05], [0, hash(i) * 3, 0.3], 0.5) : [])]),
+      drift: () => [[-2.8, 0.3, 0.3], [2.7, 0.45, 0.24], [0.05, 0.5, 0.2], [-2.2, -0.4, 0.14], [2.1, -0.3, 0.17]].map(([x, z, r]) => [ball, { a: '#b8ff5e', gloss: 0.9 }, [x, 0.02, z], O, [r, r * 0.75, r], 1.6]),
+      guest: [() => onto(zombie({ rise: true, shirt: '#5a6a4a', reach: 0.8 }), O, O, 0.86), () => onto(hand('#a8d070'), O, O, 1.1)],
+      live([dead, paw], q, x) { const up = along(q), a = facing(q, x), y = 0.05 * Math.sin(q.t * 1.7); dead.position.set(x, y - 0.12 + 0.3 * Math.min(1, up), 0.02); dead.rotation.set(-0.12 * Math.min(1, up), a, 0.1 * Math.sin(q.t * 1.3)); paw.position.set(-x * 0.85, y - 0.1 + 0.25 * up, 0.15); paw.rotation.set(0.2 * Math.sin(q.t * 2.3), a * 0.6 + 0.4 * Math.sin(q.t * 0.9), 0.3 * Math.sin(q.t * 1.9)); },
+      size: 0.5,
     },
   },
 };

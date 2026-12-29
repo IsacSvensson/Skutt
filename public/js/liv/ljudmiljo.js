@@ -12,6 +12,8 @@ const BEDS = {
   spel: { deep: [170, 0.8, 0.08], air: [2400, 1, 0.005], swell: 0.35 }, musik: { deep: [270, 0.8, 0.07], air: [1050, 1, 0.022], swell: 0.5 },
   // Vågorna rullar in och drar sig tillbaka
   skate: { deep: [420, 0.5, 0.07], air: [2600, 0.6, 0.026], swell: 0.85 }, sandvind: { deep: [420, 0.6, 0.09], air: [4400, 0.8, 0.035], swell: 0.6 },
+  // Vinden viner i kala träd
+  halloween: { deep: [250, 1.4, 0.13], air: [820, 7, 0.05], swell: 0.9 }, tjocka: { deep: [150, 1, 0.16], air: [620, 9, 0.05], swell: 0.9 },
   // Vädret låter mer än platsen
   snoby: { deep: [430, 0.7, 0.14], air: [1100, 3, 0.055], swell: 0.6 }, snostorm: { deep: [430, 0.7, 0.18], air: [1200, 4, 0.08], swell: 0.5 }, lovvind: { deep: [420, 0.6, 0.09], air: [5200, 0.8, 0.03], swell: 0.6 },
   regn: { deep: [800, 0.4, 0.03], air: [4600, 0.5, 0.04], swell: 0.15 }, skur: { deep: [800, 0.4, 0.035], air: [4600, 0.5, 0.05], swell: 0.15 }, strosselregn: { deep: [260, 0.6, 0.045], air: [6800, 1.2, 0.022], swell: 0.2 }, aska: { deep: [110, 0.8, 0.12], air: [1800, 1, 0.004], swell: 0.5 },
@@ -36,9 +38,16 @@ const CALLS = {
   glassbil: pan => { const s = any([[0, 4, 7, 12], [7, 4, 7, 0], [12, 7, 9, 7]]); s.forEach((n, i) => soft(1046.5 * 2 ** (n / 12), { len: 0.5, vol: 0.015, at: i * 0.21, pan, room: 1 })); },
   /* Någon annan åker bräda längre bort: hjulen över två fogar, och ett litet hopp */
   hjul: pan => { [0, 0.09, 0.5, 0.59].forEach(at => sound.tone(210, { to: 120, len: 0.05, vol: 0.05, at, pan, room: 0.8 })); sound.noise(0.5, 0.05, 900, { room: 0.8 }); },
+  /* En varg långt bort, en grind som gnisslar, någon som viskar, steg som släpar, ett hjärta och ett skratt i mörkret */
+  varg: () => { sound.vocal('u', 255, { to: 510, len: 0.7, vol: 0.05, room: 1 }); sound.vocal('u', 510, { to: 465, len: 1.5, vol: 0.06, at: 0.62, room: 1 }); sound.vocal('u', 465, { to: 290, len: 0.9, vol: 0.04, at: 2, room: 1 }); },
+  gnissel: pan => { let f = mix(520, 700, R()); for (let i = 0; i < 9; i++) { const g = f * mix(0.96, 1.13, R()); sound.tone(f, { to: g, len: 0.11, vol: 0.014, type: 'sawtooth', at: i * 0.1 + R() * 0.02, pan, room: 0.8 }); f = g; } },
+  viskning: () => { for (let i = 0, n = 5 + Math.floor(R() * 4), at = 0; i < n; i++) { const len = mix(0.09, 0.24, R()); sound.noise(len, 0.075, any([1500, 2300, 3400]), { type: 'bandpass', at, room: 0.7 }); at += len + mix(0.02, 0.1, R()); } },
+  slap: pan => [0, 0.95, 1.9].forEach((at, i) => { const near = 1 - i * 0.2; sound.tone(82, { to: 48, len: 0.12, vol: 0.1 * near, type: 'sine', at, pan, room: 0.6 }); sound.noise(0.5, 0.05 * near, 620, { at: at + 0.26, room: 0.5 }); }),
+  hjarta: () => [0, 0.27, 1, 1.27, 2, 2.27].forEach((at, i) => sound.tone(i % 2 ? 52 : 60, { to: 34, len: 0.17, vol: i % 2 ? 0.13 : 0.18, type: 'sine', at })),
+  skratt: () => [0, 0.21, 0.41, 0.6, 0.78].forEach((at, i) => sound.vocal('a', 128 - i * 7, { to: 104 - i * 7, len: 0.15, vol: 0.05, rough: 1, at, room: 1 })),
   droppe: pan => { const f = mix(1500, 2900, R()); soft(f, { to: f * 0.7, len: 0.035, vol: 0.036, pan, room: 0.3 }); },
 };
-const WHO = { vinter: { day: ['mes'], night: ['uggla'] }, djungel: { day: ['vissla', 'drill', 'tukan'], night: ['syrsa', 'syrsa', 'groda', 'uggla'] }, godis: { day: ['speldosa', 'bubbla'], night: ['speldosa'] }, spel: { day: ['pip'], night: ['pip'] }, musik: { day: ['jubel', 'strang', 'ljudprov'], night: ['jubel', 'jubel', 'strang'] }, skate: { day: ['mas', 'mas', 'glassbil', 'hjul'], night: ['syrsa', 'hjul', 'mas'] } };
+const WHO = { vinter: { day: ['mes'], night: ['uggla'] }, djungel: { day: ['vissla', 'drill', 'tukan'], night: ['syrsa', 'syrsa', 'groda', 'uggla'] }, godis: { day: ['speldosa', 'bubbla'], night: ['speldosa'] }, spel: { day: ['pip'], night: ['pip'] }, musik: { day: ['jubel', 'strang', 'ljudprov'], night: ['jubel', 'jubel', 'strang'] }, skate: { day: ['mas', 'mas', 'glassbil', 'hjul'], night: ['syrsa', 'hjul', 'mas'] }, halloween: { day: ['gnissel', 'viskning', 'slap', 'hjarta', 'skratt'], night: ['varg', 'varg', 'uggla', 'gnissel', 'viskning', 'slap', 'skratt'] } };
 const WET = ['regn', 'skur'];
 
 let master = null, layers = null, level = 0, wait = 3, drop = 0, clock = 0, beat = 0;

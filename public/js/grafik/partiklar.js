@@ -5,8 +5,8 @@
 import * as THREE from '../../vendor/three/three.module.js';
 import { air, BEND } from './yta.js';
 
-const P = Math.PI, CELL = 128, SIDE = 4;
-/* Formerna ligger i en bild med 4 x 4 rutor. Alla ritas i vitt och grått och färgas av partikeln. */
+const P = Math.PI, CELL = 128, SIDE = 5;
+/* Formerna ligger i en bild med 5 x 5 rutor. Alla ritas i vitt och grått och färgas av partikeln. */
 const poly = (c, n, fn) => { c.beginPath(); for (let i = 0; i < n; i++) { const [x, y] = fn(i); c[i ? 'lineTo' : 'moveTo'](x, y); } c.closePath(); };
 const SHAPES = {
   prick(c) { const g = c.createRadialGradient(0, 0, 0, 0, 0, 58); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-60, -60, 120, 120); },
@@ -24,6 +24,7 @@ const SHAPES = {
   droppe(c) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -54); c.bezierCurveTo(38, 4, 34, 48, 0, 48); c.bezierCurveTo(-34, 48, -38, 4, 0, -54); c.fill(); },
   bubbla(c) { const g = c.createRadialGradient(0, 0, 30, 0, 0, 54); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(0.85, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 54, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-20, -22, 11, 7, -0.7, 0, 7); c.fill(); },
   blink(c) { c.fillStyle = '#fff'; poly(c, 8, i => { const r = i % 2 ? 9 : 58, a = i * P / 4; return [Math.cos(a) * r, Math.sin(a) * r]; }); c.fill(); },
+  fladdermus(c) { c.fillStyle = '#fff'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, -14); c.quadraticCurveTo(s * 24, -20, s * 30, -40); c.quadraticCurveTo(s * 52, -30, s * 60, 12); c.quadraticCurveTo(s * 46, 0, s * 38, 14); c.quadraticCurveTo(s * 28, 4, s * 18, 22); c.quadraticCurveTo(s * 10, 10, 0, 30); c.fill(); c.beginPath(); c.moveTo(s * 2, -18); c.lineTo(s * 11, -36); c.lineTo(s * 13, -12); c.fill(); } },
   konfetti(c) { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-26, -44, 52, 88, 5); c.fill(); c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(-26, 4, 52, 40); },
 };
 const NAMES = Object.keys(SHAPES), atlas = (() => {

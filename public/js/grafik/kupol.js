@@ -13,7 +13,7 @@ const clouds = {}, cloudsOf = t => { const k = t.game ? 'block' : 'mjuk'; return
 const horizons = {}, horizonOf = name => (horizons[name] ??= canvas((c, w, h) => paintHorizon(c, w, h, THEMES[name])));
 
 /* Var solen eller månen står på himlen: [höjd, storlek]. Alltid snett framför, så att diset glöder åt det hållet. */
-const discOf = t => (t.low ? [t.disc ? 0.4 : 0.1, t.disc ? 7 : 0] : t.stars < 1 ? [0.5, 6.4] : [0.66, 5.4]);
+const discOf = t => (t.low ? [t.disc ? 0.4 : 0.1, t.disc ? (t.haunt ? 10 : 7) : 0] : t.stars < 1 ? [0.5, 6.4] : t.haunt ? [0.6, 10] : [0.66, 5.4]);
 const uniforms = { uTime: air.time, uTurn: u(0), uSky: u(five()), uSun: u(new THREE.Color()), uMist: air.mist, uDisc: u(new THREE.Vector3(0.43, 0.5, 6)), uStars: u(0), uMoon: u(0), uLight: u(new THREE.Color()), uShade: u(new THREE.Color()), uCloudy: u(1), tClouds: u(null), tNow: u(null), tNext: u(null), uFade: u(0), uFlash: u(0), uBow: u(new THREE.Vector3(0.5, 0, 0)), uFall: u(new THREE.Vector4(0, 0, 1, 0)) };
 const material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms,
   vertexShader: `varying vec2 vUv; void main(){ vUv = vec2(uv.x, (uv.y * ${TALL + BELOW}. - ${BELOW}.) / ${TALL}.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
@@ -27,7 +27,7 @@ const material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: fa
       if (uStars > 0.) { vec2 q = vec2(across * 130., vUv.y * 30.), cell = floor(q); float h = rnd(vec2(mod(cell.x, 130.), cell.y)); vec2 at = fract(q) - .5 - (vec2(rnd(cell + 7.), rnd(cell + 13.)) - .5) * .7;
         float star = step(.72, h) * smoothstep(.16 * (.4 + h * .6), .0, length(at * vec2(1., .94))) * (.55 + .45 * sin(uTime * (1. + h * 3.) + h * 90.)) * smoothstep(.3, .62, vUv.y) * uStars; c += star; glow += star * .5; }
       if (uDisc.z > 0.) { float disc = smoothstep(uDisc.z, uDisc.z - .7, far); vec3 face = uSun * 1.1 + .12;
-        if (uMoon > .5) { float spots = smoothstep(1.6, .9, length(d - vec2(-1.8, 1.4))) + smoothstep(2., 1.1, length(d - vec2(1.7, -.9))) + smoothstep(1.1, .5, length(d - vec2(-.6, -2.4))); face = vec3(.92, .96, .88) - spots * vec3(.16, .13, .08); }
+        if (uMoon > .5) { vec2 m = d * 5.4 / uDisc.z; float spots = smoothstep(1.6, .9, length(m - vec2(-1.8, 1.4))) + smoothstep(2., 1.1, length(m - vec2(1.7, -.9))) + smoothstep(1.1, .5, length(m - vec2(-.6, -2.4))); face = vec3(.92, .96, .88) - spots * vec3(.16, .13, .08); }
         c = mix(c, face, disc); glow = max(glow, disc * (uMoon > .5 ? .55 : .8)); }
       if (uFall.w > 0.) { vec2 p = vec2((.5 - fract(vUv.x * 2. + .5)) * ${HALF.toFixed(1)}, vUv.y * ${TALL}.) - uFall.xy, way = normalize(vec2(uFall.z, -.42)); float head = uFall.w * 78., along = dot(p, way), tail = smoothstep(head - 34., head, along) * step(along, head);
         float star = tail * smoothstep(.12 + .75 * tail, 0., abs(dot(p, vec2(-way.y, way.x)))) * smoothstep(1., .6, uFall.w); c += star * vec3(1., .97, .85) * 1.4; glow += star; }

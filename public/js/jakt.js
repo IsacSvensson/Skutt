@@ -6,6 +6,7 @@ import { env, THREE, Mesh, Group, scene, build, matte, burst } from './world.js'
 import { lump, limb, rbox, turned, swirl, swirlBall, striped, fade, spin, curve, onto } from './former.js';
 import { drum, amp, vinyl, bus, busWheel } from './musik.js';
 import { cone, wheel } from './skate.js';
+import { spiderBody, spiderLeg } from './gastar.js';
 import { boardParts } from './bradan/foremal.js';
 import { many } from './grafik/mangd.js';
 import { ring } from './effekter.js';
@@ -149,6 +150,34 @@ const CHASERS = {
       for (const m of loose) { const u = m.userData, a = u.a - t * u.w; m.position.set(Math.cos(a) * u.r * (1 + sink * 1.4), Math.max(0.5, u.y * (1 - sink * sink) + 0.4 * Math.sin(t * 2 + u.a)), Math.sin(a) * u.r * (1 + sink * 1.4)); m.rotation.set(t * 1.3 + u.a, -a, t * 0.8); }
       const k = 1 - 0.97 * smooth(0.15, 0.95, sink); funnel.scale.set(k, mix(1, k, 0.5), k); foot.scale.setScalar(k);
     } };
+  },
+  /* Jättespindeln: varje ben rör sig för sig, käkarna klipper och ögonen lyser i mörkret */
+  jattespindel() {
+    const root = new Group(), body = new Group(), S = 3.5, HIGH = 0.78; root.add(body); add(body, onto(spiderBody({ high: HIGH }), O, [0, P, 0], S));
+    const legs = [-1, 1].flatMap(a => [0, 1, 2, 3].map(i => { const m = add(root, onto(spiderLeg(a, i, HIGH, 0.92), O, [0, P, 0], S)); m.userData = { a, i }; return m; }));
+    // Kokonger som den släpar på
+    const bags = [-1, 1].map(a => { const g = new Group(); g.position.set(a * 1.3, 4.2, 2.6); body.add(g); add(g, [[limb([[0, 0, 0], [a * 0.3, -1.1, 0.3]], 0.05, 5), '#dfe6f2'], [lump([[a * 0.3, -1.6, 0.3, 0.55], [a * 0.3, -2.2, 0.3, 0.48], [a * 0.3, -1.1, 0.3, 0.34]], { k: 0.3, detail: 6, rough: 0.04, freq: 5 }), '#cfd6e2']]); return g; });
+    return { root, near: 7.6, far: 19, dust: 4, draw(t, dt, sink) {
+      const k = 1 - sink, run = t * 11, fall = smooth(0.1, 0.8, sink); legs.forEach(m => { const { a, i } = m.userData, q = run + (i % 2 ? P : 0) + (a > 0 ? P : 0), up = Math.max(0, Math.sin(q)) * k; m.rotation.set(0, 0.24 * Math.cos(q) * k * a, a * (0.16 * up - 0.3 * fall)); m.position.set(0, 0.5 * up - 0.4 * fall, 0); });
+      body.position.y = 0.16 * Math.sin(run * 2) * k - 1.5 * fall; body.rotation.set(0.16 * Math.sin(t * 2.3) * k - 0.06, 0.1 * Math.sin(t * 1.7) * k, 0.06 * Math.sin(run) * k); bags.forEach((b, i) => { b.rotation.set(0.3 * Math.sin(run + i), 0, 0.3 * Math.sin(run * 0.5 + i * 2)); });
+      root.position.x = Math.sin(t * 1.15) * 1.3 * k; root.rotation.y = 0.12 * Math.cos(t * 1.15) * k;
+    } };
+  },
+  /* En dinosaurie som har legat i jorden sedan länge. Bara benen är kvar, och en grön glöd innanför revbenen. */
+  skelettdino() {
+    const root = new Group(), hips = new Group(), BONE = fade('#a3946a', '#efe6c8', 1, 5), W = '#efe6c8', PIT = '#0d0912', GLOW = '#8dff4a'; root.add(hips);
+    const spine = curve([[0, 4.5, -1.7], [0, 4.25, -0.7], [0, 3.7, 0.4], [0, 3.3, 1.5], [0.1, 3.5, 2.9], [0.25, 4.1, 4.2], [0.2, 4.9, 5.2]], 18);
+    add(hips, [...spine.flatMap(([x, y, z], i) => { const r = i < 9 ? 0.32 : 0.32 - (i - 8) * 0.026; return [[lump([[x, y, z, r], [x - r * 0.9, y + 0.04, z, r * 0.5], [x + r * 0.9, y + 0.04, z, r * 0.5]], { k: 0.12, detail: 3 }), BONE], [turned([[r * 0.42, 0], [0.001, r * 2.5]], { sides: 5 }), W, [x, y + r * 0.6, z], [0.35, 0, 0]]]; }), [limb(spine, 0.14, 6), BONE],
+      ...[-0.95, -0.45, 0.05, 0.55, 1.05].flatMap((z, i) => { const y = 4.2 - (z + 0.9) * 0.45, w = [0.95, 1.2, 1.28, 1.15, 0.85][i]; return [-1, 1].map(a => [limb(curve([[a * 0.15, y, z], [a * w, y - 0.3, z + 0.05], [a * w * 0.95, y - 1.25, z - 0.1], [a * 0.18, y - 1.75, z - 0.25]], 8), [0.13, 0.13, 0.125, 0.12, 0.11, 0.1, 0.09, 0.075, 0.05], 7), BONE]); }), [ball, GLOW, [0, 3.2, -0.05], O, [0.42, 0.5, 0.5], 1.7], [lump([[-0.6, 3, 1.35, 0.42], [0.6, 3, 1.35, 0.42], [0, 3.2, 1.4, 0.4]], { k: 0.25, detail: 5 }), BONE]]);
+    const head = new Group(), jaw = new Group(), fang = (x, y, z, up, l = 0.42) => [turned([[0.11, 0], [0.001, l]], { sides: 6 }), '#fff8e0', [x, y, z], [up ? 0 : P, 0, 0], I, 1.12]; head.position.set(0, 4.75, -1.9); hips.add(head); head.add(jaw); jaw.position.set(0, -0.2, 0);
+    add(head, [[lump([[0, 0.4, 0, 0.72], [0, 0.3, -0.8, 0.56], [0, 0.18, -1.7, 0.44], [0, 0.12, -2.2, 0.32], [-0.5, 0.2, -0.1, 0.32], [0.5, 0.2, -0.1, 0.32]], { k: 0.3, detail: 8, rough: 0.02, freq: 4 }), fade('#a3946a', '#efe6c8', -0.3, 0.9)], ...[-1, 1].flatMap(a => [[ball, PIT, [a * 0.44, 0.5, -0.62], [0, a * 0.5, a * -0.3], [0.27, 0.3, 0.24]], [ball, GLOW, [a * 0.5, 0.46, -0.76], O, [0.12, 0.12, 0.1], 2.1], [limb([[a * 0.12, 0.72, -0.98], [a * 0.42, 0.94, -0.74], [a * 0.72, 0.84, -0.4]], [0.07, 0.13, 0.06], 6), W], [ball, PIT, [a * 0.38, 0.3, -1.4], O, [0.12, 0.2, 0.3]], [ball, PIT, [a * 0.14, 0.32, -2.38], [0, 0, a * 0.3], [0.07, 0.13, 0.1]], ...[-2.3, -1.95, -1.6, -1.25, -0.9].map((z, i) => fang(a * (0.2 + 0.07 * i), -0.02, z, false, 0.46 - 0.05 * (i % 2 * 2))) ])]);
+    add(jaw, [...[-1, 1].map(a => [limb([[a * 0.52, 0, 0], [a * 0.44, -0.3, -1], [a * 0.12, -0.28, -2.15]], [0.15, 0.17, 0.13], 8), BONE]), [limb([[-0.14, -0.28, -2.1], [0.14, -0.28, -2.1]], 0.14, 7), BONE], ...[-1, 1].flatMap(a => [-2.1, -1.75, -1.4, -1.05].map((z, i) => fang(a * (0.14 + 0.1 * i), -0.2, z, true, 0.34)))]);
+    const knob = (p, r) => [ball, W, p, O, [r, r, r]], leg = [knob([0, 0, 0], 0.3), [limb([[0, 0, 0], [0, -0.6, -0.25], [0, -1.15, -0.35]], [0.2, 0.13, 0.19], 8), W], knob([0, -1.2, -0.35], 0.24), ...[-0.1, 0.1].map(x => [limb([[x, -1.2, -0.35], [x, -2.2, 0.2]], [0.1, 0.08], 7), W]), knob([0, -2.25, 0.2], 0.19), [limb([[0, -2.25, 0.2], [0, -2.6, -0.1]], [0.13, 0.12], 7), W], ...[-0.32, 0, 0.32].flatMap(x => [[limb([[0, -2.6, -0.1], [x, -2.62, -0.62]], [0.12, 0.09], 6), W], [limb([[x, -2.62, -0.6], [x * 1.1, -2.72, -0.95]], [0.09, 0.005], 5), PIT]])], arm = [[limb([[0, 0, 0], [0, -0.5, -0.1], [0, -0.55, -0.6]], [0.11, 0.07, 0.07], 7), W], ...[-0.09, 0.09].map(x => [limb([[x * 0.4, -0.55, -0.58], [x, -0.75, -0.82]], [0.06, 0.005], 5), PIT])];
+    const joint = (at, parts) => { const g = new Group(); g.position.set(...at); hips.add(g); add(g, parts); return g; }, legs = [-1, 1].map(a => joint([a * 0.95, 2.85, 1.1], leg)), arms = [-1, 1].map(a => joint([a * 0.75, 3.35, -1.1], arm));
+    return { root, near: 7.2, far: 19, dust: 3, draw(t, dt, sink) {
+      const run = t * 7.8, k = 1 - sink, fall = smooth(0.15, 0.75, sink); legs.forEach((l, i) => { l.rotation.x = Math.sin(run + i * P) * 0.85 * k; }); arms.forEach((a, i) => { a.rotation.x = Math.sin(run * 2 + i) * 0.4; });
+      hips.position.y = Math.abs(Math.sin(run)) * 0.35 * k - 2.1 * fall; hips.rotation.set(0.07 * Math.sin(run * 2) * k - 0.3 * fall, 0, 0.08 * Math.sin(run) * k + 0.5 * fall); head.rotation.set(0.14 * Math.sin(run * 2 + 1) * k + 0.5 * fall, 0.25 * Math.sin(t * 1.4) * k, 0.1 * Math.sin(t * 2.1)); jaw.rotation.x = -0.3 - 0.28 * Math.sin(t * 5.2) * k; root.position.x = Math.sin(t * 0.9) * 0.9 * k;
+    }, end(z) { for (let i = 0; i < 3; i++) burst((i - 1) * 1.5, 1 + i, z - 1, 26, ['#efe6c8', '#a3946a', '#8dff4a'], 10); sound.smash(); } };
   },
 };
 

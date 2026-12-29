@@ -71,7 +71,7 @@ export const CONFIG = {
      cue = så länge i förväg signalen visas. share = så stor del som ger en laddad superkraft, annars blir det energy stjärnor. */
   egen: { intro: 2.4, outro: 3, rise: 12, early: 0.45, late: 0.35, reach: 1.1, cue: 1.5, points: 5, medal: { guld: 40, silver: 25, brons: 10 }, share: 0.6, energy: 4,
     vinter: { speed: [14, 19], gap: [1.8, 1.4], count: [8, 12] }, djungel: { speed: [8, 10], gap: [1.6, 1.35], count: [4, 6] }, godis: { speed: [8, 10], gap: [1.4, 1.15], count: [11, 15] },
-    spel: { speed: [7.5, 9.5], gap: [1.6, 1.25], count: [11, 15] }, musik: { speed: [11, 13], gap: [1.24, 1.08] }, skate: { speed: [11, 14], gap: [1.6, 1.25], count: [4, 6] } },
+    spel: { speed: [7.5, 9.5], gap: [1.6, 1.25], count: [11, 15] }, musik: { speed: [11, 13], gap: [1.24, 1.08] }, skate: { speed: [11, 14], gap: [1.6, 1.25], count: [4, 6] }, halloween: { speed: [8, 10], gap: [1.6, 1.25], count: [10, 14] } },
 
   /* Livet runt banan, bara för ögat: flockar som sitter på vägen och lyfter när någon kommer, och skådespel i världen.
      first = sekunder till det första i rundan, every = sekunder mellan dem. Tiden går bara när inget annat pågår. */
@@ -90,7 +90,7 @@ export const CONFIG = {
      För variationens skull turas jägarna om.
      Varje spelare har sin egen hetta (heat): den ökar när man kommer undan lätt och minskar när det var nära. Från hetta 1 spurtar jägaren två gånger (rush). */
   chase: { heat: { step: 0.04, max: 5, easy: 0.72 }, rush: { at: [3.5, 8], time: 1.8, times: 2.6 }, intro: 2.6, run: 14, outro: 2.2, push: 0.2, drag: 0.075, start: 0.45, safe: 0.45, caught: 1.5, points: 50, stepPoints: 2, energy: 3,
-    names: { lavin: 'Lavinen', boll: 'Jättesnöbollen', sten: 'Jättestenen', karamell: 'Karamellfloden', godisboll: 'Jättekaramellen', dino: 'Dinosaurien', tornado: 'Tornadon', buss: 'Turnébussen', trumma: 'Jättetrumman', bulldogg: 'Superbulldoggen', sopmaskin: 'Sopmaskinen' } },
+    names: { lavin: 'Lavinen', boll: 'Jättesnöbollen', sten: 'Jättestenen', karamell: 'Karamellfloden', godisboll: 'Jättekaramellen', dino: 'Dinosaurien', tornado: 'Tornadon', buss: 'Turnébussen', trumma: 'Jättetrumman', bulldogg: 'Superbulldoggen', sopmaskin: 'Sopmaskinen', jattespindel: 'Jättespindeln', skelettdino: 'Skelettdinosaurien' } },
 
   // Miljöerna följer samma regler. themes = himlar som byts varannan nivå i Fjälltoppen, start = himlen i menyn och tidsrundan
   miljo: {
@@ -100,6 +100,7 @@ export const CONFIG = {
     spel: { themes: ['pixelhimmel', 'lavahimmel', 'neonnatt', 'ovader'], start: 'pixelhimmel', dust: ['#ffffff', '#ffd24a', '#ff8a2e', '#8f7a88'], ball: 'Jättemeteor', boss: 'Vulkanosaurien', chase: ['dino', 'tornado'], bonus: 'Myntregnet', own: '2D-läget', glow: 'neonnatt' },
     musik: { themes: ['blatimmen', 'regnkvall', 'dimma', 'scenljus'], start: 'blatimmen', dust: ['#ffffff', '#f2b32c', '#ff6f9c', '#b9b2a4'], ball: 'Jättediskokula', boss: 'Rockjätten', chase: ['buss', 'trumma'], bonus: 'Notregnet', own: 'Taktbanan', glow: 'scenljus' },
     skate: { themes: ['strand', 'flamingokvall', 'strandnatt', 'neonstrand'], start: 'strand', dust: ['#ffffff', '#ffd9a0', '#ff8f6b', '#7fdfe0'], ball: 'Jättehjul', boss: 'Betongtrollet', chase: ['bulldogg', 'sopmaskin'], bonus: 'Hjulregnet', own: 'Skateparken', glow: 'neonstrand' },
+    halloween: { themes: ['fullmane', 'rodmane', 'spokdimma', 'haxnatt'], start: 'fullmane', dust: ['#8a7f9a', '#5b484a', '#ff8a24', '#b9b2c8'], ball: 'Jättepumpa', boss: 'Pumpakungen', chase: ['jattespindel', 'skelettdino'], bonus: 'Pumparegnet', own: 'Kyrkogården', glow: 'haxnatt' },
   },
 
   // Stjärnor laddar superkraften. De ligger mellan hindren när det finns tid att ta dem.
@@ -113,6 +114,7 @@ export const CONFIG = {
     spel: { pal: 'dino', palName: 'Dinosaurien', things: { kassett: 'Spelkassetten', pixelsvard: 'Pixelsvärdet', pixelhjarta: 'Pixelhjärtat', dinoagg: 'Dinosaurieägget', kontroll: 'Handkontrollen' } },
     musik: { pal: 'igelkott', palName: 'Punkigelkotten', things: { horlurar: 'Hörlurarna', skiva: 'Skivan', trumpet: 'Trumpeten', maracas: 'Maracasen', mikrofon: 'Mikrofonen' } },
     skate: { pal: 'flamingo', palName: 'Flamingon', things: { keps: 'Kepsen', sko: 'Gympaskon', bandspelare: 'Bergsprängaren', solglasogon: 'Solglasögonen', sprayburk: 'Sprayburken' } },
+    halloween: { pal: 'demondino', palName: 'Demondinosaurien', things: { haxhatt: 'Häxhatten', pumpalykta: 'Pumpalyktan', dodskalle: 'Dödskallen', trolldryck: 'Trolldrycken', kvast: 'Kvasten' } },
   } },
   // Superkrafter. time = sekunder, hold = så länge ställningen ska hållas
   // knee, foot, wrist = så mycket högre det ena benet (eller handen) ska vara för att räknas som ett steg, i kroppslängder

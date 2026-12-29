@@ -244,6 +244,51 @@ export const TYPES = {
       const q = t - 2.35, k = q * q; p.x = -26 * k; p.y = -1.5; legs(p, -1.35, 0.3); set(p.waist, -0.3, -0.5); set(p.R, 2.7, 0.3, 0.4); set(p.L, 0.6, 0.9, 0.3); face(p, 0.9, 0.5, 0.5); if (c.hit(2.4)) { this.voice.ackord(1.5, 0.9); sound.noise(0.8, 0.4, 2600, { type: 'bandpass' }); } if (c.dt) spray({ x: c.at.x, y: 0.15, z: c.at.z + 0.8, n: 2, shape: 'gnista', color: ['#ffe39a', '#ffb03a'], area: 0.8, speed: 1.5, up: [1, 4], size: [0.3, 0.06], life: 0.5, gravity: 7, glow: true }); if (q > 1.1) p.show = false;
     },
   },
+  /* ---------- Pumpakungen: tyst, stel och med blicken fäst på spelaren hela tiden ---------- */
+  halloween: {
+    size: 1.4, stiff: 0.8,
+    voice: {
+      vral(at = 0) { sound.vocal('a', 92, { to: 48, len: 1.25, vol: 0.46, rough: 1, at }); sound.vocal('o', 138, { to: 61, len: 1.1, vol: 0.22, rough: 1, at: at + 0.04 }); sound.noise(1.2, 0.35, 320, { at }); },
+      skratt() { [0, 0.17, 0.33, 0.48, 0.62, 0.75].forEach((q, i) => sound.vocal('a', 126 - i * 8, { to: 96 - i * 6, len: 0.14, vol: 0.4, rough: 0.9, at: q, room: 0.5 })); },
+      aj() { sound.vocal('a', 158, { to: 88, len: 0.22, vol: 0.32, rough: 0.9 }); sound.noise(0.06, 0.3, 900); }, vas(at = 0) { sound.noise(0.8, 0.34, 3600, { at, type: 'bandpass', room: 0.5 }); sound.vocal('i', 118, { to: 74, len: 0.7, vol: 0.12, rough: 1, at }); },
+      knak(n = 5) { for (let i = 0; i < n; i++) sound.noise(0.03, 0.34, 1300 + 500 * (i % 3), { at: i * 0.09 + 0.03 * (i % 2) }); },
+    },
+    /* En pumpa rullar in på vägen och stannar. Marken skakar, och så reser sig resten av kungen under den. */
+    intro(p, c) {
+      const t = c.t, stop = 0.75, up = smooth(1.05, 1.95, t), top = 5.35 * 1.4; p.y = -10 * (1 - up) + 0.4 * sin(up * P); p.show = t > 1.05;
+      if (t < 2) { const r = 1.86, k = min(1, t / stop), y = max(r, p.show ? p.y + top : r) + (t > stop && t < 1.05 ? 0.1 * abs(sin(t * 40)) : 0); c.ball(16 * (1 - k) ** 2, y, c.at.z + 0.1, r, 0); if (c.hit(0.08)) sound.noise(0.6, 0.4, 420); if (c.hit(stop)) this.voice.vas(); }
+      for (const q of [1.05, 1.3, 1.55]) if (c.hit(q)) { slam(c, 0.5, ['#5b484a', '#8a7f9a', '#453538']); sound.quake(); this.voice.knak(4); }
+      if (c.dt && t > 1 && t < 1.9) spray({ x: c.at.x, y: 0.2, z: c.at.z + 1.4, n: 2, shape: ['moln', 'prick'], color: ['#5b484a', '#8a7f9a', '#453538'], area: 1.8, speed: [1, 4], up: [2, 6], size: [0.45, 0.8], life: 0.8, gravity: 11, alpha: 0.9, spin: 5 });
+      if (t < 2) { arms(p, 2.9, 0.5, 0.3); set(p.waist, -0.05); face(p, 0.1, -1, 0.1); return; }
+      const q = t - 2; if (q < 0.55) { const k = smooth(0, 0.4, q); arms(p, 0.4, 0.3 + 0.2 * k, 0.5); set(p.head, 0.35 - 0.5 * k, 0, 0.42 * k); set(p.waist, 0.12); face(p, 0, -1, 0.1 + 0.9 * k); if (c.hit(2.05)) this.voice.knak(6); return; }
+      roar(p, c, q - 0.55); if (c.hit(2.57)) { this.voice.vral(); shake(0.7); }
+    },
+    /* Går som en docka i trådar, med händerna framför sig och huvudet på sned */
+    run(p, c) { const a = c.time * 5.6, s = sin(a); set(p.waist, 0.24, 0.12 * s, 0.09 * s); set(p.head, -0.14, 0.45 * c.gaze, 0.2 * sin(c.time * 1.3)); set(p.L, 1.15 + 0.2 * s, 0.32, 0.55, 0.12); set(p.R, 1.0 - 0.2 * s, 0.32, 0.7, 0.12); set(p.legL, -0.62 * s, 0.1); set(p.legR, 0.62 * s, 0.1); p.y = 0.16 * abs(s); face(p, 0, -0.9, 0.95); },
+    tell: {
+      /* Kallar på de döda: händerna trycks mot marken och slits sedan upp */
+      dodshander(p, c) { const s = c.s, H = TYPES.halloween.voice; if (s < -0.08) { const k = smooth(-0.75, -0.3, s); arms(p, 0.35, 0.55, 0.15); set(p.waist, 0.62 * k); set(p.head, -0.5 * k); p.squash = 0.12 * k; face(p, 0.1, -1); } else { p.snap = 2.8; const j = 0.04 * sin(c.time * 40); arms(p, 2.5, 0.75 + j, 0.5); set(p.waist, -0.22); set(p.head, -0.1, 0, j); p.y = 0.25 * (1 - smooth(0, 0.4, s)); face(p, 0.9, -1); } if (c.bang(-0.55)) H.knak(4); if (c.bang(0)) { slam(c, 0.55, ['#5b484a', '#8dff4a', '#453538']); H.vral(); } },
+      /* Drar efter andan, och så väller fladdermöss ut ur munnen */
+      fladdersvarm(p, c) { const s = c.s; if (s < -0.06) { const k = smooth(-0.75, -0.2, s); arms(p, -0.3 * k, 0.5 + 0.9 * k, 0.4); set(p.waist, -0.34 * k); set(p.head, -0.36 * k); p.puff = 0.8 * k; face(p, 0.35 * k, -0.3); } else { p.snap = 2.6; arms(p, -0.6, 1.35, 0.2); set(p.waist, 0.42); set(p.head, 0.05, 0, 0.05 * sin(c.time * 34)); face(p, 1, -1); if (c.dt && s < 0.45) c.breathe({ n: 2, shape: 'fladdermus', color: ['#1b1226', '#3a2450', '#5a3a6e'], area: 0.6, speed: [1, 4], dir: [0, -3, 15], size: [0.5, 1], life: 0.65, gravity: 0, spin: 3 }); } if (c.bang(-0.7)) TYPES.halloween.voice.vas(); if (c.bang(-0.03)) { TYPES.halloween.voice.vral(); sound.flutter('halloween'); } },
+      /* Rullar i väg en pumpa med vrål i ansiktet */
+      rullpumpa(p, c) { const s = c.s, [n, o, q] = side(c), both = c.a.wide > 1; if (s < -0.1) { set(p[n], -1.2, 0.35, 0.15); set(p[o], both ? -1.2 : 1, 0.35, both ? 0.15 : 0.6); set(p.waist, 0.22, both ? 0 : -q * 0.55); set(p.head, 0, 0, q * 0.3); face(p, 0.1, -1); } else { p.snap = 2.5; set(p[n], 1.9, 0.05, 0.1); set(p[o], both ? 1.9 : -0.5, 0.25, 0.2); set(p.waist, 0.66, both ? 0 : q * 0.35); set(p.head, -0.4, 0, -q * 0.3); face(p, 0.8, -0.8); } if (c.bang(0)) { sound.toss(); sound.thud(); TYPES.halloween.voice.vas(); } },
+      /* Pekar mot himlen med alla fingrar, och där uppe öppnar sig något */
+      kista(p, c) { const s = c.s, k = sin(s * 42); arms(p, 2.8, 0.55 + 0.07 * k, 0.3); set(p.waist, -0.26); set(p.head, -0.45, 0, 0.05 * k); face(p, 1, -1); if (c.bang(-0.6)) TYPES.halloween.voice.vral(); if (c.bang(-0.25)) shake(0.45); },
+    },
+    /* Vrider huvudet ett helt varv och elden slår ut genom ögonen */
+    rage(p, c) { const t = c.t, k = smooth(0.1, 0.75, t); arms(p, -0.5, 1.2, 0.5); set(p.waist, 0.3); p.snap = 1.6; set(p.head, 0.05, k < 1 ? 6.28 * k * (t < 0.8 ? 1 : 0) : 0, 0.1 * sin(t * 30)); face(p, 0.9, -1); if (t > 0.78) c.b.now.head[1] = 0; if (c.hit(0.05)) this.voice.knak(7); if (c.hit(0.7)) { this.voice.vral(); slam(c, 0.5, ['#ff8a24', '#ffd23a', '#5b484a']); } if (c.dt && t > 0.7) c.breathe({ n: 1, shape: ['gnista', 'prick'], color: ['#ff8a24', '#ffd23a', '#ff4a1e'], area: 0.6, speed: 2, up: [2, 5], size: [0.4, 0.1], life: 0.6, gravity: -2, glow: true }); },
+    /* Huvudet hänger på sned och kronan har glidit ned */
+    daze(p, c) { set(p.loose, -0.1, 0.12, 0.35 + 0.1 * sin(c.time * 2.4)); },
+    laugh(p, c) { chuckle(p, c, 12); set(p.head, -0.15, 0.4 * c.gaze, 0.35 * sin(c.time * 6)); face(p, 0.85, -1, 1); if (c.f.mood.new) { c.f.mood.new = false; this.voice.skratt(); } }, grumble(p, c) { this.run(p, c); set(p.head, 0.2, 0.2 * sin(c.time * 7), 0.3); face(p, 0, -1, 0.7); if (c.f.mood.new) { c.f.mood.new = false; this.voice.vas(); } },
+    /* Kroppen dras ned i jorden igen med armarna i luften. Kvar står huvudet, får ben och kilar i väg. */
+    beaten(p, c) {
+      const t = c.t, F = c.b.friend; F.visible = false; if (t < 0.45) return knock(p, t);
+      const q = t - 0.45, down = smooth(0.1, 1.15, q); p.y = -11 * down; p.x = 0.15 * sin(t * 38) * (1 - down); arms(p, 2.7 + 0.25 * sin(t * 17), 0.6, 0.4); set(p.waist, -0.1, 0.25 * sin(t * 9)); set(p.head, -0.3, 0.3 * sin(t * 11)); face(p, 1, 0.8, 1.2); p.show = q < 1.15;
+      if (c.hit(0.5)) this.voice.vral(); for (const k of [0.6, 0.9, 1.2]) if (c.hit(k)) { slam(c, 0.45, ['#5b484a', '#8a7f9a', '#8dff4a']); sound.quake(); }
+      if (q < 0.7) return; const u = q - 0.7, run = max(0, u - 0.75), way = c.at.x > 0 ? -1 : 1, shiver = u < 0.75 ? 0.12 * sin(u * 34) : 0; F.visible = u < 2; F.scale.setScalar(1.5 * smooth(0, 0.18, u)); F.position.set(c.at.x - p.x + way * 30 * run * run, 0.12 * abs(sin(u * 22)) + 1.2 * sin(clamp(u / 0.35, 0, 1) * P), c.at.z + 3.6 + 3 * run); F.rotation.set(0, way * 1.35 * smooth(0.55, 0.85, u), shiver);
+      if (c.hit(1.16)) { sound.land(1); confetti(c.at.x, 40, c.at.z); } if (c.hit(1.5)) this.voice.aj(); if (run > 0 && c.dt && Math.random() < 0.5) spray({ x: F.position.x, y: 0.2, z: F.position.z, n: 1, shape: 'moln', color: env.dust, area: 0.5, speed: 1, up: 1, size: [0.3, 0.7], life: 0.6, gravity: 1, alpha: 0.7 });
+    },
+  },
 };
 
 /* ---------- Rörelser som flera delar ---------- */
