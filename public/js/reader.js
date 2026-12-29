@@ -145,10 +145,12 @@ export function eased(limits, type, kind) {
 }
 
 export class PoseReader {
-  constructor() { this.base = null; this.limits = { ...CONFIG.pose.limits }; this.reset(); }
+  constructor() { this.base = null; this.limits = { ...CONFIG.pose.limits }; this.idle = false; this.reset(); this.zero(); }
+  /* Räknarna till loggen börjar om när en runda börjar, men inte när normalläget mäts om mitt i den. idle = rundan står still, och då räknas inget. */
+  zero() { Object.assign(this, { jumps: 0, earlyJumps: 0, falseStarts: 0, ducks: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 } }); }
   reset() {
     Object.assign(this, { lane: 1, jumping: false, ducking: false, duckFrames: 0, landedAt: -9, side: 1, sideAt: -9, mid: 0, want: null, trail: [], rise: 0, hipRise: 0, offset: 0,
-      ease: null, past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, rebased: 0, moved: { nara: 0, lagt: 0, hogt: 0 }, resting: false, early: false, upright: 0, lean: 0, peak: 0, falseStarts: 0, jumps: 0, earlyJumps: 0, ducks: 0 });
+      ease: null, past: [], wide: [], closeFor: 0, close: false, restY: null, restSince: 0, resting: false, early: false, upright: 0, lean: 0, peak: 0 });
   }
   // home är storleken i bild vid kalibreringen. Den ligger kvar, så att spelet märker om barnet kommer närmare.
   setBase(b, home = b.body) { this.base = { ...b }; this.home = home; this.reset(); }
@@ -158,7 +160,7 @@ export class PoseReader {
   get edge() { return Math.min(this.limits.lane, CONFIG.pose.LANE_MAX * this.base.aspect / this.base.body); }
 
   update(m, t, dt) {
-    const c = CONFIG.pose, b = this.base, { jump, duck } = this.limits, was = { lane: this.lane, jumping: this.jumping, ducking: this.ducking };
+    const c = CONFIG.pose, b = this.base, one = this.idle ? 0 : 1, { jump, duck } = this.limits, was = { lane: this.lane, jumping: this.jumping, ducking: this.ducking };
     const hop = this.ease?.type === 'low' ? eased(this.limits, 'low', this.ease.kind) : jump, dip = this.ease?.type === 'high' ? eased(this.limits, 'high', this.ease.kind) : duck;   // gränserna just nu
     this.rise = (b.y - m.y) / b.body;                                   // + = högre än normalt, − = lägre
     this.hipRise = m.hips && b.hips ? (b.hipY - m.hipY) / b.body : this.rise;
@@ -182,9 +184,9 @@ export class PoseReader {
       const reached = this.rise > hop && this.hipRise > hop * c.HIP_SHARE;
       const early = lowest > -duck && v > c.EARLY_SPEED && this.rise > Math.max(0.03, hop * 0.3) && this.hipRise > 0.02
         && this.rise + v * v / (2 * c.GRAVITY) > hop * 1.15;
-      if (reached || early) { this.jumping = true; this.early = !reached; this.peak = 0; this.jumps++; if (!reached) this.earlyJumps++; }
+      if (reached || early) { this.jumping = true; this.early = !reached; this.peak = 0; this.jumps += one; if (!reached) this.earlyJumps += one; }
     } else if (this.rise < hop * c.JUMP_END && !(this.early && v > 0)) {
-      if (this.peak < hop * 0.8) this.falseStarts++;                   // förutsägelsen stämde inte, loggas
+      if (this.peak < hop * 0.8) this.falseStarts += one;                   // förutsägelsen stämde inte, loggas
       this.jumping = false; this.landedAt = t;
     }
     if (this.jumping) this.peak = Math.max(this.peak, this.rise);
@@ -192,7 +194,7 @@ export class PoseReader {
     // DUCKNING: under gränsen i två bilder i rad. Svikten precis efter ett hopp räknas inte.
     if (this.rise < -dip && !this.jumping && t - this.landedAt > 0.25) this.duckFrames++;
     else if (this.rise > -dip * c.DUCK_END) { this.duckFrames = 0; this.ducking = false; }
-    if ((this.duckFrames >= 2 || (this.duckFrames && this.rise < -dip * c.DUCK_FAST)) && !this.ducking) { this.ducking = true; this.ducks++; }
+    if ((this.duckFrames >= 2 || (this.duckFrames && this.rise < -dip * c.DUCK_FAST)) && !this.ducking) { this.ducking = true; this.ducks += one; }
 
     // FIL: en dödzon runt gränsen hindrar att filen fladdrar
     const e = this.edge, h = e * c.LANE_DEAD, o = this.offset;
@@ -220,7 +222,7 @@ export class PoseReader {
        Uppåt är gränsen högre, för ingen kan sväva stilla i luften. Kroppslängden följer med om barnet gått närmare eller längre bort. */
     if (this.restY === null || Math.abs(m.y - this.restY) > c.REST_RANGE * b.body) { this.restY = m.y; this.restSince = t; this.resting = false; }
     else if (t - this.restSince > c.REST_AFTER && this.rise > -c.REST_MAX && this.rise < c.REST_UP && (this.resting || Math.abs(this.rise) > 0.045)) {
-      if (!this.resting) { this.resting = true; this.rebased++; }
+      if (!this.resting) { this.resting = true; this.rebased += one; }
       const k = Math.min(1, dt / 0.25); b.y += (m.y - b.y) * k; if (m.hips) b.hipY += (m.hipY - b.hipY) * k;
       if (m.hips && m.body > b.body * 0.6 && m.body < b.body * 1.7) { b.body += (m.body - b.body) * k; b.feet = m.feet; }
     }
@@ -242,7 +244,7 @@ export class PoseReader {
     if (l) {
       const of = k => median(l.map(p => p[k])); b.y = of('y');
       if (share(l, p => p.hips) > 0.5) { b.hipY = of('hipY'); b.body = clamp(of('body'), b.body * 0.4, b.body * 2.5); b.feet = m.feet; }
-      this.rebased++; this.moved[why]++; this.wide = []; this.past = []; this.jumping = this.ducking = false; this.duckFrames = 0; this.restY = null;
+      this.rebased += one; this.moved[why] += one; this.wide = []; this.past = []; this.jumping = this.ducking = false; this.duckFrames = 0; this.restY = null;
     }
     // För nära: höfterna syns inte, eller så är kroppen mycket större i bild än vid kalibreringen och fötterna är utanför
     this.closeFor = !m.hips || (!m.feet && m.body > this.home * c.TOO_CLOSE) ? this.closeFor + dt : 0; this.close = this.closeFor > c.CLOSE_FOR;
@@ -257,7 +259,7 @@ export class StandStill {
   // Svarar med { problem }, { count }, { wobble: true } eller { base }
   add(m, dt) {
     const problem = !m.hips ? 'Backa lite, så att höfter och knän också syns.' : m.y < 0.08 ? 'Backa lite, ditt huvud är utanför bilden.'
-      : m.body < 0.22 ? 'Kom lite närmare kameran.' : m.x < 0.3 || m.x > 0.7 ? 'Ställ dig mitt i bilden.' : '';
+      : m.body < CONFIG.calibration.MIN_BODY ? 'Kom lite närmare kameran.' : m.x < 0.3 || m.x > 0.7 ? 'Ställ dig mitt i bilden.' : '';
     if (problem) { this.restart(); return { problem }; }
     if (this.left <= CONFIG.calibration.SAMPLE_LAST) this.samples.push(m);
     const count = Math.max(1, Math.ceil(this.left)); this.left -= dt;
@@ -273,11 +275,11 @@ export class StandStill {
 export class Settle {
   constructor() { this.list = []; }
   add(m, t) { this.list.push({ m, t }); while (t - this.list[0].t > 1.2) this.list.shift(); }
-  // Det nya läget, eller null om spelaren rörde sig eller stod för långt åt sidan
+  // Det nya läget, eller null om spelaren rörde sig, stod för långt åt sidan eller tolkades fel. Hamnar höfterna ovanför axlarna blir kroppslängden negativ, och med den går inga rörelser att känna igen.
   base() {
     const s = this.list.map(p => p.m); if (s.length < 5 || !s.every(m => m.hips)) return null;
     const of = k => median(s.map(m => m[k])), b = { x: of('x'), y: of('y'), hipY: of('hipY'), body: of('body'), hips: true, feet: s.at(-1).feet, aspect: s[0].aspect };
-    return b.x > 0.25 && b.x < 0.75 && Math.max(...s.map(m => Math.abs(m.y - b.y))) / b.body < 0.05 ? b : null;
+    return b.body >= CONFIG.calibration.MIN_BODY && b.x > 0.25 && b.x < 0.75 && Math.max(...s.map(m => Math.abs(m.y - b.y))) / b.body < 0.05 ? b : null;
   }
 }
 

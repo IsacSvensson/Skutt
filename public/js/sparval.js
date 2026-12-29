@@ -34,7 +34,32 @@ export function choose(got) {
   return b && b.ms <= a.ms * TRIAL.close && b.frame < a.frame ? b.name : a.name;
 }
 
+/* Så många gånger får provet göras om när den ena inte såg någon. Spelaren kan ha varit ur bild just då. */
+export const RETRIES = 3;
+
 /* Har det blivit så långsamt att den andra troligen är bättre? ms = tiderna från provet, cost = tiden nu */
 export const doubtful = (ms, val, cost) => { const other = Object.keys(ms).find(k => k !== val); return !!other && cost > Math.max(ms[val] * 1.4, ms[other] * 1.15); };
+/* Ritningen saktas ned när spårningen inte hinner med trots att bilden redan är så enkel den kan bli. De delar på datorn, och rörelserna är viktigare än bilden.
+   Ett steg i taget provas, och bara steg som gör spårningen tydligt snabbare får vara kvar. Hjälper det inte ritas det lika ofta som förut, tills kameran startas igen.
+   steps = sekunder mellan bilderna, wait = så många sekunder i rad ska det gå långsamt först, settle = så länge får ett steg verka innan det bedöms, gain = så stor del av den gamla tiden får spårningen högst ta */
+export const PACE = { steps: [0, 1 / 30, 1 / 20], wait: 5, settle: 5, gain: 0.85 };
+export class Pace {
+  constructor() { this.reset(); }
+  reset() { this.i = 0; this.t = 0; this.before = null; this.done = false; this.log = []; }
+  get gap() { return PACE.steps[this.i]; }
+  /* dt = sekunder sedan sist, slow = spårningen tar för lång tid, cost = ms per kamerabild */
+  add(dt, slow, cost) {
+    if (this.done) return;
+    if (this.before !== null) {                                                // ett steg provas
+      if ((this.t += dt) < PACE.settle) return;
+      const ok = cost <= this.before * PACE.gain; this.log.push([Math.round(1 / this.gap), Math.round(this.before), Math.round(cost), ok ? 1 : 0]);
+      if (!ok) { this.i--; this.done = true; } this.before = null; this.t = 0; return;
+    }
+    this.t = slow ? this.t + dt : 0; if (this.t < PACE.wait) return;
+    if (this.i === PACE.steps.length - 1) { this.done = true; return; }
+    this.i++; this.before = cost; this.t = 0;
+  }
+}
+
 /* Så många ms får spårningen ta innan bilden ska förenklas. Rörelserna är viktigare än bilden. */
 export const patience = (ms, val) => Math.min(90, Math.max(60, (ms?.[val] ?? 90) * 1.4));

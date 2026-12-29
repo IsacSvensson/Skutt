@@ -272,6 +272,17 @@ test('3-2-1 mäter om normalläget när någon har flyttat sig eller bytt plats'
   const fill = f => { const s = new Settle(); for (let t = 0; t < 3; t += 1 / 12) s.add(f(t), t); return s.base(); };
   assert.ok(Math.abs(fill(() => child(1.5)).y - child(1.5).y) < 1e-9); assert.equal(fill(t => child(1, 0.2 * Math.sin(t * 9))), null, 'hoppar runt'); assert.equal(fill(() => child(1, 0, 0.9)), null, 'för långt åt sidan'); assert.equal(new Settle().base(), null);
 });
+test('3-2-1 godtar aldrig en feltolkad kropp, och hoppen räknas efteråt', () => {
+  const wrong = { ...child(1), y: 0.5, hipY: 0.43, body: -0.175, feet: false }, s = new Settle(); for (let t = 0; t < 3; t += 1 / 8) s.add(wrong, t); assert.equal(s.base(), null, 'höfterna ovanför axlarna');
+  const tiny = new Settle(); for (let t = 0; t < 3; t += 1 / 8) tiny.add({ ...child(1), body: 0.05 }, t); assert.equal(tiny.base(), null, 'orimligt liten');
+  // Feltolkade bilder mitt i spelet får inte heller göra kroppslängden negativ
+  const r = new PoseReader(); r.setBase(child(1)); let t = 0; for (; t < 20; t += 1 / 8) { r.update(t % 5 < 2.5 ? wrong : child(1.3), t, 1 / 8); assert.ok(r.base.body > 0.1 && r.base.body < 3, `${t}: ${r.base.body}`); }
+  playChild(r, 12, () => 1, () => 0, t); r.zero(); playChild(r, 4, () => 1, s => (s % 2 < 0.5 ? 0.25 * Math.sin(s % 2 / 0.5 * Math.PI) : 0), t + 12); assert.equal(r.jumps, 2);
+});
+test('loggens räknare överlever en ommätning mitt i rundan, men räknar inget medan den står still', () => {
+  const r = calibrated(1); run(r, 2, hop(0.2), 1); assert.equal(r.jumps, 1); r.setBase(r.base, r.home); assert.equal(r.jumps, 1, 'efter 3-2-1');
+  r.idle = true; const o = run(r, 2, hop(0.2), 1); assert.equal(o.jumps.length, 1, 'rörelsen känns igen'); assert.equal(r.jumps, 1, 'men räknas inte'); r.idle = false; r.zero(); assert.deepEqual([r.jumps, r.ducks, r.rebased, r.moved], [0, 0, 0, { nara: 0, lagt: 0, hogt: 0 }]);
+});
 test('den längsta tunneln flyttar inte normalläget', () => {
   const r = new PoseReader(); r.setBase(child(1)); playChild(r, 2, () => 1, () => 0); const y = r.base.y, held = playChild(r, 2.4, () => 1, s => -0.4 - 0.03 * Math.sin(s * 9), 2); assert.ok(held.slice(3).every(x => x.ducking)); assert.ok(Math.abs(r.base.y - y) < 0.01);
 });

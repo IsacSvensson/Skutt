@@ -1,7 +1,7 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 const vendor = file => new URL('../vendor/' + file, import.meta.url).href;      // räknas från den här filen, så att spelet kan ligga i en undermapp
 export const CONFIG = {
-  version: '5.0.0',
+  version: '5.0.1',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -158,7 +158,7 @@ export const CONFIG = {
     TORSO_TO_BODY: 2.5,   // kroppslängd ≈ bål × 2,5 när fötterna inte syns
     MIN_VISIBILITY: 0.5, LOST_AFTER: 0.9,
   },
-  calibration: { SECONDS: 3, SAMPLE_LAST: 1.0, MAX_WOBBLE: 0.035 },
+  calibration: { SECONDS: 3, SAMPLE_LAST: 1.0, MAX_WOBBLE: 0.035, MIN_BODY: 0.22 },   // MIN_BODY = minsta kroppslängden i bild. Mindre än så är för långt bort, eller en feltolkad bild.
   // Övningen: gränsen sätts till en andel av vad barnet visar, inom rimliga värden
   practice: { SHARE: 0.55, TIMEOUT: 14, jump: [0.05, 0.08], duck: [0.09, 0.18], lane: [0.15, 0.30] },
 

@@ -32,7 +32,7 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `api.js`, `recorder.js` | Det som sparas och loggas. Den statiska versionen har egna varianter i `statisk/`. |
 | `tracker.js`, `reader.js`, `recorder.js` | Kameran, rörelsetolkningen och loggen |
 | `kroppstrad.js`, `kropp.js` | MediaPipe i en egen tråd, så att spelet kan rita medan kamerabilden tolkas. Går tråden inte att starta sköter sidan det själv. |
-| `sparval.js` | Provar grafikkortet mot processorn på spelaren framför kameran och väljer det som är snabbast utan att bilden hackar |
+| `sparval.js` | Provar grafikkortet mot processorn på spelaren framför kameran och väljer det som är snabbast utan att bilden hackar. Ser den ena ingen provas båda igen nästa gång kameran startas, högst tre gånger. Här bestäms också hur ofta spelet ritar (`Pace`) |
 | `scener/` | Det som tar över banan en stund: boss, jakt, bonusbana och vägskäl |
 | `egna/` | Världarnas egna banor: Slalombacken, Lianerna, Geléhoppet, 2D-läget, Taktbanan, Skateparken och Kyrkogården |
 | `bradan/` | Skateboarden: reglerna för ramper, räcken och manual, brädan och hur figuren står på den |
@@ -95,6 +95,7 @@ Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stä
 - **Hela bilden ändras på ett ställe,** `bild.look` i `grafik/bild.js`: färgton per tema, värmedaller, fartlinjer, frost, rutor och mörker.
 - **Partiklar** skrivs en gång och räknas sedan av grafikkortet, i två ritanrop oavsett antal. Använd `spray()`.
 - **Kvaliteten anpassar sig.** `grafik/kvalitet.js` sänker upplösning, skuggor och glöd när datorn inte hinner med, och höjer bara igen i menyn. Spelet startar på lägsta nivån när det saknas ett riktigt grafikkort.
+- **Rörelserna går före bilden.** Är spårningen för långsam fast bilden är på lägsta nivån ritar spelet 30 bilder i sekunden, och sedan 20. Ett steg blir kvar bara om spårningen blir minst 15 procent snabbare. Reglerna räknas lika ofta som förut. Loggen visar i `ritning` vad som provades och i `drawFps` hur många bilder som ritades.
 - **Sektioner långt bort ritas med grövre former** (`detailOf`), och omgivningen är fem sektioner som flyttas fram i stället för att byggas nya.
 
 ## Minne och hack

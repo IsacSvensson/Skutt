@@ -51,4 +51,26 @@ await contest('processorn snabbast', [120, 30], 'CPU', true, async page => {
   await page.evaluate(() => { skutt.tracker.tried = { CPU: 5, GPU: 6 }; }); await page.waitForFunction(() => localStorage.getItem('skutt.sparning') === null, null, { timeout: 20000 }); return true;
 });
 await contest('grafikkortet går inte att använda', [-1, 30], 'CPU', false);
+
+/* Processorn ser ingen under provet. Då används grafikkortet, men båda provas igen, högst tre gånger. */
+await visit('osäkert prov', async page => {
+  await page.route('**/js/kropp.js', r => r.fulfill({ contentType: 'text/javascript', body: pair(30, 30).replace('return { landmarks: [l]', "if (order[0] === 'CPU') return { landmarks: [], worldLandmarks: [] }; return { landmarks: [l]") })); await page.addInitScript(card); await page.addInitScript(light);
+}, async page => {
+  for (let n = 1; n <= 3; n++) {
+    await page.waitForFunction(() => skutt.tracker.tried && !skutt.tracker.trial, null, { timeout: 30000 }); const c = await saved(page); console.log('osäkert prov', JSON.stringify(c)); assert.equal(c.val, 'GPU'); assert.equal(c.osaker, n);
+    if (n === 1) { await page.click('#kalTillbaka'); await mode(page, 'meny'); } else { await page.reload(); await page.waitForSelector('#gast:not([hidden])'); await page.click('#gast'); }
+    await page.click('#startKamera'); await mode(page, 'kalibrering', 60000); await page.waitForFunction(() => skutt.tracker.fps > 0); assert.equal(await page.evaluate(() => !!skutt.tracker.trial), n < 3, `efter ${n} prov`);
+  }
+});
+
+/* Spårningen är långsam så länge spelet ritar ofta. Då ritas det glesare, och det blir kvar för att det hjälper. */
+const SHARED = SLOW.replace('performance.now() - t < 45', 'performance.now() - t < (self.glest ? 40 : 130)').replace('export async', "new BroadcastChannel('prov').onmessage = e => { self.glest = e.data; }; export async");
+await visit('glesare ritning', async page => {
+  await page.route('**/js/kropp.js', r => r.fulfill({ contentType: 'text/javascript', body: SHARED })); await page.addInitScript(card); await page.addInitScript(light);
+  await page.addInitScript(() => { const ch = new BroadcastChannel('prov'); setInterval(async () => { if (!window.skutt) return; skutt.kvalitet.set(0); const { pace } = await import('/js/tracker.js'); window.takt = pace; ch.postMessage(pace.gap > 0); }, 100); });
+}, async page => {
+  await page.waitForFunction(() => !skutt.tracker.trial, null, { timeout: 30000 }); await page.click('#kalibrera'); await mode(page, 'spel'); await page.evaluate(() => { skutt.game.safeUntil = 1e9; });
+  await page.waitForFunction(() => takt.log.length > 0, null, { timeout: 40000 }); const r = await page.evaluate(async () => { const { round } = await import('/js/ui/runda.js'), a = round.drawn, b = round.frames, t = performance.now(); await new Promise(ok => setTimeout(ok, 4000)); const s = (performance.now() - t) / 1000; return { ritas: (round.drawn - a) / s, varv: (round.frames - b) / s, steg: takt.log, läge: skutt.ui.mode }; });
+  console.log('glesare ritning', JSON.stringify(r)); assert.equal(r.steg[0][3], 1); assert.ok(r.ritas > 20 && r.ritas < 34, `${r.ritas} bilder/s`); assert.ok(r.varv > r.ritas * 1.4, 'reglerna räknas lika ofta som förut'); assert.equal(r.läge, 'spel');
+});
 if (!process.exitCode) console.log('KLART');

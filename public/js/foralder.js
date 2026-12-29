@@ -42,7 +42,7 @@ function draw() {
   $('prickar').replaceChildren(strip('Hoppa', 'low', limits.jump, peaks), strip('Ducka', 'high', limits.duck, peaks));
   $('gJump').value = +(Math.min(limits.jump, CONFIG.practice.jump[1]) * 100).toFixed(1); $('gDuck').value = +(Math.min(limits.duck, CONFIG.practice.duck[1]) * 100).toFixed(1); $('gLane').value = +(limits.lane * 100).toFixed(1);
   table($('rundor'), ['Tid', 'Läge', 'Poäng', 'Klarade', 'Nivå', 'Speltid', 'Styrning', 'Spårning, b/s', 'Grafik, b/s'], rounds.slice(0, 40).map(r => [new Date(r.startedAt).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }), modeFrom(r.mode).name + (r.finished ? '' : ' (avbruten)'),
-    r.score, `${r.cleared} av ${r.total}`, r.level, `${Math.floor(r.seconds / 60)}:${String(Math.floor(r.seconds % 60)).padStart(2, '0')}`, r.input === 'kamera' ? 'Kamera' : 'Tangenter', r.meta.trackFps ?? '–', r.meta.renderFps ?? '–']));
+    r.score, `${r.cleared} av ${r.total}`, r.level, `${Math.floor(r.seconds / 60)}:${String(Math.floor(r.seconds % 60)).padStart(2, '0')}`, r.input === 'kamera' ? 'Kamera' : 'Tangenter', r.meta.trackFps ?? '–', r.meta.drawFps ?? r.meta.renderFps ?? '–']));
   $('namn').value = profile.name;
 }
 

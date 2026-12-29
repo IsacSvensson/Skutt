@@ -7,7 +7,7 @@ import { learn } from '../svarighet.js';
 import { roundLog } from '../recorder.js';
 import { icon } from '../samling.js';
 import { Settle } from '../reader.js';
-import { reader, tracker } from '../tracker.js';
+import { pace, reader, tracker } from '../tracker.js';
 import { env, kvalitet } from '../world.js';
 import { player, game, on, endScene, powerReady, resetRound } from '../game.js';
 import { bigText, chosenMode, flashText, setMode, show, ui } from './skarm.js';
@@ -18,7 +18,7 @@ import { calibration, endTry, powers } from './kalibrering.js';
 import { sweepIn } from '../kamera.js';
 
 /* counting = sekunder kvar av 3-2-1. newest = den senaste rundans nummer i topplistan. */
-export const round = { key: 'fjall', counting: 0, startedAt: 0, frames: 0, playTime: 0, tooClose: 0, newest: null, record: false };
+export const round = { key: 'fjall', counting: 0, startedAt: 0, frames: 0, drawn: 0, playTime: 0, tooClose: 0, newest: null, record: false };
 export const running = () => (ui.mode === 'spel' && !game.waiting && round.counting <= 0) || (game.auto && !['paus', 'ny', 'slut'].includes(ui.mode));
 
 /* ---------- 3-2-1 innan spelet fortsätter efter paus, omkalibrering eller när spelaren kommer tillbaka i bild ---------- */
@@ -35,8 +35,8 @@ export function countDown(dt) {
 
 /* ---------- Start, paus och slut ---------- */
 export function startRound(again = false) {
-  const { who } = people; Object.assign(round, { key: chosenMode(), world: env.name, startedAt: Date.now(), frames: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
-  if (game.byCamera) { reader.setBase(reader.base, reader.home); round.tooClose = 0; }
+  const { who } = people; Object.assign(round, { key: chosenMode(), world: env.name, startedAt: Date.now(), frames: 0, drawn: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
+  if (game.byCamera) { reader.setBase(reader.base, reader.home); reader.zero(); round.tooClose = 0; }
   resetRound({ key: round.key, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, skill: who.skill, bosses: $('bossar').checked, heat: +store.get('jakt.' + who.id) || 0,
     events: [$('egen').checked && 'egen', $('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), start: who.medals[env.name] ? null : 'egen',   // världens egen bana kommer först tills man har en medalj där
     finds: Object.keys(CONFIG.finds.worlds[env.name].things).filter(id => !who.found.includes(id)) });
@@ -63,7 +63,7 @@ function report(finished) {
   if (g.byCamera && powerReady() && powers.t > 1) endTry(null);   // redo, men aldrig använd
   const id = round.newest = crypto.randomUUID();
   return saveRound({ id, profileId: who.id, startedAt: round.startedAt, mode: g.mode.key, input: g.byCamera ? 'kamera' : 'tangent', score: g.score, cleared: g.cleared, total: g.total, streak: g.best, level: g.level,
-    seconds: tenths(g.time), finished, ...roundLog(g, reader, tracker, { ...round, quality: kvalitet.now.name }) });
+    seconds: tenths(g.time), finished, ...roundLog(g, reader, tracker, { ...round, quality: kvalitet.now.name, pace: pace.log }) });
 }
 /* 754 sekunder blir 12:34 */
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

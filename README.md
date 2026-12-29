@@ -198,6 +198,8 @@ Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, vi
 
 ## Förbättra spelet med loggen
 
+Spelar flera barn samtidigt på olika datorer behöver de varsin spelare. Annars blandas rundorna ihop, och svårigheten passar ingen av dem.
+
 Föräldrasidan har en knapp som laddar ned loggen: varje runda, varje hinder och hur kroppen rörde sig runt missarna. För varje försök att starta en superkraft sparas också hur mycket ben och händer rörde sig och om de syntes i bild. Smeknamn och bilder är inte med. Lägg inte filen i git.
 
 ## Utveckling

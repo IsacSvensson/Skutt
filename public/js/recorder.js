@@ -46,10 +46,11 @@ export class Recorder {
   finish() { this.tick(0, true); return this.obstacles; }
 }
 
-/* Det som bara loggen behöver när rundan är slut: hindren, och mätvärden om datorn, kameran och svårigheten. round = se ui/runda.js. */
+/* Det som bara loggen behöver när rundan är slut: hindren, och mätvärden om datorn, kameran och svårigheten. round = se ui/runda.js.
+   renderFps = varv i spelloopen, drawFps = bilder som verkligen ritades, ritning = steg som har provats för att ge spårningen mer tid: [bilder/s, ms före, ms efter, 1 om det hjälpte]. */
 export function roundLog(g, r, tracker, round) {
   const list = g.recorder.finish();
-  return { obstacles: list, meta: { version: CONFIG.version, renderFps: round.playTime ? tenths(round.frames / round.playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: round.world, grafik: round.quality, ...g.tally, filer: list.flatMap((o, n) => (o.ok || !o.lanes ? [] : [[n, o.lanes]])),
+  return { obstacles: list, meta: { version: CONFIG.version, renderFps: round.playTime ? tenths(round.frames / round.playTime) : null, drawFps: round.playTime ? tenths(round.drawn / round.playTime) : null, screen: `${innerWidth}x${innerHeight}`, miljo: round.world, grafik: round.quality, ...g.tally, filer: list.flatMap((o, n) => (o.ok || !o.lanes ? [] : [[n, o.lanes]])),
     ...(g.curve && { svarighet: [g.curve.top, +g.curve.plan(g.time).toFixed(2)] }),
-    ...(g.byCamera && { trackFps: tenths(tracker.fps), trackMs: tenths(tracker.cost), delegate: tracker.delegate, thread: tracker.thread, sparval: tracker.tried, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tooClose: round.tooClose }) } };
+    ...(g.byCamera && { trackFps: tenths(tracker.fps), trackMs: tenths(tracker.cost), delegate: tracker.delegate, thread: tracker.thread, sparval: tracker.tried, ritning: round.pace, limits: r.limits, body: +r.base.body.toFixed(3), jumps: r.jumps, earlyJumps: r.earlyJumps, falseStarts: r.falseStarts, ducks: r.ducks, rebased: r.rebased, moved: r.moved, tooClose: round.tooClose }) } };
 }
