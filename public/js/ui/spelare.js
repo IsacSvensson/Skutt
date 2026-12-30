@@ -78,7 +78,7 @@ export function nextPlayer() {
 
 /* ---------- Omklädningsrummet: en ny spelare, eller nytt utseende för den som redan finns ---------- */
 let dressing = null;
-const LOOKS = ['jacket', 'hat', 'hair', 'hairColor', 'skin', 'foot'], chosenLook = () => Object.fromEntries(LOOKS.map(k => [k, choice(k)])), preview = () => dress({ ...chosenLook(), pa: dressing?.pa });
+const LOOKS = ['jacket', 'hat', 'hair', 'hairColor', 'skin', 'foot'], chosenLook = () => Object.fromEntries(LOOKS.map(k => [k, choice(k)])), preview = () => dress({ ...chosenLook(), pa: { ...dressing?.pa, huvud: null } });      // utan kronan, så att mössan syns
 /* Figuren blir glad åt nya kläder */
 const REACT = ['jubel', 'peka', 'tuta', 'vinka']; let react = 0;
 function openDresser(p) {
