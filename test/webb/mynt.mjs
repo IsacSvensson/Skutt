@@ -21,6 +21,8 @@ await see(() => skutt.who.mynt === 10); assert.equal(pung().mynt, 10);
 await finish({ bosses: [[15, 1, 20, 2]], tracks: [['vinter', 45, 50]] }); await mode(page, 'slut'); await page.waitForSelector('#slutMynt:not([hidden])'); await see(() => document.getElementById('slutMyntSumma').textContent === '53');
 assert.deepEqual(await ev(() => [...document.querySelectorAll('#slutMyntRader li')].map(l => l.textContent)), ['10 minuter+40', '1 besegrad boss+8', '1 guldmedalj+5']); assert.equal(await text('slutMyntSaldo'), 'Du har 63'); assert.match(await page.textContent('#slutMal small'), /Raketryggsäcken: 63 av 250, ungefär 4 rundor till/); await shot('resultat');
 assert.equal(pung().mynt, 63); assert.equal(db.toplist('fjall', 'alla')[0].startniva, 10);
+// Segerdansen kommer efter jublet
+assert.equal(await ev(async () => { const s = await import('/js/ui/spelare.js'); s.setPlayer(Object.assign(s.people.who, { pa: { dans: 'snurra' } })); return (await import('/js/avatar.js')).dance; }), 'snurra'); await page.waitForTimeout(300); await shot('dans');
 await page.click('#slutLista'); await see(() => /från 10/.test(document.getElementById('lista').textContent)); await page.click('#listTillbaka');
 await page.click('#slutButik'); await mode(page, 'butik'); await page.click('#butikTillbaka'); await mode(page, 'slut'); await page.click('#slutMeny'); await mode(page, 'meny'); assert.ok(!(await page.isChecked('#kort-niva')), 'kortet gäller en runda');
 

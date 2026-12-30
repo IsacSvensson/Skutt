@@ -14,11 +14,11 @@ Att bestämma innan bygget:
 
 ## Mynt och butik, det som är kvar
 
-Butiken är byggd (5.2), se *Mynt och butik* i `README.md`.
+Butiken är byggd (5.2 och 5.3), se *Mynt och butik* i `README.md`.
 
 - Jämför intjäningen med riktiga rundor i loggen. Varje runda har `mynt` i sin `meta`. Priserna är uträknade för 100 mynt på 15 minuter.
 - Ska en förälder kunna ge mynt på föräldrasidan? Den finns bara på den egna servern.
-- Fler varor: segerdanser, spår efter fötterna och fler färger.
+- Fler varor. Saker som skymmer banan framför figuren, till exempel ballonger, går inte.
 
 Regler för nya varor:
 
@@ -32,6 +32,6 @@ Promenader, kraftpass och lugna stunder i samma världar. Planen, vad som är by
 
 ## Klart
 
-- Mynt och butik: mynt för tid och bragder, sparmål, startkort, kläder, åkdon, saker till följeslagaren, guldcykeln och draken (5.2). Att prova framför kameran: hur många mynt en vanlig runda ger, och om de som börjar på nivå 10 hinner med.
+- Mynt och butik: mynt för tid och bragder, sparmål, startkort, kläder, åkdon, saker till följeslagaren, guldcykeln och draken (5.2). Större utbud: hattar, vingar, spår efter fötterna, segerdanser, molnet, flygande mattan, tefatet och robothunden (5.3). Att prova framför kameran: hur många mynt en vanlig runda ger, och om de som börjar på nivå 10 hinner med.
 - Skateboardvärlden: ramper, räcken där man lutar emot, manual på ett ben och Skateparken (4.1). Att prova framför kameran: att stå på ett ben och att luta sig, med barn i olika längd.
 - Egen speldynamik i alla fem världar, egna bosstrider med final, och en händelse per värld som bara är till för ögat (4.0).

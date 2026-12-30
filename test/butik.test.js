@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CONFIG } from '../public/js/config.js';
-import { andra, betala, bragder, hinder, KORT, kop, pung, rader, sparmal, VAROR } from '../public/js/butik/regler.js';
+import { andra, arVan, betala, bragder, farFolja, hinder, KORT, kop, pung, rader, sparmal, VAROR } from '../public/js/butik/regler.js';
 import { openDatabase } from '../server/db.js';
 
 const sum = rows => rows.reduce((s, r) => s + r[1], 0), B = CONFIG.butik, vinter = Object.keys(CONFIG.finds.worlds.vinter.things), look = { jacket: '#d62839', hat: '#2f7fb5' };
@@ -25,9 +25,9 @@ test('tidsrundan ger mynt för andelen klarade hinder, och en runda utan kamera 
   for (const b of [{ boss: -1 }, { boss: 1.5 }, { boss: 1e6 }, { guld: '9' }, [], 'x']) assert.throws(() => rader(runda({ bragder: b })), e => e.status === 400);
 });
 test('alla varor har pris, hylla och text, och hyllan stämmer med priset i planen', () => {
-  const range = { kort: [40, 40], van: [100, 150], klader: [150, 250], akdon: [300, 450], drom: [800, 800] };
+  const range = { kort: [40, 40], van: [100, 150], klader: [150, 250], spar: [120, 200], dans: [150, 180], akdon: [300, 450], drom: [800, 800] };
   for (const [id, v] of Object.entries(VAROR)) { assert.ok(B.hyllor[v.sort] && v.namn && v.om, id); assert.ok(v.pris >= range[v.sort][0] && v.pris <= range[v.sort][1], id); assert.equal(!!v.plats, v.sort !== 'kort', id); }
-  assert.deepEqual(KORT, ['niva', 'laddad', 'fard']);
+  assert.deepEqual(KORT, ['niva', 'laddad', 'fard']); assert.deepEqual(Object.keys(B.genvag), Object.keys(B.hyllor).slice(1), 'en genväg till varje hylla utom den första');
 });
 test('köp: priset dras, saken tas på, och det går aldrig att hamna på minus', () => {
   const p = kop({ mynt: 260, mal: 'raketrygg' }, ['raketrygg']); assert.deepEqual(p, { mynt: 10, ager: ['raketrygg'], pa: { rygg: 'raketrygg' }, mal: null });
@@ -37,6 +37,11 @@ test('köp: priset dras, saken tas på, och det går aldrig att hamna på minus'
 });
 test('följeslagarens saker kräver en följeslagare', () => {
   assert.throws(() => kop({ mynt: 500 }, ['palhatt'], ['vante']), e => e.status === 409); assert.equal(kop({ mynt: 500 }, ['palhatt'], vinter).pa.vanhatt, 'palhatt'); assert.equal(kop({ mynt: 1000 }, ['drake', 'palhatt']).pa.vanhatt, 'palhatt', 'draken räknas också'); assert.equal(hinder('palhatt', { mynt: 500, ager: [], found: vinter }), null);
+});
+test('de köpta följeslagarna får bara ägaren ta med, och utseendet väljs bland dem som ingår', () => {
+  assert.ok(arVan('drake') && arVan('robothund') && !arVan('palhatt') && !arVan('rav') && !arVan(undefined)); assert.ok(farFolja('rav', { ager: [] }) && farFolja(null, { ager: [] }) && farFolja('robothund', { ager: ['robothund'] })); assert.ok(!farFolja('robothund', { ager: ['drake'] }));
+  const p = kop({ mynt: 2000 }, ['jacka', 'robothund', 'spareld', 'robot', 'palkrans']); assert.deepEqual([p.mynt, p.pa], [2000 - 220 - 800 - 180 - 150 - 110, { jacka: 'guld', spar: 'spareld', dans: 'robot', vanhals: 'palkrans' }]);
+  assert.equal(andra(p, { pa: { jacka: 'neon' } }).pa.jacka, 'neon'); for (const pa of [{ jacka: 'eld' }, { jacka: 'jacka' }, { dans: 'disko' }, { van: 'robothund' }]) assert.throws(() => andra(p, { pa }), e => e.status === 400, JSON.stringify(pa));
 });
 test('kläder och sparmål: bara det man äger går att ha på sig', () => {
   const p = pung({ mynt: 5, ager: ['krona', 'monster'] }); assert.deepEqual(andra(p, { pa: { huvud: 'krona', brada: 'rymd' } }).pa, { huvud: 'krona', brada: 'rymd' }); assert.deepEqual(andra(p, { pa: { huvud: null } }).pa, {});

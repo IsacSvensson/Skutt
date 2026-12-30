@@ -28,6 +28,9 @@ const wave = (f, k = 1) => sin(f * TAU * k);
 /* Svävet mellan stegen, när ingen fot är i marken */
 export const float = f => { const k = (f * 2) % 1, d = Math.abs(k - 0.88); return Math.max(0, cos(Math.min(1, Math.min(d, 1 - d) / 0.2) * PI / 2)); };
 
+/* Från −1 till 1 och tillbaka med ett ryck, och stilla däremellan */
+const jerk = (x, part = 0.42) => { const n = Math.floor(x), k = smooth(0, part, x - n) * 2 - 1; return n % 2 ? k : -k; };
+
 export const POSES = {
   spring: {
     leg: (o, c) => set(o, THIGH(c.f), KNEE(c.f), 0.04, FOOT(c.f)),
@@ -61,6 +64,19 @@ export const POSES = {
     leg: (o, c) => { const b = Math.abs(sin(c.t * 5.2)), k = Math.max(0, sin(c.t * 5.2) * c.s); set(o, 0.2 + 0.5 * k, 0.4 + 0.9 * k + 0.18 * b, 0.2, -0.5 * k); },
     arm: (o, c) => { const k = sin(c.t * 5.2 + (c.s > 0 ? 0 : PI)); set(o, 1.2 + 0.7 * k, 1.5, 0.75, 0.5 * k * c.s); },
     body: (o, c) => set(o, 0.05, 0.17 * sin(c.t * 5.2), 0.34 * sin(c.t * 5.2), 0.09 * sin(c.t * 10.4), 0, -0.2 * sin(c.t * 5.2), 0),
+  },
+  /* Segerdanserna från butiken. Snurren i piruetten sköts av avatar.js. */
+  snurra: { leg: (o, c) => (c.s < 0 ? set(o, 0.02, 0.05, 0.03, -0.62) : set(o, 0.85, 1.75, 0.42, -1.1)), arm: (o, c) => set(o, 2.72, 0.62, 0.55 + 0.04 * sin(c.t * 5), -0.28), body: (o, c) => set(o, -0.05, 0.03 * sin(c.t * 4), 0, -0.12, 0, 0, 0) },
+  /* Armarna i rät vinkel, en upp och en ned, och de byter plats med ett ryck. Huvudet vrids för sig. */
+  robot: {
+    leg: (o, c) => { const k = Math.max(0, jerk(c.t * 1.9) * c.s); set(o, 0.55 * k, 1.0 * k, 0.14, -0.45 * k); }, arm: (o, c) => { const k = 0.5 + 0.5 * jerk(c.t * 1.9) * c.s; set(o, 0.6 * k, 2.5 * k, 5, 0.1); },
+    body: (o, c) => { const v = jerk(c.t * 1.9); set(o, 0, 0.1 * v, 0.26 * v, 0, 0.6 * jerk(c.t * 1.9 / 2 + 0.25), 0, 0); },
+  },
+  /* Ena handen i sidan, den andra pekar upp mot taket och ned mot golvet. Armarna byts efter fyra slag. */
+  disko: {
+    leg: (o, c) => { const b = Math.abs(sin(c.t * 4.6)), k = Math.max(0, sin(c.t * 4.6) * c.s); set(o, 0.12 + 0.3 * k, 0.24 + 0.55 * k + 0.14 * b, 0.26, -0.35 * k); },
+    arm: (o, c) => { const w = 0.5 - 0.5 * jerk(c.t * 4.6 / PI / 4, 0.14) * c.s, k = smooth(-0.6, 0.6, sin(c.t * 4.6)); set(o, mix(0.3, mix(0.75, 2.65, k), w), mix(1.7, 0.08, w), mix(0.85, mix(-0.75, 1.15, k), w), mix(-0.85, mix(-0.8, 1.1, k), w)); },
+    body: (o, c) => { const w = sin(c.t * 4.6); set(o, 0, 0.16 * w, 0.2 * w, -0.08 + 0.07 * sin(c.t * 9.2), 0, -0.15 * w, 0); },
   },
   peka: { arm: (o, c) => (c.s > 0 ? set(o, 1.45, 0.06, -0.25, -0.25) : set(o, -0.15, 2.0, 0.95, -0.9)), body: (o, c) => set(o, -0.06, 0.05, 0.22, 0, -0.1, 0.1, 0) },
   tuta: { arm: (o, c) => set(o, 0.5, 1.55 + 0.1 * sin(c.t * 6), 0.7, -0.75), leg: (o, c) => set(o, 0.02, 0.05, 0.2, 0), body: (o, c) => set(o, -0.04, 0.04 * sin(c.t * 3), 0, 0.06 * sin(c.t * 6), 0.2 * sin(c.t * 1.4), 0.1, 0) },   // händerna i sidan

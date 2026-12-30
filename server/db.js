@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanFelt, cleanPass, cleanSettings, franFil, MEST, STANDARD } from '../public/js/traning/format.js';
-import { andra, betala, farFolja, kop, passrader, pung, rader } from '../public/js/butik/regler.js';
+import { andra, arVan, betala, farFolja, kop, passrader, pung, rader } from '../public/js/butik/regler.js';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profiles (
@@ -129,7 +129,7 @@ export function openDatabase(dir) {
     buy(id, b) {
       return together(() => {
         const old = needProfile(id), saved = savedOf(old.saved); setPung(id, kop(pungOf(old), b.varor, saved.found));
-        if (b.varor.includes('drake')) sql('UPDATE profiles SET saved = ? WHERE id = ?').run(cleanSaved({ pal: 'drake' }, saved), id);      // draken följer med direkt
+        const pal = b.varor.find(arVan); if (pal) sql('UPDATE profiles SET saved = ? WHERE id = ?').run(cleanSaved({ pal }, saved), id);      // en köpt följeslagare följer med direkt
         return profileRow(needProfile(id));
       });
     },

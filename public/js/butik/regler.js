@@ -34,8 +34,10 @@ export const pung = saved => ({ mynt: B.start, ager: [], pa: {}, mal: null, ...s
 /* Lägger mynten i pungen. Svarar med den nya pungen och kvittot som visas på resultatskärmen. */
 export function betala(old, rows) { const p = pung(old), summa = rows.reduce((s, r) => s + r[1], 0); p.mynt += summa; return [p, { rader: rows, summa, saldo: p.mynt }]; }
 
+/* Följeslagarna som köps: draken och robothunden. De andra får man i samlingen. */
+export const arVan = id => known(id)?.plats === 'van';
 /* Har spelaren en följeslagare att klä? found = sakerna i samlingen */
-export const harVan = ({ found = [], ager = [] }) => ager.includes('drake') || WORLDS.some(w => Object.keys(w.things).every(id => found.includes(id)));
+export const harVan = ({ found = [], ager = [] }) => ager.some(arVan) || WORLDS.some(w => Object.keys(w.things).every(id => found.includes(id)));
 /* Varför saken inte går att köpa, eller null */
 export function hinder(id, who) {
   const v = known(id); if (!v) return 'Varan finns inte.';
@@ -64,8 +66,8 @@ export function andra(old, body) {
   if ('mal' in body) { if (body.mal !== null && (!known(body.mal) || VAROR[body.mal].sort === 'kort' || p.ager.includes(body.mal))) bad('mal'); p.mal = body.mal; }
   return p;
 }
-/* Draken är den enda följeslagaren som köps. De andra får man i samlingen. */
-export const farFolja = (pal, { ager }) => pal !== 'drake' || ager.includes('drake');
+/* En köpt följeslagare får bara den som äger den ta med sig */
+export const farFolja = (pal, { ager }) => !arVan(pal) || ager.includes(pal);
 
 /* Hur långt det är kvar till sparmålet. summa = vad den senaste rundan gav, om man just har spelat. */
 export function sparmal({ mynt, mal }, summa = 0) {

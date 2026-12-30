@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { start, mode } from './lib.mjs';
 const dir = process.env.BILDER;
-/* Text som är bredare än sin ruta, eller sticker ut utanför panelen */
+/* Text som är bredare än sin ruta, eller sticker ut utanför panelen. Genvägarna i butiken är en rad som man drar i sidled. */
 const spills = page => page.evaluate(() => {
   const panel = document.querySelector('.panel:not([hidden]) .inre'), box = panel.getBoundingClientRect(), out = [];
   if (panel.scrollWidth > panel.clientWidth + 1) out.push('panelen går att dra i sidled');
   for (const el of panel.querySelectorAll('button,.seg span,.varldar span,.lagen strong,.bricka span,h2,legend,dt,dd')) {
-    if (!el.offsetParent) continue; const r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect(), own = el.getBoundingClientRect();
+    if (!el.offsetParent || el.closest('#hyllval')) continue; const r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect(), own = el.getBoundingClientRect();
     if (t.width && (t.left < own.left - 1 || t.right > own.right + 1 || own.right > box.right + 1 || own.left < box.left - 1)) out.push(el.textContent.trim().slice(0, 30));
   } return out;
 });

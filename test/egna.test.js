@@ -48,6 +48,7 @@ test('egna banor: på sekunden är perfekt, för tidigt räknas inte', () => {
   // Det som inte längre går att göra räknas inte åt något håll
   const t = new Track(2, 'djungel'); t.fill(1); const n = t.total; t.skip(t.items[1]); t.skip(t.items[1]); assert.equal(t.total, n - 1); assert.equal(t.next, t.items[0]);
   assert.deepEqual(MEDALS.map(m => m[1]), ['guld', 'silver', 'brons']); assert.equal(MEDALS.at(-1)[0], 0);
+  const { guld, silver, brons } = CONFIG.egen.medal; assert.ok(guld >= 3 * silver && silver > brons && guld === CONFIG.boss.points, 'guld är värt lika mycket som en vunnen boss');
 });
 
 test('taktbanan: låtarna går ihop med stegen, och trumsolot kommer sist', () => {

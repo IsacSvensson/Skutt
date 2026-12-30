@@ -2,7 +2,7 @@
    Bygget lägger filen i stället för public/js/api.js. Svaren är desamma som serverns (server/db.js), och test/statisk.test.js kontrollerar det. */
 import { store } from './util.js';
 import { cleanFelt, cleanPass, cleanSettings, franFil, MEST, STANDARD } from './traning/format.js';
-import { andra, betala, farFolja, kop, passrader, pung, rader } from './butik/regler.js';
+import { andra, arVan, betala, farFolja, kop, passrader, pung, rader } from './butik/regler.js';
 
 export const TEXT = { players: 'Webbläsaren kan inte spara något här, så poäng försvinner. Det går att spela som gäst.', retry: 'Webbläsaren kunde inte spara. Kontrollera att den får spara data för sidan.', round: 'Webbläsaren kunde inte spara rundan.', pass: 'Webbläsaren kunde inte spara passet.', where: 'Passen sparas bara i den här webbläsaren. Spara dem som fil ibland, så finns de kvar även om du rensar den.' };
 const MOST = 1000, LOOK = { hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', foot: 'regular' }, PUNG = ['mynt', 'ager', 'pa', 'mal'], FIELDS = ['jacket', 'hat', ...Object.keys(LOOK), 'limits', 'skill', 'found', 'pal', 'medals'];
@@ -33,7 +33,7 @@ function changePlayer(id, body) {
 }
 /* Butiken: priset kontrolleras och mynten dras här, som på servern */
 function buy(id, body) {
-  const all = people(), p = find(all.list, id); Object.assign(p, only(kop(p, body.varor, p.found), PUNG)); if (body.varor.includes('drake')) p.pal = 'drake'; write('spelarna', all); return p;
+  const all = people(), p = find(all.list, id); Object.assign(p, only(kop(p, body.varor, p.found), PUNG)); p.pal = body.varor.find(arVan) ?? p.pal; write('spelarna', all); return p;
 }
 /* Lägger mynten i spelarens pung, en gång per runda eller pass. Numren på de senaste sparas, så att samma sak aldrig betalas två gånger. */
 function pay(id, what, rows) {

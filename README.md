@@ -151,16 +151,18 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 Resultatet visar en rad för varje sak som gav mynt. Välj *Spara till den* i butiken, så visar resultatet också hur långt det är kvar. Figuren provar allt direkt, även det man inte har råd med.
 
 - **Startkort (40)** gäller en runda i Fjälltoppen: börja på nivå 10, laddad superkraft eller färdmedel från start. De väljs i menyn och betalas när rundan börjar. Den som börjar på nivå 10 har ändå noll poäng och sin egen svårighet, och första bossen kommer på nivå 15. Topplistan och föräldrasidan visar var rundan började.
-- **Kläder (150–250):** krona, mantel och raketryggsäck.
-- **Till följeslagaren (100–150):** halsduk, partyhatt och solglasögon. Man behöver ha en följeslagare först.
-- **Åkdon (300–450):** eget mönster på skateboarden, BMX och raketbräda. Åkdonet kommer i stället för ett slumpat när man använder superkraften Färdmedel.
-- **Drömsaker (800):** en guldcykel och en drake som följer med.
+- **Kläder (150–250):** krona, trollkarlshatt, pirathatt, kattöron, mantel, raketryggsäck, fjärilsvingar, sköldpaddsskal och en glansjacka i tre färger.
+- **Spår efter fötterna (120–200):** stjärnor, blommor, eld eller en regnbåge.
+- **Segerdanser (150–180):** piruetten, robotdansen och diskodansen. Figuren dansar på resultatskärmen och ibland i menyn.
+- **Till följeslagaren (100–150):** halsduk, blomsterkrans, partyhatt, en liten krona och solglasögon. Man behöver ha en följeslagare först.
+- **Åkdon (300–450):** eget mönster på skateboarden (fem att välja på), BMX, raketbräda, ett moln och en flygande matta. Åkdonet kommer i stället för ett slumpat när man använder superkraften Färdmedel.
+- **Drömsaker (800):** en guldcykel, ett flygande tefat, och en drake eller en robothund som följer med.
 
 Inget kostar riktiga pengar, inget är slumpat och ingenting försvinner. Inget man köper ger fler hjärtan. Gäster kan prova men inte köpa. Priserna ändras i `butik` i `public/js/config.js`.
 
 **Bossar.** Världens boss kommer på nivå 5, 10, 15 och så vidare, och varje boss slåss på sitt eget sätt. Frostjätten fryser filer och fäller istappar. Gorillakungen slår i marken, och man hoppar i takt. Geléjätten skickar små geléer som studsar. Vulkanosaurien sprutar eld och rullar ihop sig. Rockjätten spelar bas, som man hoppar över, och diskant, som man duckar under. Betongtrollet slår upp vågor i asfalten, sprutar färg och kastar jättehjul. Pumpakungen kallar upp händer ur jorden, släpper ut fladdermöss ur munnen och låter kistor falla. Efter varje omgång blir bossen yr i fem sekunder. Då springer man på stället eller trummar med händerna, och varje rörelse är ett kast. Kampen har tre faser som blir svårare. I finalen håller man händerna uppe så att den stora bollen laddas, och ett hopp slungar i väg den. En besegrad boss ger poäng, ett hjärta om något saknas och en laddad superkraft. Efter fem omgångar springer bossen sin väg, så alla kommer vidare. Nivåns klocka står still under kampen. Pågår en superkraft eller ett färdmedel väntar bossen tills det är slut. Kryssa ur *Bossar* i menyn för att spela utan.
 
-**Världens egen bana.** I varje värld finns en bana som bara finns där. Den ger brons, silver eller guld. Den bästa medaljen följer med spelaren och syns på världens bild i menyn. Kryssa ur *Äventyr* i menyn för att spela utan.
+**Världens egen bana.** I varje värld finns en bana som bara finns där. Den ger brons (10 poäng), silver (25) eller guld (100, lika mycket som en besegrad boss). Den bästa medaljen följer med spelaren och syns på världens bild i menyn. Kryssa ur *Äventyr* i menyn för att spela utan.
 
 | Värld | Bana | Vad man gör |
 |---|---|---|
@@ -261,6 +263,7 @@ node test/webb/nytt.mjs
 node test/webb/samling.mjs
 node test/webb/mynt.mjs               # mynten i resultatet, sparmålet och startkorten
 node test/webb/butik.mjs              # prova, köpa och ta på sig
+node test/webb/butikbredd.mjs         # butiken på telefon och dator, och som gäst
 node test/webb/bonus.mjs              # MILJO= byter värld
 node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med flera
 node test/webb/egen.mjs               # MILJO= byter värld

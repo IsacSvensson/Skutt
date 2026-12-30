@@ -3,6 +3,7 @@
 import { clamp, damp, calmMotion } from './util.js';
 import { THREE, Mesh, Group, scene, build, matte, makeMatte, burst } from './world.js';
 import { dragon, neckScarf, partyHat, shades } from './butik/former.js';
+import { garland, petCrown, robotDog } from './butik/klader.js';
 import { snapshot, toCanvas } from './grafik/foto.js';
 import { boombox, sneaker, spray } from './skate.js';
 import { bat, batWing, femur, pumpkin, skull, spider } from './gastar.js';
@@ -65,7 +66,7 @@ const eyes = (y, z, d, r, tilt = 0) => [-1, 1].flatMap(a => [[ball, INK, [a * d,
 const four = (x, y, front, back) => [[-x, y, front], [x, y, front], [x, y, back], [-x, y, back]];
 /* hatt, glas och hals = var butikens saker sitter på just det djuret: [plats, vridning, storlek] */
 const PALS = {
-  drake: dragon,
+  drake: dragon, robothund: robotDog,
   rav: { hatt: [[0, 0.93, -0.36], [-0.12, 0, 0.1], 0.78], glas: [[0, 0.755, -0.6], O, 1], hals: [[0, 0.56, -0.26], [-0.32, 0, 0], 0.94], at: four(0.13, 0.3, -0.2, 0.24), leg: () => [[limb([[0, 0.02, 0], [0, -0.26, 0]], [0.07, 0.055], 7), '#4a2c28'], [ball, '#3a2220', [0, -0.27, -0.025], O, [0.065, 0.045, 0.085]]],
     body: () => [[lump([[0, 0.42, 0.24, 0.19], [0, 0.44, 0, 0.19], [0, 0.46, -0.2, 0.19]], { k: 0.2, detail: 6 }), fade('#fff2e0', '#f0762c', 0.28, 0.42)], [lump([[0, 0.72, -0.36, 0.23], [-0.13, 0.66, -0.4, 0.13], [0.13, 0.66, -0.4, 0.13], [0, 0.62, -0.58, 0.1]], { k: 0.14, detail: 6 }), fade('#ffffff', '#f0762c', 0.6, 0.72)], [ball, INK, [0, 0.65, -0.68], O, [0.045, 0.035, 0.035]], ...eyes(0.75, -0.565, 0.1, 0.045, 0.3), ...[-1, 1].flatMap(a => [[cone(0.1, 0.26, 9), '#f0762c', [a * 0.15, 0.98, -0.33], [0, 0, -a * 0.2]], [cone(0.06, 0.17, 7), '#4a2c28', [a * 0.15, 0.97, -0.375], [0, 0, -a * 0.2]]]), [ring(0.17, 0.055, 20), RED, [0, 0.55, -0.27], [P / 2 - 0.35, 0, 0], [1, 1, 1.2]], [blade(0.3, 0.09, { segs: 3, lift: 0.1, bend: 0.8 }), RED, [0.14, 0.56, -0.14], [0, -1.3, 0]]],
     tail: [[0, 0.46, 0.38], () => [[lump([[0, 0.04, 0.06, 0.09], [0, 0.12, 0.2, 0.15], [0, 0.26, 0.34, 0.16], [0, 0.42, 0.4, 0.1]], { k: 0.14, detail: 6 }), fade('#f0762c', '#ffffff', 0.32, 0.42)]]] },
@@ -101,9 +102,9 @@ const PALS = {
 const geos = {}, geoOf = (id, parts) => (geos[id] ??= build(parts(), 'form'));
 export const findGeo = id => geoOf(id, FINDS[id]);
 /* Sakerna från butiken byggs på djurets egen storlek. pa = spelarens val, se butik/regler.js. */
-const THINGS = { vanhatt: ['hatt', partyHat], vanglas: ['glas', shades], vanhals: ['hals', neckScarf] };
+const THINGS = { palhatt: ['hatt', partyHat], palkrona: ['hatt', petCrown], palglas: ['glas', shades], palhalsduk: ['hals', neckScarf], palkrans: ['hals', garland] };
 function dressPal(g, pa) {
-  const { id, material, worn } = g.userData; for (const slot in THINGS) { const on = !!pa?.[slot], [where, make] = THINGS[slot]; if (on && !worn[slot]) { const m = worn[slot] = new Mesh(geoOf(id + '.' + where, () => onto(make(), ...PALS[id][where])), material); m.castShadow = true; g.add(m); } if (worn[slot]) worn[slot].visible = on; }
+  const { id, material, worn } = g.userData; for (const thing in THINGS) { const on = Object.values(pa ?? {}).includes(thing), [where, make] = THINGS[thing]; if (on && !worn[thing]) { const m = worn[thing] = new Mesh(geoOf(id + '.' + thing, () => onto(make(), ...PALS[id][where])), material); m.castShadow = true; g.add(m); } if (worn[thing]) worn[thing].visible = on; }
   return g;
 }
 export function makePal(id, material = matte, pa = null) {

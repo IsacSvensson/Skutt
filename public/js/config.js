@@ -1,7 +1,7 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 const vendor = file => new URL('../vendor/' + file, import.meta.url).href;      // räknas från den här filen, så att spelet kan ligga i en undermapp
 export const CONFIG = {
-  version: '5.2.0',
+  version: '5.3.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -69,7 +69,7 @@ export const CONFIG = {
      Ingen kan förlora, och nivåns klocka står still under tiden. speed = meter per sekund, gap = sekunder mellan två rörelser, count = antal.
      Första värdet gäller när händelserna börjar, det andra rise nivåer senare. early och late = så mycket för tidigt eller för sent en rörelse får komma.
      cue = så länge i förväg signalen visas. share = så stor del som ger en laddad superkraft, annars blir det energy stjärnor. */
-  egen: { intro: 2.4, outro: 3, rise: 12, early: 0.45, late: 0.35, reach: 1.1, cue: 1.5, points: 5, medal: { guld: 40, silver: 25, brons: 10 }, share: 0.6, energy: 4,
+  egen: { intro: 2.4, outro: 3, rise: 12, early: 0.45, late: 0.35, reach: 1.1, cue: 1.5, points: 5, medal: { guld: 100, silver: 25, brons: 10 }, share: 0.6, energy: 4,
     vinter: { speed: [14, 19], gap: [1.8, 1.4], count: [8, 12] }, djungel: { speed: [8, 10], gap: [1.6, 1.35], count: [4, 6] }, godis: { speed: [8, 10], gap: [1.4, 1.15], count: [11, 15] },
     spel: { speed: [7.5, 9.5], gap: [1.6, 1.25], count: [11, 15] }, musik: { speed: [11, 13], gap: [1.24, 1.08] }, skate: { speed: [11, 14], gap: [1.6, 1.25], count: [4, 6] }, halloween: { speed: [8, 10], gap: [1.6, 1.25], count: [10, 14] } },
 
@@ -81,7 +81,7 @@ export const CONFIG = {
      pass = per minut i ett träningspass med kamera, bonus = för mer än halva bonusbanan. Bara rundor med kamera ger mynt. En kvart i Fjälltoppen ska ge ungefär 100.
      niva = nivån som startkortet börjar på. Varorna: sort = hyllan i butiken, plats = var saken sitter (en sak åt gången på varje plats), val = utseenden som ingår i priset, vy = hur figuren vänder sig i butiken. */
   butik: { start: 50, niva: 10, tjana: { minut: 4, tid: 4, pass: 4, boss: 8, medalj: { guld: 5, silver: 3, brons: 2 }, undan: 2, bonus: 2, fynd: 5 },
-    hyllor: { kort: 'Startkort, gäller en runda', klader: 'Kläder', van: 'Till följeslagaren', akdon: 'Åkdon', drom: 'Drömsaker' },
+    hyllor: { kort: 'Startkort, gäller en runda', klader: 'Kläder', spar: 'Spår efter fötterna', dans: 'Segerdanser', van: 'Till följeslagaren', akdon: 'Åkdon', drom: 'Drömsaker' }, genvag: { klader: 'Kläder', spar: 'Spår', dans: 'Danser', van: 'Följeslagare', akdon: 'Åkdon', drom: 'Drömsaker' },
     varor: {
       niva: { sort: 'kort', namn: 'Börja på nivå 10', kort: 'Nivå 10', pris: 40, om: 'Alla sorters hinder kommer direkt. Du börjar ändå på noll poäng.' },
       laddad: { sort: 'kort', namn: 'Laddad superkraft', kort: 'Superkraft', pris: 40, om: 'Superkraften är redo redan när rundan börjar.' },
@@ -89,14 +89,33 @@ export const CONFIG = {
       mantel: { sort: 'klader', namn: 'Manteln', pris: 200, plats: 'rygg', vy: 'bak', om: 'Fladdrar bakom dig när du springer.' },
       raketrygg: { sort: 'klader', namn: 'Raketryggsäcken', pris: 250, plats: 'rygg', vy: 'bak', om: 'Två raketer på ryggen. Eldarna växer när du hoppar.' },
       krona: { sort: 'klader', namn: 'Kronan', pris: 150, plats: 'huvud', vy: 'fram', om: 'Av guld, med röda och blå stenar.' },
+      trollhatt: { sort: 'klader', namn: 'Trollkarlshatten', pris: 180, plats: 'huvud', vy: 'fram', om: 'Hög och böjd, med guldstjärnor runt om.' },
+      pirathatt: { sort: 'klader', namn: 'Pirathatten', pris: 170, plats: 'huvud', vy: 'fram', om: 'Med dödskalle, guldkant och en stor fjäder.' },
+      kattoron: { sort: 'klader', namn: 'Kattöronen', pris: 150, plats: 'huvud', vy: 'fram', om: 'Två mjuka öron med rosa insida.' },
+      vingar: { sort: 'klader', namn: 'Fjärilsvingarna', pris: 240, plats: 'rygg', vy: 'bak', om: 'Slår långsamt när du springer och snabbt när du hoppar.' },
+      skal: { sort: 'klader', namn: 'Sköldpaddsskalet', pris: 180, plats: 'rygg', vy: 'bak', om: 'Du blir världens snabbaste sköldpadda.' },
+      jacka: { sort: 'klader', namn: 'Glansjackan', pris: 220, plats: 'jacka', vy: 'fram', val: { guld: 'Guld', silver: 'Silver', neon: 'Neon' }, om: 'Blänker i solen. Välj mellan tre färger och byt när du vill.' },
+      sparstjarnor: { sort: 'spar', namn: 'Stjärnspåret', pris: 120, plats: 'spar', vy: 'spar', om: 'Stjärnor virvlar upp vid varje steg.' },
+      sparblommor: { sort: 'spar', namn: 'Blomsterspåret', pris: 140, plats: 'spar', vy: 'spar', om: 'Det växer blommor där du har sprungit.' },
+      spareld: { sort: 'spar', namn: 'Eldspåret', pris: 180, plats: 'spar', vy: 'spar', om: 'Du är så snabb att marken brinner.' },
+      sparregnbage: { sort: 'spar', namn: 'Regnbågen', pris: 200, plats: 'spar', vy: 'spar', om: 'En regnbåge följer efter dig hela vägen.' },
+      snurra: { sort: 'dans', namn: 'Piruetten', pris: 150, plats: 'dans', vy: 'dans', om: 'Snurra på tå med armarna i luften. Figuren dansar när rundan är slut.' },
+      robot: { sort: 'dans', namn: 'Robotdansen', pris: 150, plats: 'dans', vy: 'dans', om: 'Stela armar och hackiga rörelser. Figuren dansar när rundan är slut.' },
+      disko: { sort: 'dans', namn: 'Diskodansen', pris: 180, plats: 'dans', vy: 'dans', om: 'Peka upp, peka ned, skaka på höfterna. Figuren dansar när rundan är slut.' },
       palhalsduk: { sort: 'van', namn: 'Halsduken', pris: 100, plats: 'vanhals', vy: 'van', om: 'En varm och randig halsduk till din följeslagare.' },
       palhatt: { sort: 'van', namn: 'Partyhatten', pris: 120, plats: 'vanhatt', vy: 'van', om: 'Med prickar och en boll i toppen.' },
       palglas: { sort: 'van', namn: 'Solglasögonen', pris: 150, plats: 'vanglas', vy: 'van', om: 'Din följeslagare blir den coolaste på banan.' },
-      monster: { sort: 'akdon', namn: 'Eget mönster på skateboarden', pris: 300, plats: 'brada', vy: 'brada', val: { eld: 'Eld', rymd: 'Rymd', blixt: 'Blixt' }, om: 'Syns hela tiden i skateboardvärlden. Välj mellan tre mönster och byt när du vill.' },
+      palkrans: { sort: 'van', namn: 'Blomsterkransen', pris: 110, plats: 'vanhals', vy: 'van', om: 'Stora blommor i alla färger runt halsen.' },
+      palkrona: { sort: 'van', namn: 'Den lilla kronan', pris: 150, plats: 'vanhatt', vy: 'van', om: 'Nu är din följeslagare kung på banan.' },
+      monster: { sort: 'akdon', namn: 'Eget mönster på skateboarden', pris: 300, plats: 'brada', vy: 'brada', val: { eld: 'Eld', rymd: 'Rymd', blixt: 'Blixt', haj: 'Haj', blom: 'Blom' }, om: 'Syns hela tiden i skateboardvärlden. Välj mellan fem mönster och byt när du vill.' },
       bmx: { sort: 'akdon', namn: 'BMX-cykeln', pris: 350, plats: 'akdon', vy: 'akdon', om: 'Kommer när du använder superkraften Färdmedel.' },
       raketbrada: { sort: 'akdon', namn: 'Raketbrädan', pris: 450, plats: 'akdon', vy: 'akdon', om: 'Svävar på eld. Kommer när du använder superkraften Färdmedel.' },
+      moln: { sort: 'akdon', namn: 'Molnet', pris: 380, plats: 'akdon', vy: 'akdon', om: 'Ett mjukt litet moln att åka på. Kommer när du använder superkraften Färdmedel.' },
+      flygmatta: { sort: 'akdon', namn: 'Flygande mattan', pris: 420, plats: 'akdon', vy: 'akdon', om: 'Med mönster och guldtofsar. Kommer när du använder superkraften Färdmedel.' },
       guldcykel: { sort: 'drom', namn: 'Guldcykeln', pris: 800, plats: 'akdon', vy: 'akdon', om: 'Hela cykeln är av guld. Kommer när du använder superkraften Färdmedel.' },
       drake: { sort: 'drom', namn: 'Draken', pris: 800, plats: 'van', vy: 'van', om: 'En egen drake som följer med på banan.' },
+      ufo: { sort: 'drom', namn: 'Det flygande tefatet', pris: 800, plats: 'akdon', vy: 'akdon', om: 'Med lampor som lyser runt kanten. Kommer när du använder superkraften Färdmedel.' },
+      robothund: { sort: 'drom', namn: 'Robothunden', pris: 800, plats: 'van', vy: 'van', om: 'En blank robothund som följer med på banan.' },
     } },
 
   /* Frågebubblorna: de svävar i en fil mellan hindren, och ingen vet vad som är i dem.
