@@ -1,7 +1,7 @@
 /* Alla värden som är tänkta att justeras. Tider i sekunder, avstånd i meter. */
 const vendor = file => new URL('../vendor/' + file, import.meta.url).href;      // räknas från den här filen, så att spelet kan ligga i en undermapp
 export const CONFIG = {
-  version: '5.3.0',
+  version: '5.4.0',
   laneX: [-2.4, 0, 2.4],               // banans tre filer: Vänster, Mitten, Höger
   viewDistance: 105,                   // så långt fram ställs hindren ut
   points: 10,
@@ -80,6 +80,8 @@ export const CONFIG = {
   /* Mynten och butiken, se butik/regler.js. start = mynt som alla börjar med. tjana = vad en runda ger: minut = per spelad minut i Fjälltoppen, tid = per minut i tidsrundan gånger andelen klarade hinder,
      pass = per minut i ett träningspass med kamera, bonus = för mer än halva bonusbanan. Bara rundor med kamera ger mynt. En kvart i Fjälltoppen ska ge ungefär 100.
      niva = nivån som startkortet börjar på. Varorna: sort = hyllan i butiken, plats = var saken sitter (en sak åt gången på varje plats), val = utseenden som ingår i priset, vy = hur figuren vänder sig i butiken. */
+  /* Frågan om det finns en ny version, i sekunder: efter = första gången, varje = tätast mellan frågorna, igen = så länge är den tyst om en version som någon just har försökt hämta */
+  uppdatering: { efter: 4, varje: 1200, igen: 600 },
   butik: { start: 50, niva: 10, tjana: { minut: 4, tid: 4, pass: 4, boss: 8, medalj: { guld: 5, silver: 3, brons: 2 }, undan: 2, bonus: 2, fynd: 5 },
     hyllor: { kort: 'Startkort, gäller en runda', klader: 'Kläder', spar: 'Spår efter fötterna', dans: 'Segerdanser', van: 'Till följeslagaren', akdon: 'Åkdon', drom: 'Drömsaker' }, genvag: { klader: 'Kläder', spar: 'Spår', dans: 'Danser', van: 'Följeslagare', akdon: 'Åkdon', drom: 'Drömsaker' },
     varor: {

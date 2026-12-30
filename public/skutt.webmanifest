@@ -1,0 +1,34 @@
+{
+  "name": "Skutt",
+  "short_name": "Skutt",
+  "description": "Ett rörelsespel där kroppen är handkontrollen.",
+  "lang": "sv",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#2b84d8",
+  "theme_color": "#2b84d8",
+  "categories": [
+    "games",
+    "fitness"
+  ],
+  "icons": [
+    {
+      "src": "ikon/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ikon/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "ikon/hel-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -28,6 +28,7 @@ export async function build(out = join(ROOT, 'dist'), { vendor = true } = {}) {
   html = swap(html, '<a class="lank" href="foralder">För föräldrar</a>', '');
   html = swap(html, '<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);      // servern skickar annars detta som ett huvud
   await writeFile(join(out, 'index.html'), html);
+  await writeFile(join(out, 'version.json'), JSON.stringify({ version: JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')).version }) + '\n');      // spelet frågar efter den för att kunna säga till om en ny version
   return { out, js: join(out, names.js) };
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { const { out } = await build(); console.log(`Den statiska versionen ligger i ${out}`); }

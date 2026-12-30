@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Skutt</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#2b84d8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="ikon.svg">
+<link rel="apple-touch-icon" href="ikon/apple-180.png">
+<link rel="manifest" href="skutt.webmanifest">
 <link rel="stylesheet" href="css/spel.css">
 </head>
 <body data-lage="vem" data-varld="vinter" data-byter>
@@ -62,6 +67,9 @@
 </svg>
 
 <!-- HUD -->
+<!-- En ny version är publicerad. Syns bara i menyn och där man väljer spelare, se ui/uppdatering.js -->
+<div id="nyVersion" role="status" hidden><span>Det finns en ny version</span><button id="uppdatera">Uppdatera</button></div>
+
 <div id="hud">
   <div id="poangruta"><div id="poangrad"><span id="poang">0</span><span id="svit"></span></div><div id="hjartan" role="img" hidden></div>
     <div id="energi" role="img" aria-label="Superkraft"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-stjarna"/></svg><span><i></i></span></div></div>

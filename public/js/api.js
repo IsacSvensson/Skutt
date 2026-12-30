@@ -12,6 +12,9 @@ export async function api(method, path, body) {
   return data;
 }
 
+/* Versionen som är publicerad nu, se ui/uppdatering.js */
+export const publishedVersion = async () => (await api('GET', 'health')).version;
+
 const readQueue = () => { try { return JSON.parse(store.get('ko')) ?? []; } catch { return []; } };
 const writeQueue = list => store.set('ko', list.length ? JSON.stringify(list.slice(-30)) : null);
 
