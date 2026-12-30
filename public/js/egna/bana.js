@@ -64,7 +64,7 @@ export class OwnTrack extends Scene {
   glimmer() { burst(player.x, player.y + 1.1, 0, 12, GOLD, 4); }
   prize() {
     const f = this.rules, p = player; Object.assign(p, { pose: null, gear: null, tilt: 0, size: 1, still: true, gesture: 'jubel', medal: f.medal, mood: undefined, airT: -1, x: p.x });
-    addScore(CONFIG.egen.medal[f.medal]); sound.medal(f.medal); punch(0.6); cheer(); confetti(p.x, 40); ring(p.x, ['#ffd166', '#ffffff', '#ff8791'], 26, 6); on.say(SAY[f.medal], 2300); on.medal(env.name, f.medal); this.tell('ut');
+    const n = CONFIG.egen.medal[f.medal]; addScore(n); on.nice(n); sound.medal(f.medal); punch(0.6); cheer(); confetti(p.x, 40); ring(p.x, ['#ffd166', '#ffffff', '#ff8791'], 26, 6); on.say(SAY[f.medal], 2300); on.medal(env.name, f.medal); this.tell('ut');
   }
   draw(dt) {
     const f = this.rules, G = air.gap.value; if (!f.on) return;

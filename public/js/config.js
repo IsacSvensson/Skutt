@@ -69,7 +69,7 @@ export const CONFIG = {
      Ingen kan förlora, och nivåns klocka står still under tiden. speed = meter per sekund, gap = sekunder mellan två rörelser, count = antal.
      Första värdet gäller när händelserna börjar, det andra rise nivåer senare. early och late = så mycket för tidigt eller för sent en rörelse får komma.
      cue = så länge i förväg signalen visas. share = så stor del som ger en laddad superkraft, annars blir det energy stjärnor. */
-  egen: { intro: 2.4, outro: 3, rise: 12, early: 0.45, late: 0.35, reach: 1.1, cue: 1.5, points: 5, medal: { guld: 40, silver: 25, brons: 10 }, share: 0.6, energy: 4,
+  egen: { intro: 2.4, outro: 3, rise: 12, early: 0.45, late: 0.35, reach: 1.1, cue: 1.5, points: 5, medal: { guld: 100, silver: 25, brons: 10 }, share: 0.6, energy: 4,
     vinter: { speed: [14, 19], gap: [1.8, 1.4], count: [8, 12] }, djungel: { speed: [8, 10], gap: [1.6, 1.35], count: [4, 6] }, godis: { speed: [8, 10], gap: [1.4, 1.15], count: [11, 15] },
     spel: { speed: [7.5, 9.5], gap: [1.6, 1.25], count: [11, 15] }, musik: { speed: [11, 13], gap: [1.24, 1.08] }, skate: { speed: [11, 14], gap: [1.6, 1.25], count: [4, 6] }, halloween: { speed: [8, 10], gap: [1.6, 1.25], count: [10, 14] } },
 

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mode, newPlayer, start } from './lib.mjs';
 
-const t = await start(process.env.BILDER ? { w: 1000, h: 700 } : {}), { page, db } = t, ev = (fn, a) => page.evaluate(fn, a), shots = process.env.BILDER, shot = n => shots && page.screenshot({ path: `${shots}/butik-${n}.png` });
+const t = await start({ w: 1000, h: 720 }), { page, db } = t, ev = (fn, a) => page.evaluate(fn, a), shots = process.env.BILDER, shot = n => shots && page.screenshot({ path: `${shots}/butik-${n}.png` });
 const text = id => page.textContent('#' + id), pung = () => { const { mynt, ager, pa, mal, pal } = db.profiles()[0]; return { mynt, ager, pa, mal, pal }; }, rich = n => db.raw.prepare("UPDATE profiles SET butik = json_set(butik, '$.mynt', ?)").run(n);
 const again = async () => { await page.reload(); await page.click('#spelare button:not(#nySpelare)'); await mode(page, 'meny'); };
 const see = (what, arg) => page.waitForFunction(what, arg, { timeout: 8000 });
