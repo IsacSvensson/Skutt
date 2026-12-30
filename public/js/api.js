@@ -25,16 +25,18 @@ export async function saveRound(round) {
 /* Träningspassen har en egen kö, för de går till ett annat ställe */
 const passQueue = () => { try { return JSON.parse(store.get('passko')) ?? []; } catch { return []; } }, writePasses = list => store.set('passko', list.length ? JSON.stringify(list.slice(-30)) : null);
 const refused = e => e.status >= 400 && e.status < 500;
-/* Sparar ett pass. Svarar false om det fick läggas i kön. Skickas samma pass igen byts det i kön, så att svaret på hur det kändes följer med. */
+/* Sparar ett pass. Svarar med kvittot på mynten, eller false om det fick läggas i kön. Skickas samma pass igen byts det i kön, så att svaret på hur det kändes följer med. */
 export async function savePass(pass) {
-  try { await api('POST', 'passes', pass); return true; } catch (e) { if (refused(e)) console.warn('Passet avvisades:', e.message); else writePasses([...passQueue().filter(p => p.id !== pass.id), pass]); return false; }
+  try { return await api('POST', 'passes', pass); } catch (e) { if (refused(e)) console.warn('Passet avvisades:', e.message); else writePasses([...passQueue().filter(p => p.id !== pass.id), pass]); return false; }
 }
 export const dropPasses = id => writePasses(passQueue().filter(p => p.profileId !== id));
-async function sendPasses() { for (const p of passQueue()) { try { await api('POST', 'passes', p); } catch (e) { if (!refused(e)) return; } writePasses(passQueue().filter(q => q.id !== p.id)); } }
+async function sendPasses() { let n = 0; for (const p of passQueue()) { try { await api('POST', 'passes', p); n++; } catch (e) { if (!refused(e)) return n; } writePasses(passQueue().filter(q => q.id !== p.id)); } return n; }
+/* Skickar det som har legat i kön. Svarar med hur många som kom fram, för då har spelarna fått nya mynt. */
 export async function sendQueue() {
-  await sendPasses();
+  let n = await sendPasses();
   for (const round of readQueue()) {
-    try { await api('POST', 'rounds', round); } catch (e) { if (!(e.status >= 400 && e.status < 500)) return; }
+    try { await api('POST', 'rounds', round); n++; } catch (e) { if (!(e.status >= 400 && e.status < 500)) return n; }
     writeQueue(readQueue().filter(r => r.id !== round.id));
   }
+  return n;
 }

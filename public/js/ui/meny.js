@@ -9,6 +9,7 @@ import { choice, setMode, show, showError } from './skarm.js';
 import { people, showFace, showTurns } from './spelare.js';
 import { calibration, keepAwake } from './kalibrering.js';
 import { traning } from '../traning/lage.js';
+import { showCards } from './butik.js';
 
 export function leaveCamera() { calibration.stop(); game.byCamera = false; closeCamera(); reader.base = null; keepAwake(false); }
 export function goMenu() { traning.stop(); leaveCamera(); showError('menyFel', ''); show('ovaIgen', !!people.who.limits); setMode('meny'); resetRound({ auto: true }); }
@@ -21,7 +22,7 @@ function rideCard() {
 }
 /* Miljön sparas på datorn och gäller alla spelare */
 export function chooseMiljo(name) {
-  setMiljo(name); document.body.dataset.varld = env.name; $('energi').querySelector('use').setAttribute('href', env.name === 'musik' ? '#i-not' : '#i-stjarna'); $('bollNamn').textContent = env.ball; rideCard(); dress(people.who); showFace(); showTurns(); resetRound({ auto: true });
+  setMiljo(name); document.body.dataset.varld = env.name; $('energi').querySelector('use').setAttribute('href', env.name === 'musik' ? '#i-not' : '#i-stjarna'); $('bollNamn').textContent = env.ball; rideCard(); dress(people.who); showFace(); showTurns(); showCards(); resetRound({ auto: true });
   document.querySelector(`input[name=miljo][value=${env.name}]`).checked = true;
 }
 /* Bytet tonas. Webbläsaren sköter toningen själv, så att den flyter på medan den nya världen byggs.

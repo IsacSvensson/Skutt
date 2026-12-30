@@ -12,8 +12,8 @@ export const freeBody = () => ({ pose: null, swing: 0, tuck: 0, arms: 0.15, mood
 export const player = { lane: 1, x: 0, vx: 0, airT: -1, y: 0, duck: 0, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, lastHop: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9],
   big: false, grow: 1, lift: 0, leap: null, lean: 0, leanKey: 0, leanAt: -9, leg: 0, legOn: false, ...freeBody() };
 // grow = hur stor jätten är just nu, 1 = som vanligt. lift = underlagets höjd, leap = ett eget hopp från en ramp. lean = lutningen, + = höger. leg = benet som är lyft, legOn = står på ett ben. Se bradan/.
-export const game = { mode: null, planner: null, recorder: null, auto: true, byCamera: false, rows: [], time: 0, left: 0, speed: 12, nextZ: 0, level: 1, dist: 0,
-  score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, punch: 0, demo: false, stars: [], energy: 0, power: null, ride: null, tally: null, clock: 0,
+export const game = { mode: null, planner: null, recorder: null, auto: true, byCamera: false, rows: [], time: 0, left: 0, speed: 12, nextZ: 0, level: 1, from: 1, dist: 0,                          // from = nivån rundan började på
+  score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: 0, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, punch: 0, demo: false, stars: [], energy: 0, power: null, ride: null, akdon: null, tally: null, clock: 0,
   curve: null, sprint: false,                                  // spelarens egen svårighet i Fjälltoppen, se svarighet.js. sprint = målet är passerat
   bosses: false, bossDue: 0, events: new Events([]), eventDue: null, heat: 0, met: new Set(), finds: [], findAt: 0, pace: 1, slowLeft: 0,
   tricks: [], spots: null, grind: null,                        // ramperna och räckena i skateboardvärlden, se bradan/

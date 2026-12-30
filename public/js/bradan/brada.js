@@ -5,7 +5,7 @@ import { clamp, damp, mix, pick, smooth } from '../util.js';
 import { hardness } from '../egna/regler.js';
 import { sound } from '../sound.js';
 import { build, burst, env, Group, matte, Mesh, scene } from '../world.js';
-import { twirl, way } from '../avatar.js';
+import { twirl, way, monster } from '../avatar.js';
 import { poof, ring } from '../effekter.js';
 import { lay, many } from '../grafik/mangd.js';
 import { spray } from '../grafik/partiklar.js';
@@ -120,7 +120,8 @@ export const giveProp = (kind, m) => { m.removeFromParent(); m.visible = false; 
 function show(s) { s.mesh = takeProp(s.kind); scene.add(s.mesh); if (s.kind === 'rail') setRail(s.mesh, s.length); s.mesh.position.set(CONFIG.laneX[s.lane], 0, s.z); }
 function hide(s) { if (s.mesh) giveProp(s.kind, s.mesh); s.mesh = null; }
 export const warmBoard = () => { if (!skating()) return []; const list = [makeBoard(), takeProp('ramp'), setRail(takeProp('rail'), 20)]; giveProp('ramp', list[1]); giveProp('rail', list[2]); return list; };
-function makeBoard() { if (!board) { board = new Mesh(build(boardParts(), 'form', 0.3), matte); board.castShadow = true; board.visible = false; board.rotation.order = 'YXZ'; scene.add(board); } return board; }
+const boards = {}, boardGeo = mal => (boards[mal] ??= build(boardParts({ mal }), 'form', 0.3));
+function makeBoard() { if (board) board.geometry = boardGeo(monster); else { board = new Mesh(boardGeo(monster), matte); board.castShadow = true; board.visible = false; board.rotation.order = 'YXZ'; scene.add(board); } return board; }
 
 /* Så ligger brädan under fötterna. turn = vridning, nose = nosen upp, roll = runt längden, up = hur mycket figuren är ovanför den. */
 const now = { lift: 0, turn: 0, nose: 0, roll: 0, up: 0, push: 0, kick: 0, rest: 2.2, size: 0 };
@@ -148,7 +149,7 @@ export function moveBoard(dt) {
 }
 const at = () => game.tricks.find(s => s.kind === 'ramp' && s.on && !s.done)?.z ?? 0;
 /* Brädan i omklädningsrummet och på resultatskärmen, där figuren går runt för egen maskin */
-export function restBoard(p) { if (!skating()) { if (board) board.visible = false; return; } const m = makeBoard(); m.visible = true; m.scale.setScalar(1); m.position.set(p.x - 0.62 * Math.cos(p.turn) - 0.1, 0.66, 0.62 * Math.sin(p.turn)); m.rotation.set(Math.PI / 2 - 0.13, p.turn, 0); }
+export function restBoard(p, always = false) { if (!skating() && !always) { if (board) board.visible = false; return; } const m = makeBoard(); m.visible = true; m.scale.setScalar(1); m.position.set(p.x - 0.62 * Math.cos(p.turn) - 0.1, 0.66, 0.62 * Math.sin(p.turn)); m.rotation.set(Math.PI / 2 - 0.13, p.turn, 0); }
 /* I träningen står figuren på marken, och brädan är undanlagd */
 export const hideBoard = () => { if (board) board.visible = false; };
 /* Rampernas och räckenas platser, en gång per bild. Ett räcke som figuren har ramlat av sjunker ned i marken. */

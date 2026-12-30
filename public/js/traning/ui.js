@@ -1,4 +1,5 @@
 /* Panelerna runt träningen: välj pass, säkerheten, frågan efteråt, resultatet och Resan. Själva passet ligger i pass.js. */
+import { paid } from '../ui/butik.js';
 import { CONFIG } from '../config.js';
 import { $ } from '../util.js';
 import { api, savePass, TEXT } from '../api.js';
@@ -90,7 +91,7 @@ function klart() {
   $('klartRubrik').textContent = p.kind === 'lugn' ? 'Tack för den här stunden' : 'Klart!'; show('klartVag', p.paths.length > 0); $('klartVag').querySelector('ol').replaceChildren(...p.paths.map(v => { const li = document.createElement('li'); li.textContent = VAG[v]; return li; }));
   show('klartKandes', p.kind !== 'lugn'); const change = document.createElement('button'); change.className = 'lank'; change.textContent = p.felt ? 'Ändra' : 'Svara på hur det kändes'; change.onclick = () => fraga(false); $('klartKandes').replaceChildren(...(p.felt ? [`Kändes ${ORD[p.felt].toLowerCase()}. `] : []), change);
   const f = forslag(data.passes, { start: s.start ?? 0 }), b = document.createElement('b'); b.textContent = namn(f.key); $('klartNasta').replaceChildren('Nästa gång: ', b); show('klartNasta', true); show('klartLugn', p.kind !== 'lugn'); show('klartSparat', false); setMode('passklart');
-  pass.sent?.then(ok => { if (pass.saved !== p || people.who.id === null || ok) return; $('klartSparat').textContent = TEXT.pass; show('klartSparat', true); });
+  pass.sent?.then(ok => { if (pass.saved !== p || people.who.id === null || ok) { if (ok?.mynt?.summa && pass.saved === p && people.who.id !== null) { paid(people.who, ok.mynt); $('klartSparat').textContent = `+${ok.mynt.summa} mynt. Du har ${ok.mynt.saldo}.`; show('klartSparat', true); } return; } $('klartSparat').textContent = TEXT.pass; show('klartSparat', true); });
 }
 /* Tillbaka till Välj pass, med kameran avstängd */
 function lamna() { traning.stop(); leaveCamera(); oppna(); }

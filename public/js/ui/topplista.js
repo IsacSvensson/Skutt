@@ -17,7 +17,7 @@ async function fill() {
   $('lista').replaceChildren(...rows.map((r, i) => {
     const li = document.createElement('li'), name = document.createElement('span'), small = document.createElement('small'), score = document.createElement('b');
     li.classList.toggle('nyss', r.id === round.newest);
-    small.textContent = (r.level > 1 ? `Nivå ${r.level}, ` : '') + new Date(r.startedAt).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
+    small.textContent = (r.level > 1 ? `Nivå ${r.level}${r.startniva ? ` (från ${r.startniva})` : ''}, ` : '') + new Date(r.startedAt).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
     name.append(r.name, small); score.textContent = r.score; li.append(String(i + 1), portrait(r), name, score); return li;
   }));
 }

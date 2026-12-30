@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { $, calmMotion, store, tenths } from '../util.js';
 import { sound, voice } from '../sound.js';
 import { saveRound, TEXT } from '../api.js';
+import { bragder } from '../butik/regler.js';
 import { learn } from '../svarighet.js';
 import { roundLog } from '../recorder.js';
 import { icon } from '../samling.js';
@@ -16,10 +17,11 @@ import { better, medalIcon } from './medaljer.js';
 import { goMenu } from './meny.js';
 import { calibration, endTry, powers } from './kalibrering.js';
 import { sweepIn } from '../kamera.js';
+import { paid, playCards, showReceipt } from './butik.js';
 
 /* counting = sekunder kvar av 3-2-1. newest = den senaste rundans nummer i topplistan. */
 export const round = { key: 'fjall', counting: 0, startedAt: 0, frames: 0, drawn: 0, playTime: 0, tooClose: 0, away: 0, newest: null, record: false };
-export const running = () => (ui.mode === 'spel' && !game.waiting && round.counting <= 0) || (game.auto && !['paus', 'ny', 'slut'].includes(ui.mode));
+export const running = () => (ui.mode === 'spel' && !game.waiting && round.counting <= 0) || (game.auto && !['paus', 'ny', 'slut', 'butik'].includes(ui.mode));
 
 /* ---------- 3-2-1 innan spelet fortsätter efter paus, omkalibrering eller när spelaren kommer tillbaka i bild ---------- */
 let shown = 0, settle = new Settle();
@@ -37,10 +39,11 @@ export function countDown(dt) {
 export function startRound(again = false) {
   const { who } = people; Object.assign(round, { key: chosenMode(), world: env.name, startedAt: Date.now(), frames: 0, drawn: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
   if (game.byCamera) { reader.setBase(reader.base, reader.home); reader.zero(); round.tooClose = round.away = 0; }
-  resetRound({ key: round.key, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, skill: who.skill, bosses: $('bossar').checked, heat: +store.get('jakt.' + who.id) || 0,
+  const kort = playCards(round.key === 'fjall');
+  resetRound({ key: round.key, kort, akdon: who.pa.akdon ?? null, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, skill: who.skill, bosses: $('bossar').checked, heat: +store.get('jakt.' + who.id) || 0,
     events: [$('egen').checked && 'egen', $('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), start: who.medals[env.name] ? null : 'egen',   // världens egen bana kommer först tills man har en medalj där
     finds: Object.keys(CONFIG.finds.worlds[env.name].things).filter(id => !who.found.includes(id)) });
-  on.level(1, true); on.score(); setMode('spel'); sweepIn(); wonMedal = null;
+  on.level(game.level, true); on.score(); setMode('spel'); sweepIn(); wonMedal = null;
   if (again && game.byCamera) countIn(); else { flashText('Kör!'); sound.go(); }   // en ny runda börjar med 3-2-1, då mäts normalläget om
 }
 export function playAgain() {
@@ -65,8 +68,8 @@ function report(finished) {
   if (who.id === null || !g.total) return Promise.resolve(null);
   if (g.byCamera && powerReady() && powers.t > 1) endTry(null);   // redo, men aldrig använd
   const id = round.newest = crypto.randomUUID();
-  return saveRound({ id, profileId: who.id, startedAt: round.startedAt, mode: g.mode.key, input: g.byCamera ? 'kamera' : 'tangent', score: g.score, cleared: g.cleared, total: g.total, streak: g.best, level: g.level,
-    seconds: tenths(g.time), finished, ...roundLog(g, reader, tracker, { ...round, quality: kvalitet.now.name, pace: pace.log }) });
+  return saveRound({ id, profileId: who.id, startedAt: round.startedAt, mode: g.mode.key, input: g.byCamera ? 'kamera' : 'tangent', score: g.score, cleared: g.cleared, total: g.total, streak: g.best, level: g.level, ...(g.from > 1 && { startniva: g.from }), bragder: bragder(g.tally),
+    seconds: tenths(g.time), finished, ...roundLog(g, reader, tracker, { ...round, quality: kvalitet.now.name, pace: pace.log }) }).then(res => { paid(who, res?.mynt); return res; });
 }
 /* 754 sekunder blir 12:34 */
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -86,13 +89,13 @@ on.end = async () => {
   const next = nextPlayer(); $('igen').lastElementChild.textContent = next ? `Nästa: ${next.name}` : 'Spela igen'; $('slutTips').textContent = next ? `${next.name}: håll upp båda händerna över huvudet när du står på plats.` : 'Håll upp båda händerna över huvudet för att spela igen.';
   $('slutFynd').lastElementChild.replaceChildren(...g.tally.finds.map(([, id]) => { const f = document.createElement('figure'), name = document.createElement('figcaption'); name.textContent = worldOf(id).things[id]; f.append(icon(id), name); return f; })); show('slutFynd', g.tally.finds.length > 0);
   show('slutMedalj', !!wonMedal); if (wonMedal) { $('slutMedalj').lastElementChild.textContent = CONFIG.miljo[env.name].own; $('slutMedalj').firstElementChild.replaceWith(medalIcon(wonMedal)); }
-  show('slutTips', g.byCamera); show('placering', false);
+  show('slutTips', g.byCamera); show('placering', false); showReceipt(people.who, null);
   setMode('slut'); countUp($('slutPoang'), score); sound.end(); resetRound({ auto: true });      // figuren firar bakom resultatet
   const id = round.newest, res = await saved;
   if (id !== round.newest || ui.mode !== 'slut' || people.who.id === null) return;
   $('placering').textContent = !res ? TEXT.round : !res.counts ? 'Rundor utan kamera räknas inte på topplistan.'
     : res.record && res.before !== null ? `Nytt personligt rekord! Plats ${res.place} på listan.` : `Plats ${res.place} på listan.`;
-  show('placering', true); if (res?.record && res.before !== null) { round.record = true; ui.since = performance.now(); sound.streak(); }   // firandet börjar om
+  showReceipt(people.who, res?.mynt?.summa ? res.mynt : null, countUp); show('placering', true); if (res?.record && res.before !== null) { round.record = true; ui.since = performance.now(); sound.streak(); }   // firandet börjar om
 };
 // Fjälltoppen räknas även när man slutar i förtid. En avbruten tidsrunda loggas men räknas inte.
 $('pausMeny').onclick = () => { if (ui.mode === 'paus' && !game.auto) report(game.mode.climb); goMenu(); };

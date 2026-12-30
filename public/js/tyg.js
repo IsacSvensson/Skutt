@@ -42,3 +42,30 @@ export class Strip {
     for (let k = 0; k < 4; k++, v++) { const x = CORNER[k], y = RISE[k]; b.copy(at[i]).addScaledVector(side, x * w).addScaledVector(face, y * thick); P.setXYZ(v, b.x, b.y, b.z); b.set(0, 0, 0).addScaledVector(side, x * 0.35).addScaledVector(face, y).normalize(); N.setXYZ(v, b.x, b.y, b.z); }
   }
 }
+
+/* Manteln: samma kedja av punkter, men bred och svept runt ryggen. Utsidan är röd med guldkant, insidan guldgul. */
+const COLS = 12, OUT = new Color('#c4122f'), HEM = new Color('#ffb81f'), LINING = new Color('#f2a52c'), along = V3(), across = V3(), away = V3();
+export class Cape extends Strip {
+  constructor() {
+    super({ n: 11, step: 0.074 }); const { n } = this, row = COLS + 1, count = row * (n + 1), idx = [], g = new THREE.BufferGeometry();
+    for (const [name, size] of [['position', 3], ['normal', 3], ['color', 4]]) { const at = new THREE.BufferAttribute(new Float32Array(count * 2 * size), size); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, at); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < COLS; j++) { const a = i * row + j, b = a + row, c = count; idx.push(a, b, a + 1, a + 1, b, b + 1, c + a, c + a + 1, c + b, c + a + 1, c + b + 1, c + b); }
+    g.setIndex(idx); const col = g.attributes.color; for (let i = 0; i <= n; i++) for (let j = 0; j < row; j++) { const v = i * row + j, k = i >= n - 1 || j === 0 || j === COLS ? HEM : OUT; col.setXYZW(v, k.r, k.g, k.b, 0.18); col.setXYZW(count + v, LINING.r, LINING.g, LINING.b, 0.1); }
+    this.mesh.geometry.dispose(); this.mesh.geometry = g; this.right = V3(1, 0, 0); this.size = 1;
+  }
+  /* right = figurens högra sida i världen, size = hur stor figuren är */
+  update(dt, anchor, wind, body, right, size = 1) { this.right.copy(right); this.size = size; this.step = 0.074 * size; super.update(dt, anchor, wind, body); }
+  write() {
+    const { at, n, right, size, t } = this, g = this.mesh.geometry, P = g.attributes.position, N = g.attributes.normal, row = COLS + 1, count = row * (n + 1);
+    for (let i = 0; i <= n; i++) {
+      along.subVectors(at[Math.min(n, i + 1)], at[Math.max(0, i - 1)]).normalize(); across.copy(right).addScaledVector(along, -right.dot(along)).normalize(); away.crossVectors(along, across).normalize(); const k = i / n, wide = (0.165 + 0.25 * k ** 0.8) * size;
+      for (let j = 0; j < row; j++) {
+        const x = j / COLS * 2 - 1, wave = 0.028 * k * Math.sin(x * 8.5 + t * 3.1) + 0.016 * k * Math.sin(x * 4 - t * 5.3 + i * 0.5), v = i * row + j;       // vecken blir djupare längre ned
+        b.copy(at[i]).addScaledVector(across, x * wide).addScaledVector(away, (wave - (0.1 + 0.05 * k) * x * x) * size); P.setXYZ(v, b.x, b.y, b.z); P.setXYZ(count + v, b.x - away.x * 0.008, b.y - away.y * 0.008, b.z - away.z * 0.008);
+      }
+    }
+    // Riktningen räknas ur grannpunkterna, så att vecken syns i ljuset
+    for (let i = 0; i <= n; i++) for (let j = 0; j < row; j++) { const v = i * row + j, u = Math.max(0, i - 1) * row + j, d = Math.min(n, i + 1) * row + j, l = i * row + Math.max(0, j - 1), r = i * row + Math.min(COLS, j + 1); a.fromBufferAttribute(P, d).sub(b.fromBufferAttribute(P, u)); side.fromBufferAttribute(P, r).sub(b.fromBufferAttribute(P, l)); face.crossVectors(a, side).normalize(); N.setXYZ(v, face.x, face.y, face.z); N.setXYZ(count + v, -face.x, -face.y, -face.z); }
+    P.needsUpdate = N.needsUpdate = true;
+  }
+}
