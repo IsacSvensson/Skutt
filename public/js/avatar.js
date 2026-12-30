@@ -8,19 +8,21 @@ import { makeCharacter, LEN } from './karaktar.js';
 import { POSES, TRAITS } from './rorelser.js';
 import { bend, footing, stand } from './bradan/stans.js';
 import { kick, DECK } from './bradan/foremal.js';
-import { Strip } from './tyg.js';
+import { Cape, Strip } from './tyg.js';
+import { FLAME_Y, rocketFlames } from './butik/former.js';
 
 /* Varje kroppsdel beskrivs av en riktning (enhetsvektor). Riktningarna kommer från spelarens riktiga leder, men längderna är figurens egna.
    Därför ser rörelsen likadan ut för korta och långa spelare. */
 const LIMBS = { // namn: [från-punkt, till-punkt] i MediaPipes numrering (L = spelarens vänstra)
   uarmL: [11, 13], farmL: [13, 15], uarmR: [12, 14], farmR: [14, 16],
   thighL: [23, 25], shinL: [25, 27], thighR: [24, 26], shinR: [26, 28] };
-const me = makeCharacter(), avatar = me.root, parts = me.parts, real = { limbs: {}, torso: null, shoulders: null, head: null, at: -1e9 }, scarf = new Strip();
+const me = makeCharacter(), avatar = me.root, parts = me.parts, real = { limbs: {}, torso: null, shoulders: null, head: null, at: -1e9 }, scarf = new Strip(), cape = new Cape();
 let trait = TRAITS.kort;
 /* Klär figuren efter spelarens val och miljön */
 export let way = 1;                          // 1 = vänster fot fram på en bräda (regular), −1 = höger (goofy)
-export function dress(look) { me.dress(look); way = look.foot === 'goofy' ? -1 : 1; trait = TRAITS[look.hair] ?? TRAITS.kort; scarf.mesh.visible = env.name === 'vinter'; scarf.paint(look.hat ?? '#2f7fb5', '#ffffff'); parts.scarf.visible = !scarf.mesh.visible; }
-scene.add(avatar, scarf.mesh); dress({});
+export let monster = null;                    // mönstret på skateboarden, från butiken
+export function dress(look) { me.dress(look); const { rygg, brada = null } = look.pa ?? {}; monster = brada; cape.mesh.visible = rygg === 'mantel'; parts.pack.visible = !cape.mesh.visible; rockets = rygg === 'raketrygg'; way = look.foot === 'goofy' ? -1 : 1; trait = TRAITS[look.hair] ?? TRAITS.kort; scarf.mesh.visible = env.name === 'vinter'; scarf.paint(look.hat ?? '#2f7fb5', '#ffffff'); parts.scarf.visible = !scarf.mesh.visible; }
+let rockets = false; scene.add(avatar, scarf.mesh, cape.mesh); dress({});
 
 /* Omvandlar MediaPipes världspunkter (meter, y nedåt, z bort från kameran) till riktningar i spelet.
    Spelaren tittar mot kameran och figuren springer inåt i bilden. x och y byter tecken, vilket
@@ -51,7 +53,7 @@ function wear(name, leg, arm = leg, bodyK = leg) {
 }
 
 /* Hur figuren står på varje färdmedel. deck = höjd över marken, bar = händerna håller i ett styre, side = står i sidled på en bräda */
-const RIDES = { rulla: { deck: DECK.y, cadence: 1.6, side: true, pose: 'rulla' }, skateboard: { deck: 0.24, cadence: 1.6, side: true, pose: 'rulla' }, hoverboard: { deck: 0.455, cadence: 1.2, side: true, pose: 'rulla' }, kickbike: { deck: 0.24, cadence: 5, bar: true }, cykel: { deck: 0.38, cadence: 7, bar: true }, inlines: { deck: 0.13, cadence: 4.2 } };
+const RIDES = { rulla: { deck: DECK.y, cadence: 1.6, side: true, pose: 'rulla' }, skateboard: { deck: 0.24, cadence: 1.6, side: true, pose: 'rulla' }, hoverboard: { deck: 0.455, cadence: 1.2, side: true, pose: 'rulla' }, kickbike: { deck: 0.24, cadence: 5, bar: true }, cykel: { deck: 0.38, cadence: 7, bar: true }, bmx: { deck: 0.36, cadence: 7, bar: true, pose: 'cykel' }, guldcykel: { deck: 0.38, cadence: 7, bar: true, pose: 'cykel' }, raketbrada: { deck: 0.465, cadence: 1.2, side: true, pose: 'rulla' }, inlines: { deck: 0.13, cadence: 4.2 } };
 /* Sådant som bara syns ibland: inlines, skidor med stavar, och medaljen man får efter världens egen bana */
 const hang = (part, list, shade = 'form') => { const m = new Mesh(build(list, shade), matte); m.visible = false; m.castShadow = true; parts[part].add(m); return m; };
 const GEAR = { inlines: [], skidor: [] }, medals = {};
@@ -62,11 +64,13 @@ for (const side of SIDES) {
   GEAR.inlines.push(skate); GEAR.skidor.push(hang('foot' + side, [...plank(0.115, 0.024, '#e8334a', 0), ...plank(0.04, 0.012, '#ffffff', 0.016), [box, '#2b3550', [0, -0.09, -0.02], [0, 0, 0], [0.1, 0.05, 0.24]]]),
     hang('farm' + side, [[cyl, '#2b3550', [s * 0.05, -0.2 + 0.36, 0.33], [0.72, 0, 0], [0.013, 1.02, 0.013]], [cyl, '#ffb627', [s * 0.05, -0.2, 0], [0.72, 0, 0], [0.026, 0.13, 0.026]], [cyl, '#ffb627', [s * 0.05, 0.46, 0.6], [0.72, 0, 0], [0.055, 0.012, 0.055]]]));
 }
+/* Elden ur raketryggsäcken. Den är liten när figuren springer och växer när hen lämnar marken. */
+const fire = hang('pack', rocketFlames(), 'ingen'); fire.position.y = FLAME_Y; fire.castShadow = false; let thrust = 0;
 for (const [name, dark, light] of [['guld', '#f0a81c', '#ffe07a'], ['silver', '#9fb2c6', '#eef5fb'], ['brons', '#b8672e', '#f0a670']]) medals[name] = hang('torso', [
   ...[-1, 1].flatMap(s => [0, 1, 2].map(i => { const a = [s * 0.12, 0.4, -0.13], b = [0, 0.19, -0.27], t = (i + 0.5) / 3; return [box, i === 1 ? '#ffffff' : '#e8334a', [mix(a[0], b[0], t) + s * (i - 1) * 0.02, mix(a[1], b[1], t), mix(a[2], b[2], t) - 0.012], [0.55, 0, s * -0.52], [0.022, 0.26, 0.012]]; })),
   [cyl, dark, [0, 0.13, -0.29], [Math.PI / 2 - 0.12, 0, 0], [0.1, 0.03, 0.1], 1.1], [cyl, light, [0, 0.13, -0.3], [Math.PI / 2 - 0.12, 0, 0], [0.078, 0.03, 0.078], 1.2], ...[0, 1, 2, 3, 4].map(i => { const a = i / 5 * Math.PI * 2; return [box, dark, [Math.sin(a) * 0.024, 0.13 + Math.cos(a) * 0.024, -0.317], [0, 0, -a], [0.02, 0.05, 0.006], 1.1]; })], 'ingen');
 
-const DOWN = V3(0, -1, 0), UP = V3(0, 1, 0), tmp = V3(), tmp2 = V3(), tmp3 = V3(), chest = V3(), spot = V3(), wind = V3(), basis = new Matrix4(), twist = new THREE.Euler(), slant = new THREE.Quaternion(), ankle = V3(), joint = V3(), knee = V3();
+const DOWN = V3(0, -1, 0), UP = V3(0, 1, 0), tmp = V3(), tmp2 = V3(), tmp3 = V3(), chest = V3(), spot = V3(), wind = V3(), side = V3(), basis = new Matrix4(), twist = new THREE.Euler(), slant = new THREE.Quaternion(), ankle = V3(), joint = V3(), knee = V3();
 // Riktning för en lem som svänger framåt (+) eller bakåt (−), med lite utåtvinkel
 const swing = (a, out = 0) => tmp.set(out, -Math.cos(a), -Math.sin(a)).normalize();
 // Bygger en vridning av "höger" och "uppåt"
@@ -173,6 +177,8 @@ export function updateAvatar(dt, p) {
   bobV += (-bob * 180 - bobV * 11 - vy * 5 + (p.idle ? 0 : Math.sin(c.g * Math.PI * 4) * 6)) * Math.min(dt, 0.03); bob = clamp(bob + bobV * Math.min(dt, 0.03), -0.1, 0.12);
   parts.pack.quaternion.copy(parts.torso.quaternion); parts.pack.position.set(0, 0.22 + bob, 0.285).applyQuaternion(parts.torso.quaternion).add(parts.torso.position); parts.pack.rotateX(bob * 1.6); parts.pack.rotateZ(sway * 0.25);
   sway += ((clamp(-p.vx * 0.06, -0.5, 0.5) + (p.idle ? 0.05 * Math.sin(c.t * 2) : 0.2 * Math.sin(c.g * Math.PI * 2))) - sway) * damp(9, dt);
+  fire.visible = rockets; if (rockets) { thrust += ((p.idle ? 0.22 : 0.4 + 0.9 * Math.max(air, fly) + (p.ride ? 0.4 : 0)) - thrust) * damp(9, dt); fire.scale.set(0.8 + 0.25 * thrust, thrust * (1 + 0.18 * Math.sin(c.t * 47) + 0.12 * Math.sin(c.t * 71)), 0.8 + 0.25 * thrust); }
+  if (cape.mesh.visible) { avatar.updateMatrixWorld(); cape.update(dt, avatar.localToWorld(spot.copy(parts.torso.position).addScaledVector(s.torso, 0.39).add(tmp.set(0, 0, 0.17))), p.idle ? wind.set(0, 0, 0.8 + 0.5 * Math.sin(c.t * 0.9)).transformDirection(avatar.matrixWorld) : wind.set(-p.vx * 1.8, 0, 6.5 + 5 * fly), avatar.localToWorld(tmp3.copy(parts.torso.position)), side.set(1, 0, 0).transformDirection(avatar.matrixWorld), avatar.scale.x); }
   for (const n of ['tail0', 'tail1']) if (parts[n]) parts[n].rotation.set(clamp(0.1 + bob * 5 + fly * 0.7 + air * 0.5 - trunk[3] * 0.4, -0.5, 1.2), 0, sway);
   if (scarf.mesh.visible) { avatar.updateMatrixWorld(); scarf.update(dt, avatar.localToWorld(spot.copy(chest).addScaledVector(s.torso, 0.07).add(tmp.set(0.12, 0, 0.1))), wind.set(-p.vx * 2.5, 0, p.idle ? 0.7 + 0.5 * Math.sin(c.t * 0.9) : 9 + 5 * fly), avatar.localToWorld(tmp3.copy(parts.torso.position))); }
   else { parts.scarf.position.copy(chest).addScaledVector(s.torso, 0.05); parts.scarf.position.x += 0.13; parts.scarf.position.z += 0.13; parts.scarf.rotation.set(-0.9 - 0.25 * Math.sin(c.g * Math.PI * 4) - air * 0.8, 0, 0.15 + 0.1 * Math.sin(c.g * Math.PI * 2)); }

@@ -315,7 +315,7 @@ De fem första raderna är utan `three.js` och `document` och testas i Node. All
 - **Ett påbörjat pass,** där mindre än halva är gjort, syns i historiken men räknas inte i Resan och höjer aldrig nästa förslag. Kändes det tungt blir nästa ändå lättare.
 - **På GitHub Pages** ligger historiken bara i webbläsaren. Därför går den att spara som fil. Filen innehåller inget namn.
 - **Passet går även utan kamera,** med knappar och pilar. Då räknas inga steg.
-- **Mynt:** blir butiken i `TODO.md` av ger ett pass 4 mynt per minut, som Fjälltoppen.
+- **Mynt:** ett pass med kamera ger 4 mynt per minut, som Fjälltoppen. Passet utan kamera ger inga.
 
 ## Byggsteg
 

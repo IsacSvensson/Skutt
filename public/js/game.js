@@ -31,19 +31,19 @@ export function setLane(l) { if (game.grind) return nudge(l - player.lane); if (
 export const runStep = () => !!game.scene?.running && game.scene.run();
 
 let lastFirst = '';   // så att nästa runda gärna börjar med något annat
-/* auto = figuren springer själv bakom menyn */
-export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, lane = 1, limits = CONFIG.pose.limits, bosses = false, events = [], start = null, heat = 0, skill = null, finds = [] } = {}) {
+/* auto = figuren springer själv bakom menyn. kort = startkorten från butiken, akdon = det köpta åkdonet som kommer i stället för ett slumpat. */
+export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, kort = {}, akdon = null, lane = 1, limits = CONFIG.pose.limits, bosses = false, events = [], start = null, heat = 0, skill = null, finds = [] } = {}) {
   const g = game; endScene();
   g.rows.forEach(r => r.items.forEach(giveBack));
   g.stars.forEach(s => giveStar(s.mesh));
-  const mode = modeFrom(key), curve = mode.climb && !auto ? new Curve(skill) : null, d = mode.at(0, curve?.at(0)), used = mode.climb && !auto ? events : [];
-  Object.assign(g, { mode, auto, curve, sprint: false, planner: new Planner(), recorder: auto ? null : new Recorder(limits), rows: [], time: 0, left: mode.seconds, speed: d.speed, nextZ: -d.speed * 3.4, level: 1, dist: 0,
-    score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, punch: 0, demo, stars: [], energy: 0, power: null, ride: null,
+  const mode = modeFrom(key), curve = mode.climb && !auto ? new Curve(skill) : null, level = kort.niva ? CONFIG.butik.niva : 1, clock = (level - 1) * CONFIG.climb.levelTime, d = mode.at(clock, curve?.at(0)), used = mode.climb && !auto ? events : [];
+  Object.assign(g, { mode, auto, curve, sprint: false, planner: new Planner(), recorder: auto ? null : new Recorder(limits), rows: [], time: 0, left: mode.seconds, speed: d.speed, nextZ: -d.speed * 3.4, level, from: level, dist: 0,
+    score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, punch: 0, demo, stars: [], energy: kort.laddad ? CONFIG.stars.full : 0, power: null, ride: null, akdon,
     tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [], bonuses: [], tracks: [], finds: [], gifts: [], tricks: [], paths: [] },
-    readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, bossDue: 0, events: new Events(used, bosses, lastFirst, Math.random, start), eventDue: null, heat, met: new Set(), finds: [...finds], findAt: CONFIG.finds.first, pace: 1, slowLeft: 0, gifts: new Gifts(), magnet: null, shield: false }); g.still.reset(); resetGifts();
+    readyAt: 0, calmAt: 0, clock, bosses: bosses && mode.climb && !auto, bossDue: 0, events: new Events(used, bosses, lastFirst, Math.random, start), eventDue: null, heat, met: new Set(level > 1 ? Object.keys(CONFIG.intro).filter(k => CONFIG.intro[k] <= level) : []), finds: [...finds], findAt: CONFIG.finds.first, pace: 1, slowLeft: 0, gifts: new Gifts(), magnet: null, shield: false }); g.still.reset(); resetGifts();
   Object.assign(player, { lane, airT: -1, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, lastHop: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9], big: false }, freeBody());
   g.planner.lane = lane; g.planner.maybe = [lane]; resetTricks();
-  setTheme(mode.climb && !auto ? env.themes[0] : env.start);
+  setTheme(level > 1 ? themeFor(level) : mode.climb && !auto ? env.themes[0] : env.start); if (kort.fard) { g.ride = newRide(); on.ride(g.ride.name); }
   on.score();
 }
 
@@ -78,13 +78,14 @@ export function usePower(name) {
   g.energy = 0; if (name !== 'aka') g.power = { name, t: 0, time: CONFIG.powers[name].time }; g.tally[name]++; g.tally.waits.push(+(g.time - g.readyAt).toFixed(1));
   if (name === 'flyga') player.airT = -1;
   if (name === 'aka' && skating()) startManual();
-  else if (name === 'aka') { g.ride = { name: pick(CONFIG.ride.kinds.filter(k => k !== lastRide)), boost: 0, t: 0, top: g.speed }; lastRide = g.ride.name; }
+  else if (name === 'aka') g.ride = newRide();
   if (!g.ride?.manual) clearAhead(1.2, 2.2, { speed: cruise(), keep: true });                                 // efter den fria banan ska det hända något igen
   punch(1); sound.power(); burst(player.x, 1, 0, 40, ['#ffd166', '#ffffff', '#8fd0ff'], 7); name === 'aka' ? on.ride(g.ride.name) : on.power(name); on.score();
   return true;
 }
 /* Färdmedel: åks tills man kör in i ett hinder. Farten ökar hela tiden och går sedan tillbaka till den vanliga. */
 let lastRide = '';
+const newRide = () => ({ name: lastRide = game.akdon ?? pick(CONFIG.ride.kinds.filter(k => k !== lastRide)), boost: 0, t: 0, top: game.speed });
 function moveRide(dt, base) {
   const r = game.ride; if (!r) return base;
   r.t += dt; r.boost = rideBoost(r.boost, base.speed, dt); r.top = Math.max(r.top, game.speed);

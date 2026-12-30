@@ -27,9 +27,9 @@ function table(node, head, rows) {
 
 function draw() {
   const { rounds, hits, why, peaks, profile } = data, limits = profile.limits ?? CONFIG.pose.limits;
-  const total = hits.reduce((s, h) => s + h.total, 0), ok = hits.reduce((s, h) => s + h.ok, 0), climbs = rounds.filter(r => r.mode === 'fjall' && r.input === 'kamera' && r.finished);
+  const total = hits.reduce((s, h) => s + h.total, 0), ok = hits.reduce((s, h) => s + h.ok, 0), climbs = rounds.filter(r => r.mode === 'fjall' && r.input === 'kamera' && r.finished), fair = climbs.filter(r => !r.meta.startniva);      // den som började på nivå 10 har inte klarat de första nivåerna
   $('tal').replaceChildren(...[['Rundor', rounds.length === 200 ? '200+' : rounds.length], ['Speltid', Math.round(rounds.reduce((s, r) => s + r.seconds, 0) / 60) + ' min'],
-    ['Klarade hinder', total ? Math.round(ok / total * 100) + ' %' : '–'], ['Högsta nivå', climbs.length ? Math.max(...climbs.map(r => r.level)) : '–']].map(([t, v]) => { const d = el('div'); d.append(el('dt', t), el('dd', v)); return d; }));
+    ['Klarade hinder', total ? Math.round(ok / total * 100) + ' %' : '–'], ['Högsta nivå', fair.length ? Math.max(...fair.map(r => r.level)) : '–']].map(([t, v]) => { const d = el('div'); d.append(el('dt', t), el('dd', v)); return d; }));
 
   $('traffar').replaceChildren(...Object.entries(MOVES).map(([type, name]) => {
     const h = hits.find(x => x.type === type) ?? { total: 0, ok: 0 }, share = h.total ? h.ok / h.total : 0, row = el('div', '', 'stapelrad'), track = el('div', '', 'bana'), bar = el('i');
@@ -42,7 +42,7 @@ function draw() {
   $('prickar').replaceChildren(strip('Hoppa', 'low', limits.jump, peaks), strip('Ducka', 'high', limits.duck, peaks));
   $('gJump').value = +(Math.min(limits.jump, CONFIG.practice.jump[1]) * 100).toFixed(1); $('gDuck').value = +(Math.min(limits.duck, CONFIG.practice.duck[1]) * 100).toFixed(1); $('gLane').value = +(limits.lane * 100).toFixed(1);
   table($('rundor'), ['Tid', 'Läge', 'Poäng', 'Klarade', 'Nivå', 'Speltid', 'Styrning', 'Spårning, b/s', 'Grafik, b/s'], rounds.slice(0, 40).map(r => [new Date(r.startedAt).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }), modeFrom(r.mode).name + (r.finished ? '' : ' (avbruten)'),
-    r.score, `${r.cleared} av ${r.total}`, r.level, `${Math.floor(r.seconds / 60)}:${String(Math.floor(r.seconds % 60)).padStart(2, '0')}`, r.input === 'kamera' ? 'Kamera' : 'Tangenter', r.meta.trackFps ?? '–', r.meta.drawFps ?? r.meta.renderFps ?? '–']));
+    r.score, `${r.cleared} av ${r.total}`, r.meta.startniva ? `${r.level} (från ${r.meta.startniva})` : r.level, `${Math.floor(r.seconds / 60)}:${String(Math.floor(r.seconds % 60)).padStart(2, '0')}`, r.input === 'kamera' ? 'Kamera' : 'Tangenter', r.meta.trackFps ?? '–', r.meta.drawFps ?? r.meta.renderFps ?? '–']));
   $('namn').value = profile.name;
 }
 

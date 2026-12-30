@@ -11,14 +11,15 @@ import { game, on, resetRound } from '../game.js';
 import { choice, flashText, setMode, show, showError } from './skarm.js';
 import { goMenu, leaveCamera } from './meny.js';
 import { better, showMedals } from './medaljer.js';
+import { showCoins } from './butik.js';
 
-const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null, skill: null, found: [], pal: null, medals: {} };
+const GUEST = { id: null, name: 'Gäst', ...LOOK, limits: null, skill: null, found: [], pal: null, medals: {}, mynt: 0, ager: [], pa: {}, mal: null };
 export const people = { who: GUEST, list: [] };
 
 export async function showPlayers() {
   setMode('vem'); showError('vemFel', '');
   let list = [];
-  try { list = people.list = await api('GET', 'profiles'); sendQueue(); }
+  try { list = people.list = await api('GET', 'profiles'); sendQueue().then(async n => { if (n) refresh(await api('GET', 'profiles')); }).catch(() => {}); }
   catch { showError('vemFel', TEXT.players); }
   const buttons = list.map(p => { const b = document.createElement('button'); b.append(portrait(p), p.name); b.onclick = () => choosePlayer(p); return b; });
   const add = document.createElement('button'); add.id = 'nySpelare'; add.append(plus(), 'Ny spelare');
@@ -27,13 +28,15 @@ export async function showPlayers() {
   $('spelare').replaceChildren(...buttons);
   show('gast', true);                    // först nu fungerar knappen
 }
+/* Rundor som låg i kön har just gett mynt */
+function refresh(list) { for (const p of list) { const old = people.list.find(x => x.id === p.id); if (old) old.mynt = p.mynt; } showCoins(); }
 function choosePlayer(p) {
   if (p.id !== null && !people.list.some(x => x.id === p.id)) people.list = [...people.list, p];
   setPlayer(p); showTurns(); goMenu();
 }
 export function setPlayer(p) {
-  people.who = p; dress(p); loadSaved(p); setPal(p.pal); store.set('spelare', p.id === null ? null : String(p.id));
-  $('menyNamn').textContent = p.id === null ? 'Hej!' : `Hej ${p.name}!`; showFace(); showMedals(p); show('andra', p.id !== null);
+  people.who = p; dress(p); loadSaved(p); setPal(p.pal, p.pa); store.set('spelare', p.id === null ? null : String(p.id));
+  $('menyNamn').textContent = p.id === null ? 'Hej!' : `Hej ${p.name}!`; showFace(); showMedals(p); showCoins(); show('andra', p.id !== null);
 }
 export const showFace = () => $('menyFigur').replaceChildren(portrait(people.who));
 
@@ -54,7 +57,7 @@ export async function save(p, body) {
 export function newMedal(world, rank) { const { who } = people; if (!better(rank, who.medals[world])) return; who.medals[world] = rank; showMedals(who); save(who, { medals: who.medals }); }
 on.find = id => {
   const { who } = people, w = worldOf(id); if (!who.found.includes(id)) who.found.push(id); const n = Object.keys(w.things).filter(x => who.found.includes(x)).length, all = n === Object.keys(w.things).length;
-  if (all) { who.pal = w.pal; setPal(w.pal); sound.win(); }
+  if (all) { who.pal = w.pal; setPal(w.pal, who.pa); sound.win(); }
   flashText(all ? `${w.palName} följer med!` : `${w.things[id]}! ${n} av 5`, all ? 2600 : 1700); save(who, { found: who.found, ...(all && { pal: w.pal }) });
 };
 
@@ -75,7 +78,7 @@ export function nextPlayer() {
 
 /* ---------- Omklädningsrummet: en ny spelare, eller nytt utseende för den som redan finns ---------- */
 let dressing = null;
-const LOOKS = ['jacket', 'hat', 'hair', 'hairColor', 'skin', 'foot'], chosenLook = () => Object.fromEntries(LOOKS.map(k => [k, choice(k)])), preview = () => dress(chosenLook());
+const LOOKS = ['jacket', 'hat', 'hair', 'hairColor', 'skin', 'foot'], chosenLook = () => Object.fromEntries(LOOKS.map(k => [k, choice(k)])), preview = () => dress({ ...chosenLook(), pa: dressing?.pa });
 /* Figuren blir glad åt nya kläder */
 const REACT = ['jubel', 'peka', 'tuta', 'vinka']; let react = 0;
 function openDresser(p) {

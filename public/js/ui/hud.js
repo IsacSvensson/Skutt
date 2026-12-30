@@ -74,7 +74,7 @@ on.scene = (what, s) => {
 };
 
 /* ---------- Superkrafter och färdmedel ---------- */
-const POWERS = { flyga: 'Flyg!', get snoboll() { return env.ball + '!'; }, jatte: 'Jätte!', magnet: 'Magnet!' }, GIFTS = { magnet: 'Stjärnmagnet!', skold: 'Sköld!', hjarta: 'Ett hjärta!', port: 'Hemlig port!' }, RIDE_NAMES = { skateboard: 'Skateboard', hoverboard: 'Hoverboard', kickbike: 'Kickbike', cykel: 'Cykel', inlines: 'Inlines', manual: 'Manual' };
+const POWERS = { flyga: 'Flyg!', get snoboll() { return env.ball + '!'; }, jatte: 'Jätte!', magnet: 'Magnet!' }, GIFTS = { magnet: 'Stjärnmagnet!', skold: 'Sköld!', hjarta: 'Ett hjärta!', port: 'Hemlig port!' }, RIDE_NAMES = { skateboard: 'Skateboard', hoverboard: 'Hoverboard', kickbike: 'Kickbike', cykel: 'Cykel', inlines: 'Inlines', bmx: 'BMX', raketbrada: 'Raketbräda', guldcykel: 'Guldcykel', manual: 'Manual' };
 on.ready = () => { powers.reset(); flashText('Superkraft!'); };
 on.power = name => { if (name) flashText(POWERS[name]); };
 on.gift = what => { if (GIFTS[what]) flashText(GIFTS[what]); };
