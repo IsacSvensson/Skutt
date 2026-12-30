@@ -38,6 +38,7 @@ export function createApp(db, tls) {
     ['POST', /^\/api\/profiles$/, async req => db.addProfile(await readJson(req))],
     ['PATCH', /^\/api\/profiles\/(\d+)$/, async (req, [id]) => db.changeProfile(+id, await readJson(req))],
     ['DELETE', /^\/api\/profiles\/(\d+)$/, (req, [id]) => db.removeProfile(+id)],
+    ['POST', /^\/api\/butik\/(\d+)$/, async (req, [id]) => db.buy(+id, await readJson(req))],
     ['POST', /^\/api\/rounds$/, async req => db.addRound(await readJson(req))],
     ['GET', /^\/api\/toplist$/, (req, m, p) => db.toplist(p.get('mode'), p.get('scope') ?? 'alla')],
     ['GET', /^\/api\/training\/(\d+)$/, (req, [id]) => db.training(+id)],
@@ -64,8 +65,8 @@ export function createApp(db, tls) {
       await sendFile(req, res, path === '/' ? '/index.html' : path === '/foralder' ? '/foralder.html' : path);
     } catch (e) {
       if (res.headersSent) return res.destroy();
-      if (!(e instanceof ApiError) && !(e instanceof URIError)) console.error(e);
-      json(e instanceof URIError ? 400 : e.status ?? 500, { error: e instanceof ApiError ? e.message : 'Något gick fel på servern.' });
+      if (!e.status && !(e instanceof URIError)) console.error(e);
+      json(e instanceof URIError ? 400 : e.status ?? 500, { error: e.status ? e.message : 'Något gick fel på servern.' });
     }
   };
   return tls ? createSecure(tls, handle) : createServer(handle);

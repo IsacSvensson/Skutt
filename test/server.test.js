@@ -24,7 +24,7 @@ test('spelare kan skapas, ändras och valideras', async () => {
   assert.equal((await call('PATCH', '/api/profiles/' + a.id, { limits: { jump: 9, duck: 0.1, lane: 0.2 } })).status, 400); assert.equal((await call('PATCH', '/api/profiles/999', { name: 'x' })).status, 404);
 });
 test('rundor sparas en gång, placeras och hamnar på rätt lista', async () => {
-  const r = round(a.id, 100); assert.deepEqual((await call('POST', '/api/rounds', r)).data, { counts: true, place: 1, record: true, before: null });
+  const r = round(a.id, 100); assert.deepEqual((await call('POST', '/api/rounds', r)).data, { counts: true, place: 1, record: true, before: null, mynt: { rader: [['40 sekunder', 3]], summa: 3, saldo: 53 } });
   assert.equal((await call('POST', '/api/rounds', r)).data.repeated, true);
   const second = (await call('POST', '/api/rounds', round(b.id, 250))).data; assert.equal(second.place, 1);
   const third = (await call('POST', '/api/rounds', round(a.id, 180))).data; assert.deepEqual([third.place, third.record, third.before], [2, true, 100]);
@@ -65,7 +65,7 @@ test('utseende: standardvärden, ändring, kontroll och gamla databaser', async 
   for (const bad of [{ hair: 'x' }, { skin: 'red' }, { hairColor: 5 }, { foot: 'mitten' }]) assert.equal((await call('PATCH', '/api/profiles/' + p.id, bad)).status, 400);
   const dir = mkdtempSync(join(tmpdir(), 'sno-')), old = new DatabaseSync(join(dir, 'snospurten.sqlite'));
   old.exec("CREATE TABLE profiles (id INTEGER PRIMARY KEY, name TEXT NOT NULL, jacket TEXT NOT NULL, hat TEXT NOT NULL, limits TEXT, created_at INTEGER NOT NULL); INSERT INTO profiles VALUES (1, 'Gammal', '#111111', '#222222', NULL, 1)"); old.close();
-  const d = openDatabase(dir); assert.deepEqual(d.profiles()[0], { id: 1, name: 'Gammal', jacket: '#111111', hat: '#222222', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', foot: 'regular', limits: null, skill: null, found: [], pal: null, medals: {} }); d.close(); rmSync(dir, { recursive: true });
+  const d = openDatabase(dir); assert.deepEqual(d.profiles()[0], { id: 1, name: 'Gammal', jacket: '#111111', hat: '#222222', hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', foot: 'regular', limits: null, skill: null, found: [], pal: null, medals: {}, mynt: 50, ager: [], pa: {}, mal: null }); d.close(); rmSync(dir, { recursive: true });
 });
 
 test('samlingen läggs ihop, följer med spelaren och kontrolleras', async () => {
@@ -85,7 +85,7 @@ test('den finaste medaljen från varje värld blir kvar', async () => {
 const pass = (profileId, more = {}) => ({ id: randomUUID(), profileId, startedAt: Date.now(), plan: 'promenad-10-lugnt', seconds: 600, steps: 1040, reps: 12, moves: [{ id: 'sidokliv', v: -1, s: 60, n: 100 }, { id: 'minisquat', v: 0, s: 60, n: 7 }], levelFrom: 0, levelTo: 1, paths: [0, 1], felt: null, finished: true, journey: 0, input: 'kamera', ...more });
 test('träningspassen sparas för sig, kontrolleras och kan ändras och tas bort', async () => {
   const p = (await call('POST', '/api/profiles', { name: 'Vandraren', ...look })).data, get = async () => (await call('GET', '/api/training/' + p.id)).data; assert.deepEqual(await get(), { settings: { hopp: 'av', vagg: false, trygg: false, musik: 2, rost: true, rakna: false, start: null }, passes: [] });
-  const a = pass(p.id), b = pass(p.id, { startedAt: Date.now() - 5e8, plan: 'lugn-5', steps: null, reps: null, moves: [], paths: [], journey: null, input: 'tangent' }); for (const x of [a, b]) assert.deepEqual((await call('POST', '/api/passes', x)).data, { added: true }); assert.deepEqual((await call('POST', '/api/passes', a)).data, { added: false }, 'samma pass igen');
+  const a = pass(p.id), b = pass(p.id, { startedAt: Date.now() - 5e8, plan: 'lugn-5', steps: null, reps: null, moves: [], paths: [], journey: null, input: 'tangent' }); assert.deepEqual((await call('POST', '/api/passes', a)).data, { added: true, mynt: { rader: [['10 minuter', 40]], summa: 40, saldo: 90 } }); assert.deepEqual((await call('POST', '/api/passes', b)).data, { added: true, mynt: { rader: [], summa: 0, saldo: 90 } }, 'utan kamera'); assert.deepEqual((await call('POST', '/api/passes', a)).data, { added: false }, 'samma pass igen');
   const { profileId, ...saved } = a; assert.deepEqual((await get()).passes[0], { ...saved, kind: 'promenad', minutes: 10 }); assert.equal((await get()).passes[1].id, b.id);
   assert.deepEqual((await call('PATCH', '/api/passes/' + a.id, { felt: 'lagom' })).data, { felt: 'lagom' }); assert.equal((await get()).passes[0].felt, 'lagom'); assert.equal((await call('PATCH', '/api/passes/' + a.id, { felt: 'ont' })).status, 400); assert.equal((await call('PATCH', '/api/passes/' + randomUUID(), { felt: 'latt' })).status, 404);
   for (const bad of [{ plan: 'promenad-15-lugnt' }, { plan: 7 }, { id: 'x' }, { seconds: -1 }, { steps: 1.5 }, { moves: [{ id: '<b>', v: 0, s: 1, n: 1 }] }, { moves: 'x' }, { paths: [2] }, { felt: 'x' }, { journey: 30 }, { input: 'x' }, { levelTo: 3 }, { startedAt: 5 }]) assert.equal((await call('POST', '/api/passes', pass(p.id, bad))).status, 400, JSON.stringify(bad)); assert.equal((await call('POST', '/api/passes', pass(9999))).status, 404);

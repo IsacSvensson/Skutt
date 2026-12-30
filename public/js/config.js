@@ -77,6 +77,28 @@ export const CONFIG = {
      first = sekunder till det första i rundan, every = sekunder mellan dem. Tiden går bara när inget annat pågår. */
   liv: { flock: { first: 7, every: [13, 24] }, show: { first: 17, every: [30, 48] }, weather: { first: 32, every: [40, 65] } },
 
+  /* Mynten och butiken, se butik/regler.js. start = mynt som alla börjar med. tjana = vad en runda ger: minut = per spelad minut i Fjälltoppen, tid = per minut i tidsrundan gånger andelen klarade hinder,
+     pass = per minut i ett träningspass med kamera, bonus = för mer än halva bonusbanan. Bara rundor med kamera ger mynt. En kvart i Fjälltoppen ska ge ungefär 100.
+     niva = nivån som startkortet börjar på. Varorna: sort = hyllan i butiken, plats = var saken sitter (en sak åt gången på varje plats), val = utseenden som ingår i priset, vy = hur figuren vänder sig i butiken. */
+  butik: { start: 50, niva: 10, tjana: { minut: 4, tid: 4, pass: 4, boss: 8, medalj: { guld: 5, silver: 3, brons: 2 }, undan: 2, bonus: 2, fynd: 5 },
+    hyllor: { kort: 'Startkort, gäller en runda', klader: 'Kläder', van: 'Till följeslagaren', akdon: 'Åkdon', drom: 'Drömsaker' },
+    varor: {
+      niva: { sort: 'kort', namn: 'Börja på nivå 10', kort: 'Nivå 10', pris: 40, om: 'Alla sorters hinder kommer direkt. Du börjar ändå på noll poäng.' },
+      laddad: { sort: 'kort', namn: 'Laddad superkraft', kort: 'Superkraft', pris: 40, om: 'Superkraften är redo redan när rundan börjar.' },
+      fard: { sort: 'kort', namn: 'Färdmedel från start', kort: 'Färdmedel', pris: 40, om: 'Du åker från första sekunden. Finns inte i skateboardvärlden, för där åker du redan.' },
+      mantel: { sort: 'klader', namn: 'Manteln', pris: 200, plats: 'rygg', vy: 'bak', om: 'Fladdrar bakom dig när du springer.' },
+      raketrygg: { sort: 'klader', namn: 'Raketryggsäcken', pris: 250, plats: 'rygg', vy: 'bak', om: 'Två raketer på ryggen. Eldarna växer när du hoppar.' },
+      krona: { sort: 'klader', namn: 'Kronan', pris: 150, plats: 'huvud', vy: 'fram', om: 'Av guld, med röda och blå stenar.' },
+      palhalsduk: { sort: 'van', namn: 'Halsduken', pris: 100, plats: 'vanhals', vy: 'van', om: 'En varm och randig halsduk till din följeslagare.' },
+      palhatt: { sort: 'van', namn: 'Partyhatten', pris: 120, plats: 'vanhatt', vy: 'van', om: 'Med prickar och en boll i toppen.' },
+      palglas: { sort: 'van', namn: 'Solglasögonen', pris: 150, plats: 'vanglas', vy: 'van', om: 'Din följeslagare blir den coolaste på banan.' },
+      monster: { sort: 'akdon', namn: 'Eget mönster på skateboarden', pris: 300, plats: 'brada', vy: 'brada', val: { eld: 'Eld', rymd: 'Rymd', blixt: 'Blixt' }, om: 'Syns hela tiden i skateboardvärlden. Välj mellan tre mönster och byt när du vill.' },
+      bmx: { sort: 'akdon', namn: 'BMX-cykeln', pris: 350, plats: 'akdon', vy: 'akdon', om: 'Kommer när du använder superkraften Färdmedel.' },
+      raketbrada: { sort: 'akdon', namn: 'Raketbrädan', pris: 450, plats: 'akdon', vy: 'akdon', om: 'Svävar på eld. Kommer när du använder superkraften Färdmedel.' },
+      guldcykel: { sort: 'drom', namn: 'Guldcykeln', pris: 800, plats: 'akdon', vy: 'akdon', om: 'Hela cykeln är av guld. Kommer när du använder superkraften Färdmedel.' },
+      drake: { sort: 'drom', namn: 'Draken', pris: 800, plats: 'van', vy: 'van', om: 'En egen drake som följer med på banan.' },
+    } },
+
   /* Frågebubblorna: de svävar i en fil mellan hindren, och ingen vet vad som är i dem.
      first = sekunder till den första i rundan, every = sekunder mellan dem, again = om man missade den, cue = så länge i förväg pilen visas. share = hur ofta varje sak kommer.
      jatte = man växer till size och trampar sönder allt i time sekunder. Var apart:e meter kommer något extra att trampa på, och ett hopp skakar sönder det som är närmare än quake meter. magnet = alla stjärnor inom reach meter flyger till en,

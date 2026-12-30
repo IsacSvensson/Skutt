@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanFelt, cleanPass, cleanSettings, franFil, MEST, STANDARD } from '../public/js/traning/format.js';
+import { andra, betala, farFolja, kop, passrader, pung, rader } from '../public/js/butik/regler.js';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profiles (
@@ -85,9 +86,16 @@ export function openDatabase(dir) {
   if (!db.prepare('PRAGMA table_info(profiles)').all().some(c => c.name === 'saved')) db.exec('ALTER TABLE profiles ADD COLUMN saved TEXT');
   // Den egna svårigheten kom i version 4.2
   if (!db.prepare('PRAGMA table_info(profiles)').all().some(c => c.name === 'skill')) db.exec('ALTER TABLE profiles ADD COLUMN skill TEXT');
+  // Mynten och butiken kom i version 5.2. Den som inte har någon pung än börjar med startsumman i config.js.
+  if (!db.prepare('PRAGMA table_info(profiles)').all().some(c => c.name === 'butik')) db.exec('ALTER TABLE profiles ADD COLUMN butik TEXT');
   const q = {}; // förberedda frågor återanvänds
   const sql = text => (q[text] ??= db.prepare(text));
-  const profileRow = r => ({ id: r.id, name: r.name, jacket: r.jacket, hat: r.hat, ...lookOf(r.look), limits: r.limits ? JSON.parse(r.limits) : null, skill: r.skill ? JSON.parse(r.skill) : null, ...savedOf(r.saved) });
+  /* Allt i fn sparas, eller inget */
+  const together = fn => { db.exec('BEGIN'); try { const out = fn(); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+  const pungOf = r => pung(r.butik && JSON.parse(r.butik)), setPung = (id, p) => sql('UPDATE profiles SET butik = ? WHERE id = ?').run(JSON.stringify(p), id);
+  /* Lägger mynten i spelarens pung och svarar med kvittot */
+  const pay = (id, rows) => { const [p, receipt] = betala(pungOf(needProfile(id)), rows); setPung(id, p); return receipt; };
+  const profileRow = r => ({ id: r.id, name: r.name, jacket: r.jacket, hat: r.hat, ...lookOf(r.look), limits: r.limits ? JSON.parse(r.limits) : null, skill: r.skill ? JSON.parse(r.skill) : null, ...savedOf(r.saved), ...pungOf(r) });
   const passRow = r => ({ id: r.id, startedAt: r.started_at, plan: r.plan, kind: r.kind, minutes: r.minutes, seconds: r.seconds, steps: r.steps, reps: r.reps, moves: JSON.parse(r.moves), levelFrom: r.level_from, levelTo: r.level_to, paths: JSON.parse(r.paths), felt: r.felt, finished: r.finished === 1, journey: r.journey, input: r.input });
   const needProfile = id => sql('SELECT * FROM profiles WHERE id = ?').get(id) ?? (() => { throw new ApiError(404, 'Spelaren finns inte.'); })();
 
@@ -106,14 +114,25 @@ export function openDatabase(dir) {
       return profileRow(needProfile(Number(r.lastInsertRowid)));
     },
     changeProfile(id, b) {
-      const old = needProfile(id), name = 'name' in b ? cleanName(b.name) : old.name;
+      const old = needProfile(id), name = 'name' in b ? cleanName(b.name) : old.name, mine = andra(pungOf(old), b);
       if (this.profiles().some(p => p.id !== id && p.name.toLowerCase() === name.toLowerCase())) throw new ApiError(409, 'Det finns redan en spelare med det namnet.');
-      sql('UPDATE profiles SET name = ?, jacket = ?, hat = ?, look = ?, limits = ?, saved = ?, skill = ? WHERE id = ?').run(name,
+      if (typeof b.pal === 'string' && !farFolja(b.pal, mine)) fail('pal');
+      sql('UPDATE profiles SET name = ?, jacket = ?, hat = ?, look = ?, limits = ?, saved = ?, skill = ?, butik = ? WHERE id = ?').run(name,
         'jacket' in b ? match(b.jacket, COLOR, 'jacka') : old.jacket, 'hat' in b ? match(b.hat, COLOR, 'mössa') : old.hat, cleanLook(b, lookOf(old.look)),
-        'limits' in b ? cleanLimits(b.limits) : old.limits, cleanSaved(b, savedOf(old.saved)), 'skill' in b ? cleanSkill(b.skill) : old.skill, id);
+        'limits' in b ? cleanLimits(b.limits) : old.limits, cleanSaved(b, savedOf(old.saved)), 'skill' in b ? cleanSkill(b.skill) : old.skill, 'pa' in b || 'mal' in b ? JSON.stringify(mine) : old.butik, id);
       return profileRow(needProfile(id));
     },
     removeProfile(id) { needProfile(id); sql('DELETE FROM profiles WHERE id = ?').run(id); return { ok: true }; },
+
+    /* ---------- Butiken ----------
+       Priset kontrolleras och mynten dras här, i samma steg. */
+    buy(id, b) {
+      return together(() => {
+        const old = needProfile(id), saved = savedOf(old.saved); setPung(id, kop(pungOf(old), b.varor, saved.found));
+        if (b.varor.includes('drake')) sql('UPDATE profiles SET saved = ? WHERE id = ?').run(cleanSaved({ pal: 'drake' }, saved), id);      // draken följer med direkt
+        return profileRow(needProfile(id));
+      });
+    },
 
     /* ---------- Rundor ---------- */
     addRound(b) {
@@ -125,19 +144,20 @@ export function openDatabase(dir) {
       const total = int(b.total, 0, 3000, 'total');
       const round = [id, b.profileId, int(b.startedAt, 1.6e12, Date.now() + 864e5, 'startedAt'), match(b.mode, MODE, 'mode'), oneOf(b.input, ['kamera', 'tangent'], 'input'),
         int(b.score, 0, 1e6, 'score'), int(b.cleared, 0, total, 'cleared'), total, int(b.streak, 0, total, 'streak'), int(b.level, 1, 99, 'level'),
-        num(b.seconds, 0, 7200, 'seconds'), b.finished ? 1 : 0, JSON.stringify(typeof b.meta === 'object' && b.meta ? b.meta : {})];
+        num(b.seconds, 0, 7200, 'seconds'), b.finished ? 1 : 0];
+      const start = orNull(b.startniva, v => int(v, 1, 99, 'startniva')), coins = rader(b); round.push(JSON.stringify({ ...(typeof b.meta === 'object' && b.meta), ...(start && { startniva: start }), mynt: coins.reduce((s, r) => s + r[1], 0) }));
       const rows = b.obstacles.map((o, n) => [id, n, num(o.at, 0, 7200, 'at'), oneOf(o.type, ['low', 'high', 'block'], 'type'), match(o.kind, /^[a-zA-Z]{1,20}$/, 'kind'),
         num(o.speed, 0, 60, 'speed'), int(o.level, 1, 99, 'level'), o.ok ? 1 : 0, orNull(o.why, v => oneOf(v, WHY, 'why')), orNull(o.actionMs, v => int(v, -5000, 5000, 'actionMs')),
         orNull(o.peak, v => num(v, -5, 5, 'peak')), orNull(o.need, v => num(v, -5, 5, 'need')),
         orNull(o.curve, v => (Array.isArray(v) && v.length <= 200 ? JSON.stringify(v) : fail('curve')))]);
-      db.exec('BEGIN');
-      try {
+      // Mynten läggs till i samma steg som rundan. Därför betalas en runda som skickas igen aldrig två gånger.
+      const mynt = together(() => {
         sql('INSERT INTO rounds VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...round);
         const add = sql('INSERT INTO obstacles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
         for (const r of rows) add.run(...r);
-        db.exec('COMMIT');
-      } catch (e) { db.exec('ROLLBACK'); throw e; }
-      return this.placing(id);
+        return pay(b.profileId, coins);
+      });
+      return { ...this.placing(id), mynt };
     },
     /* Hur gick det? Placering bland alla rundor i samma läge, och om det var personligt rekord */
     placing(id) {
@@ -151,8 +171,8 @@ export function openDatabase(dir) {
     toplist(mode, scope, now = new Date()) {
       match(mode, MODE, 'mode'); oneOf(scope, ['alla', 'vecka'], 'scope');
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
-      return sql(`SELECT r.id, r.score, r.level, r.streak, r.started_at startedAt, p.id profileId, p.name, p.jacket, p.hat, p.look FROM rounds r JOIN profiles p ON p.id = r.profile_id
-        WHERE r.mode = ? AND r.input = 'kamera' AND r.finished = 1 AND r.score > 0 AND r.started_at >= ? ORDER BY r.score DESC, r.started_at LIMIT 10`).all(mode, scope === 'vecka' ? monday : 0).map(({ look, ...r }) => ({ ...r, ...lookOf(look) }));
+      return sql(`SELECT r.id, r.score, r.level, r.streak, r.started_at startedAt, json_extract(r.meta, '$.startniva') startniva, p.id profileId, p.name, p.jacket, p.hat, p.look, p.butik FROM rounds r JOIN profiles p ON p.id = r.profile_id
+        WHERE r.mode = ? AND r.input = 'kamera' AND r.finished = 1 AND r.score > 0 AND r.started_at >= ? ORDER BY r.score DESC, r.started_at LIMIT 10`).all(mode, scope === 'vecka' ? monday : 0).map(({ look, butik, ...r }) => ({ ...r, ...lookOf(look), pa: pungOf({ butik }).pa }));
     },
 
     /* ---------- Träningen för vuxna ----------
@@ -165,7 +185,7 @@ export function openDatabase(dir) {
       const { settings } = this.training(id), next = cleanSettings(b, settings, fail);
       sql('INSERT INTO training VALUES (?, ?) ON CONFLICT (profile_id) DO UPDATE SET settings = excluded.settings').run(id, JSON.stringify(next)); return next;
     },
-    addPass(b) { needProfile(int(b.profileId, 1, 1e9, 'profileId')); const p = cleanPass(b, fail); return { added: this.putPass(b.profileId, p) }; },
+    addPass(b) { needProfile(int(b.profileId, 1, 1e9, 'profileId')); const p = cleanPass(b, fail); return together(() => (this.putPass(b.profileId, p) ? { added: true, mynt: pay(b.profileId, passrader(p)) } : { added: false })); },
     /* Samma pass kan komma två gånger, från kön eller från en fil. Då ändras inget. */
     putPass(id, p) {
       return sql('INSERT OR IGNORE INTO passes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(p.id, id, p.startedAt, p.plan, p.kind, p.minutes, p.seconds, p.steps, p.reps, JSON.stringify(p.moves), p.levelFrom, p.levelTo, JSON.stringify(p.paths), p.felt, p.finished ? 1 : 0, p.journey, p.input).changes > 0;
