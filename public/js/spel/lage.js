@@ -1,7 +1,7 @@
 /* Läget just nu: figuren, rundan och kopplingen till gränssnittet.
    Alla delar av spelet läser och ändrar här, så de behöver inte känna till varandra. Inget ritas härifrån. */
 import { CONFIG } from '../config.js';
-import { Events } from '../rules.js';
+import { Events, Still } from '../rules.js';
 import { sound } from '../sound.js';
 import { calmMotion } from '../util.js';
 
@@ -17,11 +17,12 @@ export const game = { mode: null, planner: null, recorder: null, auto: true, byC
   curve: null, sprint: false,                                  // spelarens egen svårighet i Fjälltoppen, se svarighet.js. sprint = målet är passerat
   bosses: false, bossDue: 0, events: new Events([]), eventDue: null, heat: 0, met: new Set(), finds: [], findAt: 0, pace: 1, slowLeft: 0,
   tricks: [], spots: null, grind: null,                        // ramperna och räckena i skateboardvärlden, se bradan/
+  still: new Still(),                                          // har spelaren tröttnat och slutat röra sig?
   gifts: null, magnet: null, shield: false,                    // frågebubblorna och det som var i dem, se gavor/
   scene: null,                                                 // det som har tagit över banan just nu, se scener/scen.js
   get boss() { return this.scene?.key === 'boss' ? this.scene.rules : null; }, get chase() { return this.scene?.key === 'jakt' ? this.scene.rules : null; }, get bonus() { return this.scene?.key === 'bonus' ? this.scene.rules : null; }, get track() { return this.scene?.key === 'egen' ? this.scene.rules : null; } };
 /* Kopplas till gränssnittet i ui/hud.js och ui/runda.js. say = stor text en kort stund. scene = något har hänt i scenen. */
-export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, scene() {}, say() {}, news() {}, find() {}, medal() {}, nice() {}, gift() {} };
+export const on = { score() {}, clear() {}, crash() {}, level() {}, heart() {}, end() {}, star() {}, ready() {}, power() {}, ride() {}, scene() {}, say() {}, news() {}, find() {}, medal() {}, nice() {}, gift() {}, away() {} };
 
 /* Svårigheten just nu, eller om ahead sekunder. Nivån står still under en scen, men kurvan för spelaren räknas i hela speltiden. */
 export const difficulty = (ahead = 0) => game.mode.at(game.clock + ahead, game.curve?.at(game.time + ahead));
@@ -40,6 +41,8 @@ export const canHeal = () => game.hearts < game.mode.hearts && !(game.curve && g
 export function heal() { if (!canHeal()) return false; game.hearts++; on.heart(); on.score(); return true; }
 /* Ett hjärta mindre, när en scen har vunnit över spelaren. Efteråt är man skyddad en stund, precis som efter en krock. */
 export function hurt() { const g = game; g.streak = 0; g.heartCount = 0; player.stumble = 1; g.shake = 1; if (g.mode.climb) { g.hearts--; g.safeUntil = g.time + difficulty().guard; } on.crash(); on.score(); }
+/* En miss, och hur många hjärtan den kostade. Har spelaren slutat röra sig får hen tillbaka dem, och gränssnittet frågar om någon är kvar. */
+export function stillMissing(lost = 0) { const g = game, back = g.byCamera && !g.auto ? g.still.miss(g.time, lost) : null; if (back === null) return; g.hearts = Math.min(g.mode.hearts || g.hearts, g.hearts + back); on.score(); on.away(); }
 export function cheer() { if (!calmMotion.matches) player.spin = 1; }
 export const shake = v => { game.shake = Math.max(game.shake, v); };
 /* Bilden rycker framåt ett ögonblick, när något stort händer */

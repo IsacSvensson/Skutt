@@ -13,7 +13,7 @@ import { giveStar, drawPowers, BALL_Z } from './krafter.js';
 import { Gifts } from './gavor/regler.js';
 import { drawGifts, moveGifts, openGift, popShield, resetGifts } from './gavor/gavor.js';
 import { isGiant, quake } from './gavor/jatte.js';
-import { player, game, on, addEnergy, cheer, cruise, difficulty, freeBody, heal, punch, shake, slowDown } from './spel/lage.js';
+import { player, game, on, addEnergy, cheer, cruise, difficulty, freeBody, heal, punch, shake, slowDown, stillMissing } from './spel/lage.js';
 import { addRow, clearAhead, missed, placeRow } from './spel/hinder.js';
 import { endScene, moveScene, startScene } from './scener/scener.js';
 import { addTrick, drawTricks, hopOnBoard, moveBoard, moveTricks, nudge, resetTricks, skating, startManual, trickCue, trickDue } from './bradan/brada.js';
@@ -40,7 +40,7 @@ export function resetRound({ key = 'tid-90-lagom', auto = false, demo = false, l
   Object.assign(g, { mode, auto, curve, sprint: false, planner: new Planner(), recorder: auto ? null : new Recorder(limits), rows: [], time: 0, left: mode.seconds, speed: d.speed, nextZ: -d.speed * 3.4, level: 1, dist: 0,
     score: 0, streak: 0, best: 0, cleared: 0, total: 0, hearts: mode.hearts, heartCount: 0, safeUntil: 0, waiting: false, shake: 0, punch: 0, demo, stars: [], energy: 0, power: null, ride: null,
     tally: { stars: 0, starsTotal: 0, hands: 0, handsTotal: 0, flyga: 0, snoboll: 0, aka: 0, waits: [], rides: [], tries: [], handMiss: [], bosses: [], chases: [], bonuses: [], tracks: [], finds: [], gifts: [], tricks: [], paths: [] },
-    readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, bossDue: 0, events: new Events(used, bosses, lastFirst, Math.random, start), eventDue: null, heat, met: new Set(), finds: [...finds], findAt: CONFIG.finds.first, pace: 1, slowLeft: 0, gifts: new Gifts(), magnet: null, shield: false }); resetGifts();
+    readyAt: 0, calmAt: 0, clock: 0, bosses: bosses && mode.climb && !auto, bossDue: 0, events: new Events(used, bosses, lastFirst, Math.random, start), eventDue: null, heat, met: new Set(), finds: [...finds], findAt: CONFIG.finds.first, pace: 1, slowLeft: 0, gifts: new Gifts(), magnet: null, shield: false }); g.still.reset(); resetGifts();
   Object.assign(player, { lane, airT: -1, duckKey: false, duckCam: false, duckUntil: 0, stumble: 0, lastAir: -9, lastDuck: -9, lastHop: -9, fly: 0, land: 0, spin: 0, handAt: [-9, -9], big: false }, freeBody());
   g.planner.lane = lane; g.planner.maybe = [lane]; resetTricks();
   setTheme(mode.climb && !auto ? env.themes[0] : env.start);
@@ -163,8 +163,8 @@ function crashed(row) {
   const hit = row.blocked.includes(player.lane);
   row.items.filter(o => { const k = kinds[o.userData.kind]; return !k.flat && (k.type !== 'block' || (hit && Math.abs(o.userData.x - CONFIG.laneX[player.lane]) < 0.1)) && !(hit && k.type !== 'block'); }).forEach(o => { o.visible = false; shatter(o, 16, 6); });
   // Direkt efter en krock är man skyddad en stund, så att en miss aldrig kostar två hjärtan
-  if (g.mode.climb && g.time > g.safeUntil) { g.hearts--; g.safeUntil = g.time + difficulty().guard; }
-  on.crash(); on.score();
+  const lost = g.mode.climb && g.time > g.safeUntil ? 1 : 0; if (lost) { g.hearts--; g.safeUntil = g.time + difficulty().guard; }
+  on.crash(); on.score(); stillMissing(lost);
 }
 
 /* En ny nivå: nytt ljus, och kanske en boss eller något annat som väntar */
@@ -217,8 +217,8 @@ function movePlayer(dt) {
   p.land = Math.max(0, p.land - dt * 4.5); p.spin = Math.max(0, p.spin - dt * 1.7);
   p.y = Math.max(p.lift, p.airT >= 0 ? arc(p.airT, { HEIGHT, from }) : 0) + p.fly * 3.9;
   const ducking = (p.duckKey || p.duckCam || g.time < p.duckUntil) && p.airT < 0 && p.fly < 0.3; if (ducking) p.lastDuck = g.time;
-  p.duck += ((ducking ? 1 : 0) - p.duck) * damp(16, dt);
-  const before = p.x; p.x += (CONFIG.laneX[p.lane] - p.x) * damp(11, dt); p.vx = (p.x - before) / dt;
+  p.duck += ((ducking ? 1 : 0) - p.duck) * damp(CONFIG.move.duck, dt);
+  const before = p.x; p.x += (CONFIG.laneX[p.lane] - p.x) * damp(CONFIG.move.lane, dt); p.vx = (p.x - before) / dt;
   p.stumble = Math.max(0, p.stumble - dt * 1.5); g.shake = Math.max(0, g.shake - dt * 2.6);
 }
 

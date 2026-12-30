@@ -36,26 +36,29 @@ Varje ändring i `main` testas, byggs och publiceras av `.github/workflows/pages
 
 Bygg själv med `npm ci && npm run vendor && npm run static`. Mappen `dist/` går att lägga på vilken webbplats med HTTPS som helst.
 
-## Egen server: installera på Docker-VM:en
+## Egen server: installera med Docker
 
-VM:en räcker som den är (2 kärnor, 2 GB). Kroppsspårning och grafik körs på datorn ni spelar på. Containern använde cirka 20 MB minne i test och är begränsad till 256 MB. Bygget behöver internet, men sedan klarar sig spelet utan.
+En liten dator eller virtuell maskin räcker (2 kärnor, 2 GB). Kroppsspårning och grafik körs på datorn ni spelar på. Containern använde cirka 20 MB minne i test och är begränsad till 256 MB. Bygget behöver internet, men sedan klarar sig spelet utan.
 
-**1. Kopiera koden.** På laptopen, i en klon av repot:
+Byt `<användare>` och `<serverns-ip>` mot era egna i kommandona nedan.
+
+**1. Kopiera koden.** På er egen dator, i en klon av repot:
 
 ```powershell
 git fetch origin
 git archive --format=zip -o snospurten.zip origin/main
-scp snospurten.zip isac@192.168.50.12:/tmp/
+scp snospurten.zip "<användare>@<serverns-ip>:/tmp/"
 ```
 
-**2. Packa upp och ställ in.** På VM:en:
+**2. Packa upp och ställ in.** På servern:
 
 ```bash
-sudo install -d -o isac -g isac /opt/apps/snospurten
-cd /opt/apps/snospurten
+sudo install -d -o "$USER" -g "$(id -gn)" /opt/snospurten
+cd /opt/snospurten
 unzip -o /tmp/snospurten.zip
 mkdir -p data                        # måste ägas av uid 1000
 cp -n .env.example .env && chmod 600 .env
+nano .env                            # fyll i serverns namn och IP-adress
 sudo ss -ltnp '( sport = :443 or sport = :80 )'
 ```
 
@@ -72,13 +75,13 @@ docker compose ps                    # ska visa "healthy" efter en halv minut
 **4. Installera rotcertifikatet** en gång på varje dator ni spelar på. Webbläsare släpper bara fram kameran på sidor med betrodd HTTPS. I PowerShell på Windows:
 
 ```powershell
-scp isac@192.168.50.12:/opt/apps/snospurten/secrets/ca/snospurten-rot.crt .
+scp "<användare>@<serverns-ip>:/opt/snospurten/secrets/ca/snospurten-rot.crt" .
 Import-Certificate -FilePath .\snospurten-rot.crt -CertStoreLocation Cert:\CurrentUser\Root
 ```
 
 Svara Ja på frågan och starta om webbläsaren. Certifikatet gäller bara för namnet och IP-adressen i `.env`, så det kan inte användas för andra webbplatser.
 
-**5. Spela.** Öppna <https://192.168.50.12> eller, om namnet går att slå upp hemma, <https://docker.home.arpa>.
+**5. Spela.** Öppna `https://` följt av serverns IP-adress eller, om namnet går att slå upp hemma, namnet i `.env`.
 
 Spelet har ingen inloggning. Alla i hemnätet kan spela, öppna föräldrasidan och ta bort spelare. Öppna det därför inte mot internet.
 
@@ -89,7 +92,7 @@ Spelet har ingen inloggning. Alla i hemnätet kan spela, öppna föräldrasidan 
 | Uppdatera | Steg 1, `unzip -o` och `docker compose up -d --build`. `data/`, `secrets/` och `.env` ligger inte i zipfilen och lämnas orörda. |
 | Loggar | `docker compose logs -f` |
 | Övervakning | Lägg checkens adress i `HC_PING_URL`. Period 5 minuter, grace 10 minuter. Den larmar även om databaskopian misslyckas eller certifikatet snart går ut. |
-| Säkerhetskopia | En databaskopia per dag i `data/backup/`, de sju senaste sparas. Mappen följer med i Proxmox-backupen. |
+| Säkerhetskopia | En databaskopia per dag i `data/backup/`, de sju senaste sparas. Kopiera gärna mappen till en annan dator också. |
 | Förnya certifikatet | `bash skapa-certifikat.sh` inom 820 dagar. Det nya börjar gälla inom en timme. Datorerna behöver inte göras om. |
 
 Återställa en kopia:
@@ -146,7 +149,7 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 | TV-spel | 2D-läget | Allt blir ett plattformsspel från sidan, med gropar, monster och frågetecken |
 | Musik | Taktbanan | Kliver till plattorna i takt, så att man spelar en låt, och avslutar med ett trumsolo |
 | Skateboard | Skateparken | Hoppar från ramper, lutar emot på räcken, gör manual på ett ben och flyger över poolen från jätterampen |
-| Halloween | Kyrkogården | Kliver förbi öppna gravar, hoppar över händer och lyfter lyktan med handen för att skrämma bort spöken. Vägen ut går genom gapet på en jätteskalle |
+| Halloween | Kyrkogården | Kliver förbi öppna gravar, hoppar över händer och lyfter lyktan med handen för att skrämma bort spöken. Den som går rakt i en grav förlorar ett hjärta, men högst ett per besök och aldrig det sista. Vägen ut går genom gapet på en jätteskalle |
 
 **Slumpad ordning.** Mellan bossarna kommer egna banor, jakter och bonusbanor i slumpad ordning. Den första kommer alltid på nivå 2, samma sak kommer aldrig tre gånger i rad och ibland är en nivå utan händelse. Från nivå 3 blir det ofta ett vägskäl: två portar växer upp, bilder visar vad som väntar bakom dem, och man väljer genom att ställa sig till vänster eller höger. Den som står kvar i mitten får en av dem. Nivåns klocka står still under tiden.
 
@@ -191,12 +194,15 @@ Tangenter: pilar eller WASD, mellanslag hoppar, 1–3 startar superkrafterna, vi
 |---|---|
 | Kameran släpps inte fram | Adressen ska börja med `https://` och sidan ska inte visa någon certifikatvarning. Se steg 4. |
 | Hopp och kliv registreras sent | Spelet provar första gången om grafikkortet eller processorn följer kroppen snabbast, medan spelaren står framför kameran. Stäng andra program och låt datorn sitta i laddaren. Rensas webbplatsens data provas båda igen. |
-| Barnet går för nära skärmen | Spelet följer med och säger "Backa lite!". En tejpbit eller matta på golvet hjälper. |
+| Barnet går för nära skärmen | Spelet följer med, och säger "Backa lite!" om barnet börjar missa. En tejpbit eller matta på golvet hjälper. |
 | Hopp missas | Föräldrasidan visar om de är för små eller för sena. Sänk gränsen eller gör om övningen. |
-| Spelet reagerar sent | Mer ljus i rummet, och stäng andra tunga program. Bilder per sekund syns under kamerabilden. |
+| Spelet reagerar sent | Mer ljus i rummet, och stäng andra tunga program. Bilder per sekund syns under kamerabilden. Under 10 är långsamt. Finns det en snabbare dator hemma, spela på den. |
+| "Är du kvar?" | Spelet har pausat för att barnet missade flera hinder utan att röra sig. Hjärtana som gick åt är tillbaka. Håll upp båda händerna för att fortsätta. |
 | "Kliv in i bild" | Backa, eller vinkla kameran så att hela överkroppen syns. |
 
 ## Förbättra spelet med loggen
+
+Spelar flera barn samtidigt på olika datorer behöver de varsin spelare. Annars blandas rundorna ihop, och svårigheten passar ingen av dem.
 
 Föräldrasidan har en knapp som laddar ned loggen: varje runda, varje hinder och hur kroppen rörde sig runt missarna. För varje försök att starta en superkraft sparas också hur mycket ben och händer rörde sig och om de syntes i bild. Smeknamn och bilder är inte med. Lägg inte filen i git.
 
@@ -223,6 +229,7 @@ node test/webb/musik.mjs
 node test/webb/skate.mjs              # ramper, räcken och manual
 node test/webb/halloween.mjs          # lyktan mot spökena och demondinosaurien
 node test/webb/nara.mjs
+node test/webb/kvar.mjs               # barnet tröttnar mitt i rundan
 node test/webb/kamera.mjs
 node test/webb/sparning.mjs           # kroppsspårningen i en egen tråd, och valet mellan grafikkort och processor
 node test/webb/avbrott.mjs            # ur bild mitt i en bana, MILJO= byter värld

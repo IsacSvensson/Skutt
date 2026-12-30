@@ -5,7 +5,7 @@ import { CONFIG } from './config.js';
 import { $, clamp, mix, store } from './util.js';
 import { PoseReader, measure } from './reader.js';
 import { startPose } from './kropp.js';
-import { Trial, doubtful, patience } from './sparval.js';
+import { Pace, RETRIES, Trial, doubtful, patience } from './sparval.js';
 
 export const video = $('video'), pipCanvas = $('kamera'), pip = pipCanvas.getContext('2d');
 
@@ -68,11 +68,11 @@ class PoseThread {
   close() { this.worker.terminate(); }
 }
 
-/* Valet från förra gången: { version, val, ms }. En ny version av spelet provar igen. */
-const choice = { get() { try { const c = JSON.parse(store.get('sparning')); return c?.version === CONFIG.version && ['GPU', 'CPU'].includes(c.val) ? c : null; } catch { return null; } }, set(val, ms) { store.set('sparning', JSON.stringify({ version: CONFIG.version, val, ms })); }, forget() { store.set('sparning', null); } };
+/* Valet från förra gången: { version, val, ms, osaker }. En ny version av spelet provar igen. osaker = så många prov i rad där den ena inte såg någon. */
+const choice = { get() { try { const c = JSON.parse(store.get('sparning')); return c?.version === CONFIG.version && ['GPU', 'CPU'].includes(c.val) ? c : null; } catch { return null; } }, set(val, ms, osaker = 0) { store.set('sparning', JSON.stringify({ version: CONFIG.version, val, ms, osaker })); }, forget() { store.set('sparning', null); } };
 
 /* Laddar kroppsspårningen: i en egen tråd, eller på sidan om det inte går. thread = false när datorn ritar utan grafikkort, för då räcker processorn inte till båda på en gång. */
-let stops = 0;                             // så många gånger tråden har stannat mitt i spelet
+let stops = 0, unsure = 0;                 // så många gånger tråden har stannat mitt i spelet, och så många prov i rad som har varit osäkra
 export async function loadTracker(onProgress, thread = true) {
   if (tracker.landmarker && doubt >= 0) return;
   if (tracker.landmarker) { tracker.landmarker.close(); tracker.landmarker = null; }      // valet höll inte, så båda provas igen
@@ -82,7 +82,7 @@ export async function loadTracker(onProgress, thread = true) {
   tracker.wasmBytes = wasmBytes; tracker.modelBytes = modelBytes;
   onProgress(1);
 
-  let pose = null; const old = choice.get();
+  let pose = null; const last = choice.get(), old = last?.osaker > 0 && last.osaker < RETRIES ? null : last; unsure = last?.osaker ?? 0;
   if (thread && stops < 2) try { pose = await PoseThread.start(CONFIG.mediapipe, wasmBytes, modelBytes, old?.val === 'CPU' ? ['CPU', 'GPU'] : ['GPU', 'CPU'], !old); } catch (e) { console.info('Spårningen gick inte att starta i en egen tråd.', e); }
   if (pose && !old && pose.names.length < 2) choice.set(pose.use, {});                    // bara en fungerar här
   const own = pose ?? await startPose(CONFIG.mediapipe, wasmBytes, modelBytes, ['GPU', 'CPU']);
@@ -107,7 +107,7 @@ export async function openCamera() {
     }[e.name] ?? `Kameran gick inte att starta (${e.name}).`;
     throw Object.assign(new Error(text), { cause: e });
   }
-  video.srcObject = tracker.stream;
+  video.srcObject = tracker.stream; pace.reset();
   // Om kameran dras ur mitt i spelet
   tracker.stream.getVideoTracks()[0].addEventListener('ended', () => {
     closeCamera();
@@ -129,6 +129,9 @@ export function closeCamera() {
    waiting = ett svar dröjer just nu, slow = det tar för lång tid i genomsnitt. */
 const LATE = 100;                          // ms
 export const crowded = { get waiting() { const a = tracker.landmarker?.asked; return !!a && performance.now() - a.at > LATE; }, get slow() { return tracker.thread && !!tracker.stream && !tracker.trial && tracker.cost > patience(tracker.tried, tracker.delegate); } };
+
+/* Hur ofta spelet ritar när spårningen är för långsam, se sparval.js */
+export const pace = new Pace();
 
 /* Körs varje bildruta, men analyserar bara nya videobilder. */
 let lastTrack = 0, frames = 0, doubt = 0;   // frames = bilder i spelet sedan förra svaret, doubt = så många ms spårningen har gått ovanligt långsamt
@@ -171,7 +174,9 @@ function weigh(seen, ms, since) {
   const t = tracker, lm = t.landmarker;
   if (t.trial) {
     const res = since < 2000 ? t.trial.add({ seen, ms, frame: since / 1000 / Math.max(1, frames) }) : null; lm.use = t.delegate = t.trial.use; if (!res) return;
-    t.trial = null; t.tried = res.ms; t.delegate = res.val; t.cost = res.ms[res.val]; lm.keep(res.val); choice.set(res.val, res.ms); console.info(`Kroppsspårningen använder ${res.val}.`, res.ms);
+    t.trial = null; t.tried = res.ms; t.delegate = res.val; t.cost = res.ms[res.val]; lm.keep(res.val);
+    unsure = Object.keys(res.ms).length < lm.names.length ? unsure + 1 : 0; choice.set(res.val, res.ms, unsure); if (unsure && unsure < RETRIES) doubt = -1;      // den andra såg ingen, så båda provas igen nästa gång kameran startas
+    console.info(`Kroppsspårningen använder ${res.val}.`, res.ms);
   } else if (t.tried && doubt >= 0) { doubt = doubtful(t.tried, t.delegate, t.cost) ? doubt + since : 0; if (doubt > 8000) { doubt = -1; choice.forget(); } }
 }
 

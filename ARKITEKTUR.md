@@ -32,7 +32,7 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `api.js`, `recorder.js` | Det som sparas och loggas. Den statiska versionen har egna varianter i `statisk/`. |
 | `tracker.js`, `reader.js`, `recorder.js` | Kameran, rörelsetolkningen och loggen |
 | `kroppstrad.js`, `kropp.js` | MediaPipe i en egen tråd, så att spelet kan rita medan kamerabilden tolkas. Går tråden inte att starta sköter sidan det själv. |
-| `sparval.js` | Provar grafikkortet mot processorn på spelaren framför kameran och väljer det som är snabbast utan att bilden hackar |
+| `sparval.js` | Provar grafikkortet mot processorn på spelaren framför kameran och väljer det som är snabbast utan att bilden hackar. Ser den ena ingen provas båda igen nästa gång kameran startas, högst tre gånger. Här bestäms också hur ofta spelet ritar (`Pace`) |
 | `scener/` | Det som tar över banan en stund: boss, jakt, bonusbana och vägskäl |
 | `egna/` | Världarnas egna banor: Slalombacken, Lianerna, Geléhoppet, 2D-läget, Taktbanan, Skateparken och Kyrkogården |
 | `bradan/` | Skateboarden: reglerna för ramper, räcken och manual, brädan och hur figuren står på den |
@@ -95,6 +95,11 @@ Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stä
 - **Hela bilden ändras på ett ställe,** `bild.look` i `grafik/bild.js`: färgton per tema, värmedaller, fartlinjer, frost, rutor och mörker.
 - **Partiklar** skrivs en gång och räknas sedan av grafikkortet, i två ritanrop oavsett antal. Använd `spray()`.
 - **Kvaliteten anpassar sig.** `grafik/kvalitet.js` sänker upplösning, skuggor och glöd när datorn inte hinner med, och höjer bara igen i menyn. Spelet startar på lägsta nivån när det saknas ett riktigt grafikkort.
+- **Rörelserna går före bilden.** Är spårningen för långsam fast bilden är på lägsta nivån ritar spelet 30 bilder i sekunden, och sedan 20. Det första steget gäller så länge spårningen är långsam, och det andra blir kvar bara om spårningen blir minst 15 procent snabbare. Reglerna räknas lika ofta som förut. Loggen visar i `ritning` vad som provades och i `drawFps` hur många bilder som ritades.
+- **Långsam spårning har egna regler.** Går det mer än `pose.SLOW` sekunder mellan kamerabilderna räcker en bild för en duckning, och ett kliv ut från mitten förutses. Loggen räknar förutsedda kliv i `earlySteps` och de som togs tillbaka i `falseSteps`. Blir de många, höj `STEP_SPEED`.
+- **Normalläget tål feltolkade bilder.** Är kroppen kortare än `calibration.MIN_BODY` flyttas inte normalläget, varken i 3-2-1 eller mitt i rundan. Annars krymper kroppslängden, och då känns inga rörelser igen.
+- **Någon ställer sig framför.** Då flyttas normalläget till den personen. Det gamla ligger kvar i `reader.before` i `pose.MEMO` sekunder och gäller direkt när spelaren syns där igen. Rygglängden skiljer det från en duckning. Loggen räknar i `tillbaka`.
+- **Barnet tröttnar.** `Still` i `rules.js` märker när spelaren missar flera gånger utan att röra sig. Då får hen tillbaka hjärtana, och spelet pausar med "Är du kvar?", så att svårigheten inte sänks. Loggen räknar i `kvar`. Nya sorters missar ska gå genom `stillMissing()` i `spel/lage.js`.
 - **Sektioner långt bort ritas med grövre former** (`detailOf`), och omgivningen är fem sektioner som flyttas fram i stället för att byggas nya.
 
 ## Minne och hack
@@ -107,7 +112,7 @@ Kameran ger hopp, duckning, tre filer, en uppsträckt hand och löpning på stä
 
 - Inget stort på skärmen får blinka fler än tre gånger i sekunden. Portarnas ljussken är en enda mjuk toning och visas inte alls när datorn är inställd på mindre rörelse.
 - Signaler ska gå att läsa från två meter och visas i god tid. Marginalerna finns i `cue` och `hit` i `config.js`.
-- Ingen kan förlora i en bonusbana, en egen bana eller ett vägskäl. I en jakt förlorar man ett hjärta bara om man står still.
+- Ingen kan förlora i en bonusbana, en egen bana eller ett vägskäl. Kyrkogården får ta ett hjärta, för en öppen grav som inte gör något känns konstig, men högst ett per besök och aldrig det sista. I en jakt förlorar man ett hjärta bara om man står still.
 
 ## Lägga till något nytt
 

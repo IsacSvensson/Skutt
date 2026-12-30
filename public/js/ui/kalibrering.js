@@ -115,7 +115,7 @@ $('kalibreraOm').onclick = $('pausKalibrera').onclick = recalibrate;
 /* ---------- Det kameran ser ---------- */
 /* Loggar ett försök till superkraft. used = kraften, eller null om den aldrig användes. */
 export function endTry(used) { if (game.tally.tries.length < 8) game.tally.tries.push(powers.summary(used)); powers.reset(); }
-let toldAt = 0;
+let toldAt = 0, known = 0;       // known = missarna som inte berodde på att barnet stod för nära
 camera.seen = (m, dt, move, world) => {
   if (ui.mode === 'kalibrering') calibration.seen(m, dt); else if (traning.on) return traning.seen(dt);
   if (move && ui.mode === 'spel' && game.byCamera) { if (round.counting > 0 || game.waiting) settleBody(m); else play(m, dt, move); }
@@ -125,7 +125,9 @@ function play(m, dt, move) {
   m.hands.forEach((up, i) => { if (up) player.handAt[i] = game.time; });
   if (game.scene?.running && runner.add(m, dt)) runStep();
   if (powerReady()) { const name = powers.update(m, dt, move.laneChanged || move.ducking, skating()); if (name && usePower(name)) endTry(name); else if (name) { powers.held = 0; powers.steps = []; } }
-  if (reader.close && performance.now() - toldAt > CONFIG.pose.CLOSE_EVERY * 1000) { toldAt = performance.now(); round.tooClose++; flashText('Backa lite!'); voice.say('Backa lite'); }
+  const misses = game.total - game.cleared; if (!reader.close || misses < known) known = misses;
+  if (misses > known && performance.now() - toldAt > CONFIG.pose.CLOSE_EVERY * 1000) { toldAt = performance.now(); known = misses; round.tooClose++; flashText('Backa lite!'); voice.say('Backa lite'); }
+  game.still.see(m.x * m.aspect / reader.home, m.y / reader.home, game.time, !!m.knee || m.hands.some(Boolean));
   if (move.jumped) jump();
   const held = !!(game.grind || game.scene?.slides); if (skating()) balance(m, dt, held); if (move.laneChanged || (slid && !held)) setLane(move.lane); slid = held;       // efter räcket står figuren där barnet står
   player.duckCam = move.ducking;

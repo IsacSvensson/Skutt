@@ -1,5 +1,5 @@
 /* Kyrkogården: halloweenvärldens egen bana. Figuren går vilse bland gravarna med en lykta i handen. Gravarna gapar i två av filerna, händer sträcker sig upp ur jorden
-   och nät hänger över vägen. Spökena skrämmer man bort genom att lyfta lyktan. Längs vägen reser sig de döda, och enda vägen ut går genom gapet på en jätteskalle. */
+   och nät hänger över vägen. Den som går rakt i en grav förlorar ett hjärta, men högst ett per besök och aldrig det sista. Spökena skrämmer man bort genom att lyfta lyktan. Längs vägen reser sig de döda, och enda vägen ut går genom gapet på en jätteskalle. */
 import { CONFIG } from '../config.js';
 import { calmMotion, clamp, damp, smooth } from '../util.js';
 import { sound } from '../sound.js';
@@ -9,8 +9,9 @@ import { coffin, G, ghost, hand, hash, lantern, skeleton, skull, tomb, zombie } 
 import { spray } from '../grafik/partiklar.js';
 import { shot } from '../grafik/tagning.js';
 import { lay, many, put } from '../grafik/mangd.js';
+import { popShield } from '../gavor/gavor.js';
 import { ring } from '../effekter.js';
-import { game, on, player, punch, shake } from '../spel/lage.js';
+import { game, hurt, on, player, punch, shake } from '../spel/lage.js';
 import { handAt } from '../avatar.js';
 import { OwnTrack } from './bana.js';
 import { Props } from './delar.js';
@@ -35,12 +36,12 @@ function make() {
   const flame = glowing('#ffb347', 0.5), pool = glowing('#ff9a3c', 0.3), body = build([...onto(lantern('#ffd23a'), [0, -0.27, 0], O, 0.62), [limb([[-0.06, -0.14, 0], [0, 0.02, 0], [0.06, -0.14, 0]], 0.012, 5), G.iron]]);
   const dead = build(zombie({ shirt: '#6f7fa2' })), bones = build([...onto(coffin({ open: 0.9 }), [0, 0, -0.25], O, 1.05), ...onto(skeleton({ few: true }), [0, 0, 0.1], O, 1.05)]);
   return { pits: [many(pit(false), 24, { shadow: false }), many(pit(true), 24, { shadow: false })], spooks: many(build(onto(ghost({ eye: '#ff3420' }), O, O, 1.35)), 8, { shadow: false }), dead: many(coarse(dead, 0.09), 22), boxes: many(coarse(bones, 0.09), 10), gate: new Mesh(gate, matte),
-    lamp: mark(new Mesh(body, matte)), shine: mark(new Mesh(halo(1, false), flame)), pool: mark(new Mesh(halo(2.6, true), pool)) };
+    grab: mark(new Mesh(build([...onto(hand('#b4d088'), [-0.24, 0, 0.1], [0.25, 0.5, -0.3], 1.7), ...onto(hand('#b4d088'), [0.26, -0.12, -0.05], [0.15, -0.6, 0.35], 1.5)]), matte)), lamp: mark(new Mesh(body, matte)), shine: mark(new Mesh(halo(1, false), flame)), pool: mark(new Mesh(halo(2.6, true), pool)) };
 }
 
 export class Kyrkogard extends OwnTrack {
   static warm() { return (kit ??= make()); }
-  props = new Props(); light = 0; beat = 0; hold = new THREE.Vector3();
+  props = new Props(); grab = 9; bitten = false; light = 0; beat = 0; hold = new THREE.Vector3();
   shots() { return WALK; }
 
   build() {
@@ -55,7 +56,7 @@ export class Kyrkogard extends OwnTrack {
     // De döda står på rad längs vägen och reser sig när figuren kommer
     for (let n = 0, t = 1.2; t < f.length - 2; n++, t += 0.8) { const s = n % 2 ? 1 : -1; this.dead.push({ x: s * (4.5 + 1.1 * hash(n)), z: this.at(t) + hash(n + 5), s, h: hash(n + 9), up: 0, box: n % 4 === 2 }); }
     for (const m of [k.dead, k.boxes]) m.count = 0; k.spooks.count = this.spooks.length;
-    k.gate.position.set(0, 0, this.at(f.gate) - 0.3); this.root.add(...k.pits, k.spooks, k.dead, k.boxes, k.gate); this.root.parent.add(k.lamp, k.shine, k.pool);
+    k.gate.position.set(0, 0, this.at(f.gate) - 0.3); this.root.add(...k.pits, k.spooks, k.dead, k.boxes, k.gate); this.root.parent.add(k.grab, k.lamp, k.shine, k.pool); k.grab.visible = false;
     spray({ x: player.x, y: 0.4, z: 0, n: 26, shape: 'moln', color: env.dust, area: 1.2, speed: [1, 5], up: [0.5, 2], size: [0.6, 1.3], life: 1.1, gravity: 1, alpha: 0.7 });
   }
 
@@ -67,9 +68,20 @@ export class Kyrkogard extends OwnTrack {
     if (i.kind === 'gap') { sound.whoosh(); punch(0.9); shake(0.4); ring(player.x, ['#ffd23a', '#ffffff'], 30, 8); on.say('Ute!', 1300); }
   }
   miss(i) {
-    this.chain = 0; sound.step();
+    this.chain = 0;
+    if (i.kind === 'grav') return this.fallen();
+    player.stumble = 0.6; sound.thud(); if (i.kind !== 'gap') shake(0.35);
+    if (i.kind === 'hander' || i.kind === 'nat') spray({ x: player.x, y: i.kind === 'nat' ? 1.5 : 0.3, z: 0, n: 18, shape: ['moln', 'prick'], color: i.kind === 'nat' ? MIST : EARTH, area: 0.5, speed: [1, 4], up: [0.5, 2.5], size: [0.2, 0.5], life: 0.7, gravity: 4, alpha: 0.7 });
     if (i.kind === 'spoke') { i.spook.through = true; sound.vocal('o', 210, { to: 88, len: 0.9, vol: 0.28, rough: 0.8, room: 0.7 }); spray({ x: player.x, y: 1, z: 0, n: 16, shape: 'moln', color: MIST, area: 0.6, speed: 2, up: 1, size: [0.4, 0.9], life: 0.8, gravity: 0, alpha: 0.5 }); }
-    if (i.kind === 'gap') { shake(0.4); sound.thud(); }
+    if (i.kind === 'gap') { shake(0.4); }
+  }
+  /* Rakt ned i en grav: figuren snubblar och någon griper tag. Skölden tar smällen, precis som på banan. Svarar med 1 om det kostade ett hjärta. */
+  fallen() {
+    const g = game, first = !this.bitten; this.grab = 0; player.stumble = 1; shake(0.7); sound.thud(); sound.vocal('a', 150, { to: 70, len: 0.7, vol: 0.26, rough: 0.9, room: 0.6 });
+    spray({ x: player.x, y: 0.1, z: 0, n: 26, shape: ['moln', 'prick'], color: EARTH, area: 0.6, speed: [1, 4], up: [1, 4], size: [0.25, 0.6], life: 0.8, gravity: 6 });
+    if (!first) return 0; if (g.shield) { this.bitten = true; popShield(); return 0; }
+    if (!g.mode.climb || g.hearts < 2) return 0;
+    this.bitten = true; hurt(); on.say('Akta gravarna!', 1400); return 1;
   }
 
   carry(dt, p) {
@@ -96,10 +108,12 @@ export class Kyrkogard extends OwnTrack {
       if (d.box) put(k.boxes, b++, d.x * 1.1, 0, d.z, { ry: turn * 0.8, rz: 0.03 * Math.sin(t * 9) * (away < 12 ? 1 : 0), s: 1.1 }); else put(k.dead, a++, d.x - d.s * 0.7 * u * (away < 9 ? smooth(9, 2, away) : 0), -1.75 * (1 - u) - 0.05, d.z, { rx: 0.1 + 0.5 * (1 - u), ry: turn, rz: sway, s: 1.12 + 0.12 * d.h });
     }
     k.dead.count = a; k.boxes.count = b; k.dead.instanceMatrix.needsUpdate = k.boxes.instanceMatrix.needsUpdate = true; k.gate.visible = f.ahead(f.gate) > -9;
+    // Händerna skjuter upp, håller kvar ett ögonblick och följer sedan med graven bakåt
+    const G1 = k.grab, h = this.grab += dt; G1.visible = h < 1.1; if (G1.visible) { if (h < 0.4) G1.position.set(player.x, 0, 0.3); else G1.position.z += f.speed * dt; G1.position.y = -1.2 * (1 - smooth(0, 0.12, h)) - 1.2 * smooth(0.7, 1.1, h); G1.rotation.z = 0.12 * Math.sin(h * 30) * (1 - Math.min(1, h)); }
     // Lyktan hänger i handen och lyser upp vägen
     const on1 = f.on && !f.over, L = this.light * (1 + (calm ? 0 : 0.05 * Math.sin(t * 13) + 0.04 * Math.sin(t * 7.3))); for (const m of [k.lamp, k.shine, k.pool]) m.visible = on1; const { x, y } = this.was ?? player; this.was = { x: player.x, y: player.y }; if (!on1) return;
     handAt('R', this.hold); this.hold.x += player.x - x; this.hold.y += player.y - y;                 // figuren ritas efter banan, så handens plats är en bild gammal
     k.lamp.position.copy(this.hold); k.lamp.rotation.set(0.25 * Math.sin(t * 5.2), 0, 0.2 * Math.sin(t * 4.1)); k.shine.position.set(this.hold.x, this.hold.y - 0.17, this.hold.z + 0.12); k.shine.scale.setScalar(0.45 + 1.35 * L); k.pool.position.set(player.x, 0.035, -0.6); k.pool.scale.setScalar(0.6 + 0.9 * L);
   }
-  stop() { this.props.clear(); const k = kit; if (k) { this.root.remove(...k.pits, k.spooks, k.dead, k.boxes, k.gate); for (const m of [k.lamp, k.shine, k.pool]) m.removeFromParent(); } }
+  stop() { this.props.clear(); const k = kit; if (k) { this.root.remove(...k.pits, k.spooks, k.dead, k.boxes, k.gate); for (const m of [k.grab, k.lamp, k.shine, k.pool]) m.removeFromParent(); } }
 }

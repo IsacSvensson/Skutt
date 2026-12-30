@@ -46,7 +46,7 @@ function fakePlayer() {
   } };
   addEventListener('load', () => { const t = setInterval(() => { if (window.skutt) { skutt.tracker.landmarker = landmarker; clearInterval(t); } }, 20); });
   // Spelaren följer övningens och spelets signaler med mänsklig fördröjning
-  let step = null; const leans = c => (/^luta/.test(c?.cue) && c.left < 0.75 ? (c.cue === 'lutaV' ? -1 : 1) : 0);
+  let step = null; const leans = c => { if (!/^luta/.test(c?.cue)) return 0; if (c.left < 0.75) c.id.leaning = true; return c.id.leaning ? (c.cue === 'lutaV' ? -1 : 1) : 0; };   // lutar sig tills figuren är helt rak, annars blir den hängande strax före
   setInterval(() => {
     const S = window.skutt; if (!S || !P.play) return;
     const pr = S.calibration.practice;

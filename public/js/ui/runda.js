@@ -1,13 +1,13 @@
 /* En runda från start till resultat: nedräkning, paus, logg och slutskärm. */
 import { CONFIG } from '../config.js';
 import { $, calmMotion, store, tenths } from '../util.js';
-import { sound } from '../sound.js';
+import { sound, voice } from '../sound.js';
 import { saveRound, TEXT } from '../api.js';
 import { learn } from '../svarighet.js';
 import { roundLog } from '../recorder.js';
 import { icon } from '../samling.js';
 import { Settle } from '../reader.js';
-import { reader, tracker } from '../tracker.js';
+import { pace, reader, tracker } from '../tracker.js';
 import { env, kvalitet } from '../world.js';
 import { player, game, on, endScene, powerReady, resetRound } from '../game.js';
 import { bigText, chosenMode, flashText, setMode, show, ui } from './skarm.js';
@@ -18,7 +18,7 @@ import { calibration, endTry, powers } from './kalibrering.js';
 import { sweepIn } from '../kamera.js';
 
 /* counting = sekunder kvar av 3-2-1. newest = den senaste rundans nummer i topplistan. */
-export const round = { key: 'fjall', counting: 0, startedAt: 0, frames: 0, playTime: 0, tooClose: 0, newest: null, record: false };
+export const round = { key: 'fjall', counting: 0, startedAt: 0, frames: 0, drawn: 0, playTime: 0, tooClose: 0, away: 0, newest: null, record: false };
 export const running = () => (ui.mode === 'spel' && !game.waiting && round.counting <= 0) || (game.auto && !['paus', 'ny', 'slut'].includes(ui.mode));
 
 /* ---------- 3-2-1 innan spelet fortsätter efter paus, omkalibrering eller när spelaren kommer tillbaka i bild ---------- */
@@ -26,7 +26,7 @@ let shown = 0, settle = new Settle();
 export function syncBody() { if (!game.byCamera) return; if (!game.scene?.locked) player.lane = reader.lane; player.duckCam = reader.ducking; }
 /* Medan nedräkningen går mäts normalläget om */
 export function settleBody(m) { if (round.counting > 0) settle.add(m, performance.now() / 1000); syncBody(); }
-export function countIn() { round.counting = CONFIG.countIn; shown = 0; settle = new Settle(); player.duckKey = false; syncBody(); }
+export function countIn() { round.counting = CONFIG.countIn; shown = 0; settle = new Settle(); game.still.reset(); player.duckKey = false; syncBody(); }
 export function countDown(dt) {
   const n = Math.ceil(round.counting); if (n !== shown) { shown = n; bigText(String(n)); sound.tick(); }
   round.counting -= dt; if (round.counting > 0) return;
@@ -35,8 +35,8 @@ export function countDown(dt) {
 
 /* ---------- Start, paus och slut ---------- */
 export function startRound(again = false) {
-  const { who } = people; Object.assign(round, { key: chosenMode(), world: env.name, startedAt: Date.now(), frames: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
-  if (game.byCamera) { reader.setBase(reader.base, reader.home); round.tooClose = 0; }
+  const { who } = people; Object.assign(round, { key: chosenMode(), world: env.name, startedAt: Date.now(), frames: 0, drawn: 0, playTime: 0, newest: null, counting: 0, record: false }); powers.reset();
+  if (game.byCamera) { reader.setBase(reader.base, reader.home); reader.zero(); round.tooClose = round.away = 0; }
   resetRound({ key: round.key, lane: game.byCamera ? reader.lane : 1, limits: reader.limits, skill: who.skill, bosses: $('bossar').checked, heat: +store.get('jakt.' + who.id) || 0,
     events: [$('egen').checked && 'egen', $('jakter').checked && 'jakt', $('bonus').checked && 'bonus'].filter(Boolean), start: who.medals[env.name] ? null : 'egen',   // världens egen bana kommer först tills man har en medalj där
     finds: Object.keys(CONFIG.finds.worlds[env.name].things).filter(id => !who.found.includes(id)) });
@@ -51,6 +51,9 @@ export function playAgain() {
 export function pause(text = 'Spelet väntar på dig.') { if (ui.mode !== 'spel') return; $('pausText').textContent = text; setMode('paus'); }
 export function resume() { if (ui.mode === 'paus') { setMode('spel'); countIn(); } }
 
+/* Barnet har slutat röra sig och missar allt. Hjärtana som gick åt är redan tillbaka, och den som väljer Till menyn får inte lättare rundor för det. */
+on.away = () => { round.away++; pause('Är du kvar? Håll upp båda händerna över huvudet när du vill fortsätta.'); voice.say('Är du kvar?'); };
+
 /* Nästa runda blir lagom svår för just den här spelaren. Utan kamera är spelet ett annat, så då ändras inget. */
 function adapt() {
   const g = game, { who } = people; if (!g.curve || !g.byCamera) return;
@@ -63,7 +66,7 @@ function report(finished) {
   if (g.byCamera && powerReady() && powers.t > 1) endTry(null);   // redo, men aldrig använd
   const id = round.newest = crypto.randomUUID();
   return saveRound({ id, profileId: who.id, startedAt: round.startedAt, mode: g.mode.key, input: g.byCamera ? 'kamera' : 'tangent', score: g.score, cleared: g.cleared, total: g.total, streak: g.best, level: g.level,
-    seconds: tenths(g.time), finished, ...roundLog(g, reader, tracker, { ...round, quality: kvalitet.now.name }) });
+    seconds: tenths(g.time), finished, ...roundLog(g, reader, tracker, { ...round, quality: kvalitet.now.name, pace: pace.log }) });
 }
 /* 754 sekunder blir 12:34 */
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
