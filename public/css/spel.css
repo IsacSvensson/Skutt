@@ -169,7 +169,7 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 /* ---------- Mynten och butiken ---------- */
 .mynt{display:inline-flex;align-items:center;justify-content:center;gap:3px;font:400 16px/1 var(--rubrik);color:var(--ink)}
 .mynt .ikon,.ikon.guld{width:19px;height:19px;color:#a86a00;fill:var(--gul);stroke-width:4}
-.antal{position:absolute;top:-9px;right:-5px;background:var(--gul);border:3px solid #fff;border-radius:99px;font:400 15px/1 var(--rubrik);padding:3px 8px;box-shadow:0 2px 0 var(--gul2)}
+.antal{position:absolute;top:-9px;right:3px;background:var(--gul);border:3px solid #fff;border-radius:99px;font:400 15px/1 var(--rubrik);padding:3px 8px;box-shadow:0 2px 0 var(--gul2)}
 #visaButik{position:relative}
 #kortRad{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px}#kortRad strong{font:400 18px/1.1 var(--rubrik)}
 #kortval{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#kortval i{display:flex;align-items:center;gap:7px;font-style:normal}#kortval :disabled+span{opacity:.5}#kortval label:has(:disabled){cursor:default}
@@ -414,13 +414,16 @@ body[data-lage=pass] #pip{bottom:calc(4vh + 8px)}
 }
 @media(max-width:560px){#kortRad{gap:8px}#kortRad strong{font-size:15px}#kortval{gap:6px}#kortval i{gap:3px}#kortval .ikon{width:17px;height:17px}#kortval .mynt{font-size:14px;gap:2px}#kortval label>span{font-size:12px;padding-inline:1px}}
 @media(max-width:350px){.tre:has(>:nth-child(4)){grid-template-columns:repeat(2,1fr)}}
+/* Fem knappar ryms inte i rad på en telefon: tre överst och två under */
+@media(max-width:480px){.tre:has(>:nth-child(5)){grid-template-columns:repeat(6,1fr)}.tre:has(>:nth-child(5))>*{grid-column:span 2}.tre:has(>:nth-child(5))>:nth-child(n+4){grid-column:span 3}}
 /* Tangentbordet är uppe, eller en mycket låg skärm: hela ytan till panelen */
 @media(max-width:560px) and (max-height:480px){.panel .inre,#nyPanel .inre,[data-panel=vem] .inre{max-height:calc(calc(100*var(--dvh)) - 44px)}}
 @media(max-width:560px) and (max-height:700px){.lagen small{display:none}}
 @media(max-width:560px) and (max-height:700px){#butikPanel .inre{max-height:calc(68*var(--dvh));gap:8px;padding-top:26px;padding-bottom:12px}#varaOm{display:none}#varaFot{gap:4px;padding-top:8px}#varaFot .stor{min-height:48px;font-size:20px}#butikPanel .ruta{width:46px;height:46px;min-height:0}}
 @media(max-width:560px){#samling>div{grid-template-columns:repeat(6,1fr)}#samling strong{grid-column:1/-1}#samling small{display:inline;margin-left:8px}.van{font-size:0;padding:0}.van .bild{width:100%}}
 @media(max-width:420px){.val{grid-template-columns:1fr}.lagen strong{font-size:16px}.lagen span{grid-template-columns:26px 1fr;column-gap:7px;padding:8px 7px}.lagen .ikon{width:26px;height:26px}.bricka span{font-size:13px}}
-@media(max-width:345px){#butikPanel .vara{font-size:11.5px;padding-inline:2px}#energi span{width:70px}#signal div{width:70px}#niva div{width:88px}.lagen strong{font-size:14px}.lagen span{grid-template-columns:22px 1fr}.lagen .ikon{width:22px;height:22px}}
+@media(max-width:400px){#butikPanel .vara{font-size:11px;padding-inline:1px}}
+@media(max-width:345px){#butikPanel .vara{font-size:10.5px;letter-spacing:-.02em}#energi span{width:70px}#signal div{width:70px}#niva div{width:88px}.lagen strong{font-size:14px}.lagen span{grid-template-columns:22px 1fr}.lagen .ikon{width:22px;height:22px}}
 @media(min-width:561px) and (max-height:700px) and (orientation:landscape){
   .inre{padding:26px 22px 18px;gap:11px;max-height:calc(calc(100*var(--vh)) - 52px)}.stor{min-height:56px;font-size:23px}button{min-height:46px}.tre button{padding:6px 4px}.tre .ikon{width:25px;height:25px}
   .varldar span::before,.varldar label:last-child span::before{height:50px;aspect-ratio:auto}#menyFigur .figur{width:54px;height:54px}.lagen small{display:none}.lagen span{padding:7px 10px}
