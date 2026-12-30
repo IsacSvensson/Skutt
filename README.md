@@ -36,6 +36,15 @@ Varje ändring i `main` testas, byggs och publiceras av `.github/workflows/pages
 
 Bygg själv med `npm ci && npm run vendor && npm run static`. Mappen `dist/` går att lägga på vilken webbplats med HTTPS som helst.
 
+## Skutt som app
+
+Spelet går att lägga på hemskärmen. Då får det en egen ikon och öppnas i helskärm, utan adressfält.
+
+- **Android och dator:** öppna spelet i Chrome och välj *Installera app* eller *Lägg till på startskärmen* i menyn.
+- **iPhone och iPad:** öppna spelet i Safari, tryck på dela-knappen och välj *Lägg till på hemskärmen*. Versionen på GitHub Pages sparar i webbläsaren, och på iPhone och iPad har appen en egen lagring. Spelare som ni har skapat i Safari syns därför inte i appen. Med en egen server delas de som vanligt.
+
+När en ny version har publicerats står det i menyn, med en knapp som laddar den. Det syns aldrig under en runda eller ett träningspass, och inget laddas om av sig självt. Appen behöver nät för att starta.
+
 ## Egen server: installera med Docker
 
 En liten dator eller virtuell maskin räcker (2 kärnor, 2 GB). Kroppsspårning och grafik körs på datorn ni spelar på. Containern använde cirka 20 MB minne i test och är begränsad till 256 MB. Bygget behöver internet, men sedan klarar sig spelet utan.
@@ -264,6 +273,7 @@ node test/webb/samling.mjs
 node test/webb/mynt.mjs               # mynten i resultatet, sparmålet och startkorten
 node test/webb/butik.mjs              # prova, köpa och ta på sig
 node test/webb/butikbredd.mjs         # butiken på telefon och dator, och som gäst
+node test/webb/app.mjs                # kamerahål och kanter på telefon, och notisen om en ny version
 node test/webb/bonus.mjs              # MILJO= byter värld
 node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med flera
 node test/webb/egen.mjs               # MILJO= byter värld

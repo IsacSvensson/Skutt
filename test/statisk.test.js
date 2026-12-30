@@ -60,5 +60,7 @@ test('bygget: ingen föräldrasida, inga adresser från roten och samma skydd so
   const files = readdirSync(out, { recursive: true }); assert.ok(!files.some(f => /foralder/.test(f)), 'föräldrasidan'); assert.doesNotMatch(html, /foralder|föräldrar/i); assert.match(html, /Content-Security-Policy" content="default-src 'self'/); assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<link'));
   for (const f of files.filter(f => /\.(js|css|html)$/.test(f))) { const text = readFileSync(join(out, f), 'utf8'); assert.doesNotMatch(text, /(from |import\(|url\(|href=|src=)['"]?\/(?!\/)/, f); assert.doesNotMatch(text, /fetch\(['"`]\/?api/, f); }
   for (const [, link] of html.matchAll(/(?:src|href)="([\w./-]+)"/g)) assert.ok(existsSync(join(out, link)), link);
+  // Spelet frågar efter version.json för att kunna säga till om en ny version
+  const { publishedVersion } = await load('api.js'), { CONFIG } = await load('config.js'), real = globalThis.fetch; globalThis.fetch = async (f, o) => { assert.equal(o.cache, 'no-store'); return new Response(readFileSync(join(out, f))); }; try { assert.equal(await publishedVersion(), CONFIG.version); } finally { globalThis.fetch = real; }
   const again = await build(join(dir, 'igen'), { vendor: false }); assert.equal(again.js.split('js-')[1], js.split('js-')[1], 'samma kod ger samma mapp');
 });

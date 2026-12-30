@@ -7,6 +7,9 @@ import { andra, arVan, betala, farFolja, kop, passrader, pung, rader } from './b
 export const TEXT = { players: 'Webbläsaren kan inte spara något här, så poäng försvinner. Det går att spela som gäst.', retry: 'Webbläsaren kunde inte spara. Kontrollera att den får spara data för sidan.', round: 'Webbläsaren kunde inte spara rundan.', pass: 'Webbläsaren kunde inte spara passet.', where: 'Passen sparas bara i den här webbläsaren. Spara dem som fil ibland, så finns de kvar även om du rensar den.' };
 const MOST = 1000, LOOK = { hair: 'kort', hairColor: '#4a2c1a', skin: '#f0b48c', foot: 'regular' }, PUNG = ['mynt', 'ager', 'pa', 'mal'], FIELDS = ['jacket', 'hat', ...Object.keys(LOOK), 'limits', 'skill', 'found', 'pal', 'medals'];
 
+/* Versionen som är publicerad nu. Bygget skriver version.json, och den hämtas alltid på nytt. */
+export const publishedVersion = async () => { const res = await fetch('version.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (!res.ok) throw new Error('version.json'); return (await res.json()).version; };
+
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const read = (key, empty) => { try { return JSON.parse(store.get(key)) ?? empty; } catch { return empty; } };
 const write = (key, value) => { const text = JSON.stringify(value); store.set(key, text); if (store.get(key) !== text) throw new Error(TEXT.retry); };      // full eller avstängd lagring

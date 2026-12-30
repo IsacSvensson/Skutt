@@ -1,4 +1,5 @@
 /* Knyter ihop allt: läser in gränssnittet och driver spelloopen. */
+import { watchVersion } from './ui/uppdatering.js';
 import { CONFIG } from './config.js';
 import { clamp, smooth, store } from './util.js';
 import { tracker, reader, track, crowded, pace } from './tracker.js';
@@ -85,7 +86,7 @@ function tick(real, now = performance.now(), visible = true) {
 }
 
 chooseMiljo(store.get('miljo') ?? 'vinter');
-requestAnimationFrame(frame);
+requestAnimationFrame(frame); watchVersion();
 showPlayers().finally(() => requestAnimationFrame(() => requestAnimationFrame(() => { delete document.body.dataset.byter; })));      // banan tonas fram när allt är på plats
 
 // Handtag för felsökning och tester, till exempel skutt.reader.rise i konsolen

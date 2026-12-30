@@ -7,7 +7,10 @@
   --ink:#14284b; --mjuk:#52678a; --sno:#fff; --is:#e6f0fa; --is2:#c6d9ec;
   --rod:#e2304a; --rod2:#a81a35; --gul:#ffc93c; --gul2:#e09a14; --gron:#1fa764; --bla:#2b84d8; --orange:#f07a1a; --lila:#7a56e0;
   --z:1;   /* hur mycket gränssnittet förstoras på stora skärmar, sätts i ui/skarm.js. Mått i vh och vw räknas om, så att de inte förstoras två gånger. */
-  --vh:calc(1vh/var(--z)); --vw:calc(1vw/var(--z)); --dvh:calc(1dvh/var(--z));
+  /* Kanterna som kamerahål, rundade hörn och systemets streck tar på telefoner. Noll på alla andra skärmar. Måtten nedan räknar bara med ytan innanför, så att panelerna aldrig hamnar under dem.
+     --ksida är den bredaste sidan och används på båda sidor i spelet, så att signalerna står mitt över figuren. */
+  --kv:calc(env(safe-area-inset-left,0px)/var(--z)); --kh:calc(env(safe-area-inset-right,0px)/var(--z)); --ku:calc(env(safe-area-inset-top,0px)/var(--z)); --kn:calc(env(safe-area-inset-bottom,0px)/var(--z)); --ksida:max(var(--kv),var(--kh));
+  --vh:calc(1vh/var(--z) - (var(--ku) + var(--kn))/100); --vw:calc(1vw/var(--z) - (var(--kv) + var(--kh))/100); --dvh:calc(1dvh/var(--z) - (var(--ku) + var(--kn))/100);
   --rubrik:"Lilita One","Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif;
 }
 body{--varld:#2b84d8;--varld2:#17579a;--varldljus:#e3f1fd;--kant:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='44' viewBox='0 0 160 44'%3E%3Cpath d='M0 44V22C6 8 22 6 32 16 40 2 62 0 72 14 82 4 100 4 108 16 118 8 134 8 142 18 150 14 157 16 160 22V44Z' fill='%23cfe3f5'/%3E%3Cpath d='M0 44V27C6 13 22 11 32 21 40 7 62 5 72 19 82 9 100 9 108 21 118 13 134 13 142 23 150 19 157 21 160 27V44Z' fill='%23fff'/%3E%3C/svg%3E");--kanthojd:44px;--kantupp:-26px}
@@ -57,7 +60,7 @@ dialog{border:0;border-radius:26px;background:#fff;color:var(--ink);padding:26px
 .tre:has(>:nth-child(4)){grid-template-columns:repeat(4,1fr)}.tre:has(>:nth-child(5)){grid-template-columns:repeat(5,1fr);gap:8px}.tre:has(>:nth-child(5)) button{font-size:14px;padding-inline:2px}
 
 /* ---------- Paneler ---------- */
-.panel{zoom:var(--z);position:fixed;left:max(calc(4*var(--vw)),20px);top:50%;transform:translateY(-50%);width:min(480px,calc(calc(100*var(--vw)) - 40px));display:flex;filter:drop-shadow(0 16px 28px #14284b59)}
+.panel{zoom:var(--z);position:fixed;left:calc(max(4*var(--vw),20px) + var(--kv));top:calc(50% + (var(--ku) - var(--kn))/2);transform:translateY(-50%);width:min(480px,calc(calc(100*var(--vw)) - 40px));display:flex;filter:drop-shadow(0 16px 28px #14284b59)}
 .panel::before{content:"";position:absolute;z-index:1;left:0;right:0;top:var(--kantupp);height:var(--kanthojd);background:var(--kant) 50% 0/auto 100% repeat-x;border-radius:26px 26px 0 0;pointer-events:none}
 .inre{flex:1;max-height:min(calc(calc(100*var(--vh)) - 68px),calc(calc(100*var(--dvh)) - 68px));overflow-y:auto;scrollbar-width:thin;background:linear-gradient(#fff,#f5f9fd);border-radius:18px 18px 30px 30px;padding:30px 26px 26px;display:grid;grid-auto-rows:max-content;gap:16px;align-content:start}
 .panel p{color:var(--mjuk)}
@@ -80,7 +83,7 @@ input[type=text],select{width:100%;min-height:50px;border:3px solid var(--is2);b
 h1{--kontur:16px;position:absolute;left:0;bottom:100%;margin:0 0 30px;font-size:clamp(64px,min(calc(11*var(--vw)),calc(17*var(--vh))),140px);line-height:.86;white-space:nowrap;transform:rotate(-4deg);transform-origin:0 100%;filter:drop-shadow(0 7px 0 var(--ink))}
 /* Bokstäverna skuttar i en båge */
 h1 span{display:inline-block;position:relative}h1 span:nth-child(2){top:-.13em;rotate:-5deg}h1 span:nth-child(3){top:-.22em;color:var(--gul)}h1 span:nth-child(4){top:-.13em;rotate:5deg}h1 span:nth-child(5){rotate:8deg}
-[data-panel=vem]{top:auto;bottom:max(28px,calc(5*var(--vh)));transform:none}
+[data-panel=vem]{top:auto;bottom:calc(max(28px,5*var(--vh)) + var(--kn));transform:none}
 [data-panel=vem] .inre{max-height:min(calc(56*var(--vh)),480px)}
 .fraga{font-size:28px}
 /* Medan spelet laddar syns bara loggan och tre studsande bollar. Bara transform används, så att de studsar även när datorn bygger världen. */
@@ -222,7 +225,9 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 #igen{overflow-wrap:anywhere}
 
 /* ---------- Under spelet ---------- */
-#hud{position:fixed;inset:0;pointer-events:none;zoom:var(--z)}
+#nyVersion{zoom:var(--z);position:fixed;z-index:2;top:calc(16px + var(--ku));right:calc(90px + var(--kh));display:flex;align-items:center;gap:12px;padding:6px 6px 6px 20px;border-radius:99px;background:#fff;box-shadow:0 8px 24px #14284b4d;font:800 17px/1.2 Nunito,system-ui,sans-serif}#nyVersion button{min-height:44px;padding:4px 18px;border-radius:99px;font-size:17px}
+#nyVersion[hidden],body:not([data-lage=vem]):not([data-lage=meny]) #nyVersion{display:none}
+#hud{position:fixed;inset:var(--ku) var(--ksida) var(--kn);pointer-events:none;zoom:var(--z)}
 #poangruta{position:absolute;left:22px;top:16px;display:grid;gap:8px;justify-items:start}
 #poangrad{display:flex;align-items:center;gap:12px}
 #poang{font:400 clamp(48px,calc(8.5*var(--vh)),76px)/1 var(--rubrik);font-variant-numeric:tabular-nums}
@@ -301,7 +306,7 @@ canvas.figur{border-radius:50%;background:linear-gradient(var(--varldljus),var(-
 #fard:not([hidden])~#aktiv{top:184px}
 
 /* ---------- Kamerarutan (Picture-in-Picture) ---------- */
-#pip{position:fixed;left:20px;bottom:20px;border-radius:22px;overflow:hidden;background:var(--ink);color:#fff;border:4px solid #fff;box-shadow:0 8px 24px #14284b66}
+#pip{position:fixed;left:calc(20px + var(--ksida));bottom:calc(20px + var(--kn));border-radius:22px;overflow:hidden;background:var(--ink);color:#fff;border:4px solid #fff;box-shadow:0 8px 24px #14284b66}
 #kamera{display:block;max-width:clamp(150px,22vw,310px);max-height:38dvh}   /* en stående kamerabild på en telefon blir annars för hög */
 #kalPlats #kamera{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
 #lage{width:0;min-width:100%;height:32px;overflow:hidden;flex-wrap:wrap;white-space:nowrap;padding:6px 12px;font-weight:800;font-size:14px;display:flex;justify-content:space-between;gap:8px}
@@ -343,7 +348,7 @@ body:not(.harKamera) .medKamera{display:none}
 #histTillbaka,#resanTillbaka{position:sticky;bottom:-8px;z-index:2;box-shadow:0 5px 0 var(--is2),0 20px 0 18px #f6fafd}
 
 /* Under passet: vit text med mörk kontur, stor nog för tre meters håll */
-#passHud{position:fixed;inset:0;pointer-events:none;zoom:var(--z);color:#fff;font-weight:800;--skugga:0 2px 10px #14284bcc,0 0 3px #14284b}
+#passHud{position:fixed;inset:var(--ku) var(--ksida) var(--kn);pointer-events:none;zoom:var(--z);color:#fff;font-weight:800;--skugga:0 2px 10px #14284bcc,0 0 3px #14284b}
 body:not([data-lage=pass]) #passHud{display:none}
 #passHud button{pointer-events:auto}
 #passVad{position:absolute;left:28px;top:20px;width:min(calc(37*var(--vw)),calc(76*var(--vh)));display:grid;gap:calc(1.2*var(--vh));justify-items:start}
@@ -371,7 +376,7 @@ body:not([data-lage=pass]) #passHud{display:none}
 #passAndas i{position:absolute;inset:0;border-radius:50%;border:calc(.9*var(--vh)) solid #fff;background:#ffffff3d;box-shadow:0 0 0 3px #14284b66,inset 0 0 0 3px #14284b44;transform:scale(calc(.56 + .44*var(--k)))}
 #passAndasOrd{position:relative;font:400 calc(6*var(--vh))/1 var(--rubrik);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}
 .lugn #passLinje{height:4px}
-body[data-lage=pass] #pip{bottom:calc(4vh + 8px)}
+body[data-lage=pass] #pip{bottom:calc(4vh + 8px + var(--kn))}
 
 /* ---------- Mindre skärmar ---------- */
 @media(max-width:760px){
@@ -385,13 +390,14 @@ body[data-lage=pass] #pip{bottom:calc(4vh + 8px)}
 }
 /* Stående mobil: panelen ligger längst ner och figuren syns ovanför. Skärmar under 560 är alltid stående mobiler, även när tangentbordet gör ytan lägre än den är bred. */
 @media(max-width:560px),(max-width:760px) and (orientation:portrait){
-  .panel{left:12px;right:12px;width:auto!important;top:auto;bottom:12px;transform:none}
+  .panel{left:calc(12px + var(--kv));right:calc(12px + var(--kh));width:auto!important;top:auto;bottom:calc(12px + var(--kn));transform:none}
   .inre{max-height:min(calc(calc(100*var(--vh)) - 140px),calc(calc(100*var(--dvh)) - 140px));padding:26px 18px 20px;gap:14px;border-radius:18px 18px 26px 26px}
   #kalPanel .inre{max-height:calc(calc(100*var(--dvh)) - 60px)}#nyPanel .inre{max-height:calc(56*var(--vh))}#butikPanel .inre{max-height:calc(62*var(--dvh))}#butikPanel .vara .bild,#butikPanel .kortbild{width:64px;height:64px}#butikPanel .vara{font-size:13px}#varaOm{font-size:14.5px}
   .stor{font-size:23px;padding:8px 14px;gap:10px;min-height:62px}.stor .ikon{width:30px;height:30px}.inre>.stor{position:sticky;bottom:7px;z-index:2}   /* startknappen syns alltid, även när man måste bläddra */
   .varldar>div{grid-template-columns:repeat(4,1fr);gap:9px 7px}.varldar label:last-child{grid-column:span 2}.varldar span{font-size:15px;padding:4px 0 7px}.varldar span::before{aspect-ratio:auto;height:58px;margin-bottom:5px}.varldar label:last-child span::before{aspect-ratio:auto}.varldar .medalj{width:32px}
   #menyFigur .figur{width:54px;height:54px}.vem h2{padding-left:6px}.ruta{width:50px;height:50px;min-height:0}.seg label{flex:1 1 auto}.seg span{font-size:14px;letter-spacing:-.01em;padding:0 3px}
   /* Under spelet: allt som inte är nästa rörelse ligger i två kolumner högst upp, så att banan och hindren syns under rutan med rörelsen */
+  #nyVersion{top:calc(12px + var(--ku));right:calc(66px + var(--kh));gap:9px;padding:3px 3px 3px 14px;font-size:14px}#nyVersion button{min-height:38px;padding:3px 13px;font-size:15px}
   .rund{width:44px;height:44px}.rund .ikon{width:23px;height:23px}#knappar{right:12px;top:12px;gap:7px}
   #poangruta{top:10px;gap:5px}#poangrad{display:contents}#poang{font-size:40px}#svit{order:3}#svit:not(:empty){font-size:14px;padding:4px 8px;border-width:2px;border-radius:11px}
   #hjartan svg{width:30px;height:30px}#energi svg{width:32px;height:32px;margin-right:-9px}#energi span{width:84px;height:19px}
@@ -401,7 +407,7 @@ body[data-lage=pass] #pip{bottom:calc(4vh + 8px)}
   #vagval{--sida:min(116px,calc(31*var(--vw)));top:164px;gap:calc(27*var(--vw))}#vagval b{font-size:15px;padding:4px 10px;border-width:2px}#signal[data-cue=valj] span{font-size:19px}
   #kraft{width:172px}#kraft strong{font-size:22px;text-align:right}
   body:not([data-lage=spel]):not([data-lage=paus]):not([data-lage=ny]):not([data-lage=butik]):not([data-lage=pass]) #scen{mask-image:linear-gradient(#000 55%,transparent 83%)}   /* längst ned bakom panelen tar marken slut i bilden, så den tonar över i världens färg */
-  #pip{left:12px;bottom:12px;border-width:3px;border-radius:17px}#pip #kamera{max-width:112px;max-height:26dvh}#lage{justify-content:center;font-size:12px;height:26px;padding:4px 5px}#lageFps{display:none}
+  #pip{left:calc(12px + var(--ksida));bottom:calc(12px + var(--kn));border-width:3px;border-radius:17px}#pip #kamera{max-width:112px;max-height:26dvh}#lage{justify-content:center;font-size:12px;height:26px;padding:4px 5px}#lageFps{display:none}
   #stort.text{font-size:34px;--kontur:13px;padding:0 12px 26px}.harKamera #stort.text{padding-left:134px}
 }
 /* Träningen på en stående telefon: texten högst upp, figuren i mitten */
@@ -435,7 +441,8 @@ body[data-lage=pass] #pip{bottom:calc(4vh + 8px)}
   #kraft svg{width:46px;height:46px}#kraft b{font-size:20px}#kraft div{padding:5px 10px 5px 5px}#mitten{gap:7px;top:10px}#signal div{width:82px}#signal span{font-size:20px;padding:3px 12px}#nivaText{font-size:24px}#niva div{height:14px;margin-top:4px}
 }
 @media(min-width:561px) and (max-height:480px) and (orientation:landscape){
-  .panel{left:14px;width:min(430px,calc(60*var(--vw)))}#menyPanel{width:min(500px,calc(68*var(--vw)))}.inre{max-height:calc(calc(100*var(--dvh)) - 40px);padding:29px 16px 12px}h1{font-size:60px;margin-bottom:20px}
+  #nyVersion{top:calc(76px + var(--ku));right:calc(14px + var(--kh));max-width:calc(29*var(--vw));flex-direction:column;gap:7px;padding:12px;border-radius:20px;text-align:center;font-size:15px}#nyVersion button{min-height:42px}
+  .panel{left:calc(14px + var(--kv));width:min(430px,calc(60*var(--vw)))}#menyPanel{width:min(500px,calc(68*var(--vw)))}.inre{max-height:calc(calc(100*var(--dvh)) - 40px);padding:29px 16px 12px}h1{font-size:60px;margin-bottom:20px}
   /* Butiken: hyllorna till vänster och den valda saken till höger, så att båda ryms */
   #butikPanel{width:min(560px,calc(66*var(--vw)))}#hyllval{display:none}#butikPanel .inre{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 196px;gap:8px 14px;height:calc(calc(100*var(--dvh)) - 40px)}#butikPanel .inre>.rad{grid-column:1/-1}#hyllor section>div{grid-template-columns:1fr 1fr}.vara{font-size:13px}.vara .bild,.kortbild{width:60px;height:60px}
   #varaFot{border:0;padding:0;overflow-y:auto;align-content:start}#varaNamn{font-size:19px}#varaPris,#varaFot:has(#varaVal:not([hidden])) #varaOm{display:none}#varaFot p{font-size:14px}#varaFot .knappar{grid-template-columns:1fr;gap:8px;position:sticky;bottom:0;background:#f8fbfe;padding-bottom:6px}#varaFot .stor{min-height:46px;font-size:19px;position:static}#varaSpara{min-height:42px}#varaVal label{flex:auto}#varaVal span{padding-inline:2px;font-size:12.5px;min-height:38px}

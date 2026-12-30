@@ -32,6 +32,7 @@ Promenader, kraftpass och lugna stunder i samma världar. Planen, vad som är by
 
 ## Klart
 
+- Skutt som app på hemskärmen, plats för kamerahål och en notis när en ny version är publicerad (5.4). Att prova på riktiga telefoner: att kameran fungerar i appen, och att inget hamnar under hålet.
 - Mynt och butik: mynt för tid och bragder, sparmål, startkort, kläder, åkdon, saker till följeslagaren, guldcykeln och draken (5.2). Större utbud: hattar, vingar, spår efter fötterna, segerdanser, molnet, flygande mattan, tefatet och robothunden (5.3). Att prova framför kameran: hur många mynt en vanlig runda ger, och om de som börjar på nivå 10 hinner med.
 - Skateboardvärlden: ramper, räcken där man lutar emot, manual på ett ben och Skateparken (4.1). Att prova framför kameran: att stå på ett ben och att luta sig, med barn i olika längd.
 - Egen speldynamik i alla fem världar, egna bosstrider med final, och en händelse per värld som bara är till för ögat (4.0).

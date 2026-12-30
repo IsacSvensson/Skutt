@@ -59,6 +59,8 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 
 `npm start` kör spelet med servern i `server/`. `npm run static` gör en version utan server i `dist/`: `scripts/statisk.mjs` kopierar `public/`, byter ut `js/api.js` och `js/recorder.js` mot filerna med samma namn i `statisk/` och tar bort föräldrasidan. Resten av koden vet inte vilken version den är.
 
+- Notisen om en ny version ligger i `ui/uppdatering.js`. Servern svarar på `api/health`, och den statiska versionen läser `version.json` som bygget skriver. Notisen jämför versionsnumret, så det måste höjas vid varje publicering.
+- Kanterna som kamerahål och systemets streck tar finns i `--kv`, `--kh`, `--ku` och `--kn` i `spel.css`. `--vw`, `--vh` och `--dvh` är redan minskade med dem. Använd dem i stället för `vw` och `vh`, så hamnar inget under kanten. Appens ikoner ritas från `ikon.svg` med `scripts/ikoner.mjs`.
 - En ny sak som sparas läggs till både i `server/db.js` och i `statisk/api.js`. `test/statisk.test.js` skickar samma anrop till båda och jämför svaren.
 - Alla sökvägar är relativa, eftersom GitHub Pages lägger spelet i en undermapp.
 - `js` och `css` får ett nytt mappnamn i `dist/` när innehållet ändras, så att webbläsaren aldrig blandar gamla och nya filer.
