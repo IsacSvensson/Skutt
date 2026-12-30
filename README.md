@@ -151,10 +151,12 @@ När superkraften är redo är banan fri i några sekunder, så att barnet hinne
 Resultatet visar en rad för varje sak som gav mynt. Välj *Spara till den* i butiken, så visar resultatet också hur långt det är kvar. Figuren provar allt direkt, även det man inte har råd med.
 
 - **Startkort (40)** gäller en runda i Fjälltoppen: börja på nivå 10, laddad superkraft eller färdmedel från start. De väljs i menyn och betalas när rundan börjar. Den som börjar på nivå 10 har ändå noll poäng och sin egen svårighet, och första bossen kommer på nivå 15. Topplistan och föräldrasidan visar var rundan började.
-- **Kläder (150–250):** krona, mantel och raketryggsäck.
-- **Till följeslagaren (100–150):** halsduk, partyhatt och solglasögon. Man behöver ha en följeslagare först.
-- **Åkdon (300–450):** eget mönster på skateboarden, BMX och raketbräda. Åkdonet kommer i stället för ett slumpat när man använder superkraften Färdmedel.
-- **Drömsaker (800):** en guldcykel och en drake som följer med.
+- **Kläder (150–250):** krona, trollkarlshatt, pirathatt, kattöron, mantel, raketryggsäck, fjärilsvingar, sköldpaddsskal och en glansjacka i tre färger.
+- **Spår efter fötterna (120–200):** stjärnor, blommor, eld eller en regnbåge.
+- **Segerdanser (150–180):** piruetten, robotdansen och diskodansen. Figuren dansar på resultatskärmen och ibland i menyn.
+- **Till följeslagaren (100–150):** halsduk, blomsterkrans, partyhatt, en liten krona och solglasögon. Man behöver ha en följeslagare först.
+- **Åkdon (300–450):** eget mönster på skateboarden (fem att välja på), BMX, raketbräda, ett moln och en flygande matta. Åkdonet kommer i stället för ett slumpat när man använder superkraften Färdmedel.
+- **Drömsaker (800):** en guldcykel, ett flygande tefat, och en drake eller en robothund som följer med.
 
 Inget kostar riktiga pengar, inget är slumpat och ingenting försvinner. Inget man köper ger fler hjärtan. Gäster kan prova men inte köpa. Priserna ändras i `butik` i `public/js/config.js`.
 
@@ -261,6 +263,7 @@ node test/webb/nytt.mjs
 node test/webb/samling.mjs
 node test/webb/mynt.mjs               # mynten i resultatet, sparmålet och startkorten
 node test/webb/butik.mjs              # prova, köpa och ta på sig
+node test/webb/butikbredd.mjs         # butiken på telefon och dator, och som gäst
 node test/webb/bonus.mjs              # MILJO= byter värld
 node test/webb/jakt.mjs               # MILJO= och JAGARE=dino, tornado med flera
 node test/webb/egen.mjs               # MILJO= byter värld

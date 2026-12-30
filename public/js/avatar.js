@@ -2,7 +2,7 @@
    Grundrörelsen byggs i lager. Varje lager är en hållning från rorelser.js, och de blandas efter hur mycket de gäller just nu.
    Ovanpå det läggs spelarens riktiga leder från kameran, så att figuren gör som barnet framför skärmen. */
 import { CONFIG } from './config.js';
-import { clamp, mix, damp, smooth } from './util.js';
+import { calmMotion, clamp, mix, damp, smooth } from './util.js';
 import { THREE, V3, Matrix4, Mesh, scene, camera, env, build, matte, box, cyl } from './world.js';
 import { makeCharacter, LEN } from './karaktar.js';
 import { POSES, TRAITS } from './rorelser.js';
@@ -10,6 +10,7 @@ import { bend, footing, stand } from './bradan/stans.js';
 import { kick, DECK } from './bradan/foremal.js';
 import { Cape, Strip } from './tyg.js';
 import { FLAME_Y, rocketFlames } from './butik/former.js';
+import { butterflyWing } from './butik/klader.js';
 
 /* Varje kroppsdel beskrivs av en riktning (enhetsvektor). Riktningarna kommer från spelarens riktiga leder, men längderna är figurens egna.
    Därför ser rörelsen likadan ut för korta och långa spelare. */
@@ -20,9 +21,9 @@ const me = makeCharacter(), avatar = me.root, parts = me.parts, real = { limbs: 
 let trait = TRAITS.kort;
 /* Klär figuren efter spelarens val och miljön */
 export let way = 1;                          // 1 = vänster fot fram på en bräda (regular), −1 = höger (goofy)
-export let monster = null;                    // mönstret på skateboarden, från butiken
-export function dress(look) { me.dress(look); const { rygg, brada = null } = look.pa ?? {}; monster = brada; cape.mesh.visible = rygg === 'mantel'; parts.pack.visible = !cape.mesh.visible; rockets = rygg === 'raketrygg'; way = look.foot === 'goofy' ? -1 : 1; trait = TRAITS[look.hair] ?? TRAITS.kort; scarf.mesh.visible = env.name === 'vinter'; scarf.paint(look.hat ?? '#2f7fb5', '#ffffff'); parts.scarf.visible = !scarf.mesh.visible; }
-let rockets = false; scene.add(avatar, scarf.mesh, cape.mesh); dress({});
+export let monster = null, trail = null, dance = null;     // från butiken: mönstret på skateboarden, spåret efter fötterna och segerdansen
+export function dress(look) { me.dress(look); const { rygg, brada = null, spar = null, dans = null } = look.pa ?? {}; monster = brada; trail = spar; dance = dans; winged = rygg === 'vingar'; cape.mesh.visible = rygg === 'mantel'; parts.pack.visible = !cape.mesh.visible; rockets = rygg === 'raketrygg'; way = look.foot === 'goofy' ? -1 : 1; trait = TRAITS[look.hair] ?? TRAITS.kort; scarf.mesh.visible = env.name === 'vinter'; scarf.paint(look.hat ?? '#2f7fb5', '#ffffff'); parts.scarf.visible = !scarf.mesh.visible; }
+let rockets = false, winged = false; scene.add(avatar, scarf.mesh, cape.mesh); dress({});
 
 /* Omvandlar MediaPipes världspunkter (meter, y nedåt, z bort från kameran) till riktningar i spelet.
    Spelaren tittar mot kameran och figuren springer inåt i bilden. x och y byter tecken, vilket
@@ -53,7 +54,7 @@ function wear(name, leg, arm = leg, bodyK = leg) {
 }
 
 /* Hur figuren står på varje färdmedel. deck = höjd över marken, bar = händerna håller i ett styre, side = står i sidled på en bräda */
-const RIDES = { rulla: { deck: DECK.y, cadence: 1.6, side: true, pose: 'rulla' }, skateboard: { deck: 0.24, cadence: 1.6, side: true, pose: 'rulla' }, hoverboard: { deck: 0.455, cadence: 1.2, side: true, pose: 'rulla' }, kickbike: { deck: 0.24, cadence: 5, bar: true }, cykel: { deck: 0.38, cadence: 7, bar: true }, bmx: { deck: 0.36, cadence: 7, bar: true, pose: 'cykel' }, guldcykel: { deck: 0.38, cadence: 7, bar: true, pose: 'cykel' }, raketbrada: { deck: 0.465, cadence: 1.2, side: true, pose: 'rulla' }, inlines: { deck: 0.13, cadence: 4.2 } };
+const RIDES = { rulla: { deck: DECK.y, cadence: 1.6, side: true, pose: 'rulla' }, skateboard: { deck: 0.24, cadence: 1.6, side: true, pose: 'rulla' }, hoverboard: { deck: 0.455, cadence: 1.2, side: true, pose: 'rulla' }, kickbike: { deck: 0.24, cadence: 5, bar: true }, cykel: { deck: 0.38, cadence: 7, bar: true }, bmx: { deck: 0.36, cadence: 7, bar: true, pose: 'cykel' }, guldcykel: { deck: 0.38, cadence: 7, bar: true, pose: 'cykel' }, raketbrada: { deck: 0.465, cadence: 1.2, side: true, pose: 'rulla' }, moln: { deck: 0.475, cadence: 1.2, side: true, pose: 'rulla' }, flygmatta: { deck: 0.43, cadence: 1.2, side: true, pose: 'rulla' }, ufo: { deck: 0.495, cadence: 1.2, side: true, pose: 'rulla' }, inlines: { deck: 0.13, cadence: 4.2 } };
 /* Sådant som bara syns ibland: inlines, skidor med stavar, och medaljen man får efter världens egen bana */
 const hang = (part, list, shade = 'form') => { const m = new Mesh(build(list, shade), matte); m.visible = false; m.castShadow = true; parts[part].add(m); return m; };
 const GEAR = { inlines: [], skidor: [] }, medals = {};
@@ -66,6 +67,8 @@ for (const side of SIDES) {
 }
 /* Elden ur raketryggsäcken. Den är liten när figuren springer och växer när hen lämnar marken. */
 const fire = hang('pack', rocketFlames(), 'ingen'); fire.position.y = FLAME_Y; fire.castShadow = false; let thrust = 0;
+/* Fjärilsvingarna viks runt varsitt fäste */
+const wings = [-1, 1].map(s => { const m = hang('pack', butterflyWing(s), 'ingen'); m.position.set(s * 0.03, 0.02, 0.03); return m; }); let flap = 0;
 for (const [name, dark, light] of [['guld', '#f0a81c', '#ffe07a'], ['silver', '#9fb2c6', '#eef5fb'], ['brons', '#b8672e', '#f0a670']]) medals[name] = hang('torso', [
   ...[-1, 1].flatMap(s => [0, 1, 2].map(i => { const a = [s * 0.12, 0.4, -0.13], b = [0, 0.19, -0.27], t = (i + 0.5) / 3; return [box, i === 1 ? '#ffffff' : '#e8334a', [mix(a[0], b[0], t) + s * (i - 1) * 0.02, mix(a[1], b[1], t), mix(a[2], b[2], t) - 0.012], [0.55, 0, s * -0.52], [0.022, 0.26, 0.012]]; })),
   [cyl, dark, [0, 0.13, -0.29], [Math.PI / 2 - 0.12, 0, 0], [0.1, 0.03, 0.1], 1.1], [cyl, light, [0, 0.13, -0.3], [Math.PI / 2 - 0.12, 0, 0], [0.078, 0.03, 0.078], 1.2], ...[0, 1, 2, 3, 4].map(i => { const a = i / 5 * Math.PI * 2; return [box, dark, [Math.sin(a) * 0.024, 0.13 + Math.cos(a) * 0.024, -0.317], [0, 0, -a], [0.02, 0.05, 0.006], 1.1]; })], 'ingen');
@@ -116,7 +119,7 @@ export function updateAvatar(dt, p) {
 
   // 1. Hållningarna läggs på varandra
   wear(p.idle ? 'vila' : 'spring', 1); if (w) wear(R.pose ?? rideKind, w);
-  if (p.idle && !p.stand) { gestures(dt); } else { gesture = null; gestureAt = c.t + 1.2; }
+  if (p.idle && !p.stand) { gestures(dt); } else { gesture = null; whirl = 0; gestureAt = c.t + 1.2; }
   const late = p.airT > 0 ? smooth(0.55, 0.92, p.airT) : 0, up = Math.min(1, air * 2.2);
   wear('hoppa', up * (1 - 0.8 * w), up * (1 - B)); wear('falla', up * late * (1 - 0.8 * w), up * late * (1 - B)); if (B) wear('ollie', 0, up * B);
   wear('ducka', duck * (1 - B)); if (B) wear('hukad', 0, duck * B); if (fly) wear('flyga', fly);
@@ -164,7 +167,7 @@ export function updateAvatar(dt, p) {
   yaw += (clamp(-p.vx * 0.055, -0.45, 0.45) * (1 - fly) - yaw) * damp(14, dt);
   avatar.position.set(p.x, p.y + deck + 0.8 * big * (1 - Math.cos(tilt)), 0.8 * big * Math.sin(tilt));                       // en volt snurrar runt magen, inte runt fötterna
   avatar.rotation.order = B ? 'XZY' : 'XYZ';                                                                              // i sidled ska lutningen ändå gå åt sidan på skärmen
-  avatar.rotation.set(-tilt - 0.35 * p.stumble * Math.sin(p.stumble * 9), twirl(p.spin) + (p.turn ?? 0) + yaw * (1 - B) + turned, (p.roll ?? 0) + clamp(-p.vx * 0.04, -0.27, 0.27) + 0.25 * p.stumble * Math.sin(p.stumble * 14));
+  avatar.rotation.set(-tilt - 0.35 * p.stumble * Math.sin(p.stumble * 9), twirl(p.spin) + whirl + (p.turn ?? 0) + yaw * (1 - B) + turned, (p.roll ?? 0) + clamp(-p.vx * 0.04, -0.27, 0.27) + 0.25 * p.stumble * Math.sin(p.stumble * 14));
 
   // 5. Huvudet och blicken
   const face = attention(dt, p); s.look += (face.yaw - s.look) * damp(7, dt); s.nodding = (s.nodding ?? 0) + (face.pitch - (s.nodding ?? 0)) * damp(7, dt);
@@ -178,6 +181,7 @@ export function updateAvatar(dt, p) {
   parts.pack.quaternion.copy(parts.torso.quaternion); parts.pack.position.set(0, 0.22 + bob, 0.285).applyQuaternion(parts.torso.quaternion).add(parts.torso.position); parts.pack.rotateX(bob * 1.6); parts.pack.rotateZ(sway * 0.25);
   sway += ((clamp(-p.vx * 0.06, -0.5, 0.5) + (p.idle ? 0.05 * Math.sin(c.t * 2) : 0.2 * Math.sin(c.g * Math.PI * 2))) - sway) * damp(9, dt);
   fire.visible = rockets; if (rockets) { thrust += ((p.idle ? 0.22 : 0.4 + 0.9 * Math.max(air, fly) + (p.ride ? 0.4 : 0)) - thrust) * damp(9, dt); fire.scale.set(0.8 + 0.25 * thrust, thrust * (1 + 0.18 * Math.sin(c.t * 47) + 0.12 * Math.sin(c.t * 71)), 0.8 + 0.25 * thrust); }
+  const high = Math.max(air, fly); if (winged) flap += dt * (p.idle ? 2.4 : 6 + 14 * high); wings.forEach((w, i) => { w.visible = winged; w.rotation.y = (i ? -1 : 1) * (0.55 + (p.idle ? 0.35 : 0.3 + 0.2 * high) * Math.sin(flap)); });
   if (cape.mesh.visible) { avatar.updateMatrixWorld(); cape.update(dt, avatar.localToWorld(spot.copy(parts.torso.position).addScaledVector(s.torso, 0.39).add(tmp.set(0, 0, 0.17))), p.idle ? wind.set(0, 0, 0.8 + 0.5 * Math.sin(c.t * 0.9)).transformDirection(avatar.matrixWorld) : wind.set(-p.vx * 1.8, 0, 6.5 + 5 * fly), avatar.localToWorld(tmp3.copy(parts.torso.position)), side.set(1, 0, 0).transformDirection(avatar.matrixWorld), avatar.scale.x); }
   for (const n of ['tail0', 'tail1']) if (parts[n]) parts[n].rotation.set(clamp(0.1 + bob * 5 + fly * 0.7 + air * 0.5 - trunk[3] * 0.4, -0.5, 1.2), 0, sway);
   if (scarf.mesh.visible) { avatar.updateMatrixWorld(); scarf.update(dt, avatar.localToWorld(spot.copy(chest).addScaledVector(s.torso, 0.07).add(tmp.set(0.12, 0, 0.1))), wind.set(-p.vx * 2.5, 0, p.idle ? 0.7 + 0.5 * Math.sin(c.t * 0.9) : 9 + 5 * fly), avatar.localToWorld(tmp3.copy(parts.torso.position))); }
@@ -188,10 +192,12 @@ export function updateAvatar(dt, p) {
 export function handAt(n, out) { out.copy(body.dirs['uarm' + n]).multiplyScalar(LEN.uarm).add(parts['uarm' + n].position).addScaledVector(body.dirs['farm' + n], LEN.farm + 0.05); avatar.updateMatrixWorld(); return avatar.localToWorld(out); }
 
 /* Gester när figuren står still: en i taget, med en paus emellan. Vilka det blir beror på personligheten. */
-const LONG = { vinka: 1.9, stracka: 2.6, jubel: 1.9, dansa: 3.4, peka: 1.6, tuta: 2.8, pusta: 3, jogga: 2.4 };
+const LONG = { vinka: 1.9, stracka: 2.6, jubel: 1.9, dansa: 3.4, peka: 1.6, tuta: 2.8, pusta: 3, jogga: 2.4, snurra: 5.6, robot: 4.4, disko: 4.4 }, SPIN = 1.4; let whirl = 0;
 function gestures(dt) {
   if (c.p.gesture !== undefined) { if (c.p.gesture && gesture?.name !== c.p.gesture) gesture = { name: c.p.gesture, t: 0, for: 1e9, k: 0 }; if (!c.p.gesture) gesture = null; }
-  else if (!gesture && c.t > gestureAt) { const list = trait.gestures, name = list[Math.floor(Math.random() * list.length)]; gesture = { name, t: 0, for: LONG[name] * mix(0.85, 1.2, Math.random()) }; }
+  else if (!gesture && c.t > gestureAt) { const list = dance ? [...trait.gestures, dance] : trait.gestures, name = list[Math.floor(Math.random() * list.length)]; gesture = { name, t: 0, for: LONG[name] * mix(0.85, 1.2, Math.random()) }; }
+  // Piruetten: ett varv i taget, med en kort paus där blicken möter spelaren. Avbryts den snurrar figuren klart varvet.
+  if (gesture?.name === 'snurra') { const n = gesture.t / SPIN; whirl = calmMotion.matches ? 0 : (Math.floor(n) + smooth(0.12, 0.88, n % 1)) * Math.PI * 2; } else if (whirl) { whirl %= Math.PI * 2; whirl = whirl > Math.PI * 2 - 0.02 || whirl < 0.02 ? 0 : whirl + (Math.PI * 2 - whirl) * damp(9, dt); }
   if (!gesture) return;
   gesture.t += dt; c.k = clamp(gesture.t / gesture.for, 0, 1); const on = smooth(0, 0.28, gesture.t) * smooth(0, 0.3, gesture.for - gesture.t); wear(gesture.name, on);
   if (gesture.t >= gesture.for) { gesture = null; gestureAt = c.t + mix(0.9, 3, Math.random()); }
@@ -211,7 +217,7 @@ function attention(dt, p) {
 /* Minen följer det som händer */
 function feeling(p, air, duck, fly) {
   if (p.stumble > 0.1) return 'oj'; if (p.spin > 0 || fly > 0.3) return 'skratt'; if (air > 0.3) return hop === 1 ? 'kampar' : hop === 2 ? 'wow' : 'skratt'; if (duck > 0.4) return 'fokus'; if (p.ride) return 'bus';
-  if (p.idle) return gesture ? trait.moods[gesture.name] ?? { jubel: 'skratt', dansa: 'sjunger', pusta: 'trott' }[gesture.name] ?? 'glad' : Math.sin(c.t * 0.37) > 0.55 ? trait.mood : 'glad';
+  if (p.idle) return gesture ? trait.moods[gesture.name] ?? { jubel: 'skratt', dansa: 'sjunger', pusta: 'trott', snurra: 'stolt', robot: 'fokus', disko: 'sjunger' }[gesture.name] ?? 'glad' : Math.sin(c.t * 0.37) > 0.55 ? trait.mood : 'glad';
   return 'glad';
 }
 /* Var något som sätts på huvudet hamnar: ovanpå hattens brätte. turn blir huvudets lutning. Används av kronan som spelaren vinner av Gorillakungen. */

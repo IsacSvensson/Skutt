@@ -2,7 +2,7 @@
 import { THREE, Mesh, Color, scene, env, air } from './world.js';
 import { BEND } from './grafik/yta.js';
 import { spray } from './grafik/partiklar.js';
-import { steps } from './avatar.js';
+import { steps, trail } from './avatar.js';
 import { clamp, damp, calmMotion } from './util.js';
 
 /* Varje värld svarar på sitt eget sätt när foten slår i. shape: 0 = stövel, 1 = ring, 2 = ruta. glow = spåret lyser. */
@@ -40,27 +40,48 @@ function stamp(P, x, side) {
 /* ---------- Ljusslingan: tätnar ju längre sviten är ---------- */
 const L = 26, line = new THREE.BufferGeometry(), lineAt = new THREE.BufferAttribute(new Float32Array(L * 2 * 3), 3), lineTo = new THREE.BufferAttribute(new Float32Array(L * 2 * 2), 2), path = Array.from({ length: L }, () => ({ x: 0, y: 0, z: 0 })), idx = [];
 lineAt.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < L; i++) { lineTo.setXY(i * 2, -1, i / (L - 1)); lineTo.setXY(i * 2 + 1, 1, i / (L - 1)); if (i) idx.push(i * 2 - 2, i * 2, i * 2 - 1, i * 2 - 1, i * 2, i * 2 + 1); } line.setIndex(idx); line.setAttribute('position', lineAt); line.setAttribute('aTo', lineTo);
-const glow = new THREE.ShaderMaterial({ ...flat, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uBend: air.bend, uTime: air.time, uOn: { value: 0 }, uHot: { value: 0 } },
+const glow = new THREE.ShaderMaterial({ ...flat, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uBend: air.bend, uTime: air.time, uOn: { value: 0 }, uHot: { value: 0 }, uWide: { value: 0 } },
   vertexShader: `attribute vec2 aTo; uniform vec2 uBend; varying vec2 vTo; void main() { vTo = aTo; vec4 mvPosition = viewMatrix * vec4(position, 1.); ${BEND} gl_Position = projectionMatrix * mvPosition; }`,
-  fragmentShader: `varying vec2 vTo; uniform float uTime, uOn, uHot; void main() { float side = 1. - abs(vTo.x), core = smoothstep(.55, 1., side), wave = .75 + .25 * sin(vTo.y * 21. - uTime * 17.);
-    vec3 warm = mix(vec3(1., .72, .2), vec3(1., .93, .6), core), fire = .55 + .45 * cos(6.283 * (vTo.y * .9 - uTime * .7 + vec3(0., .33, .67))); gl_FragColor = vec4(mix(warm, mix(fire, vec3(1.), core * .6), uHot), uOn * (side * side * .5 + core * .5) * wave * pow(1. - vTo.y, 1.4)); }` });
+  fragmentShader: `varying vec2 vTo; uniform float uTime, uOn, uHot, uWide; void main() { float side = 1. - abs(vTo.x), core = smoothstep(.55, 1., side), wave = .75 + .25 * sin(vTo.y * 21. - uTime * 17.);
+    vec3 warm = mix(vec3(1., .72, .2), vec3(1., .93, .6), core), fire = .55 + .45 * cos(6.283 * (vTo.y * .9 - uTime * .7 + vec3(0., .33, .67))); gl_FragColor = vec4(mix(warm, mix(fire, vec3(1.), core * .6), uHot), uOn * (side * side * .5 + core * .5) * wave * pow(1. - vTo.y, 1.4));
+    // Regnbågen från butiken: sex tydliga band sida vid sida
+    if (uWide > .01) { float b = floor((vTo.x * .5 + .5) * 6.); vec3 c = b < 1. ? vec3(1., .12, .2) : b < 2. ? vec3(1., .45, .05) : b < 3. ? vec3(1., .85, .1) : b < 4. ? vec3(.15, .8, .25) : b < 5. ? vec3(.1, .45, 1.) : vec3(.55, .2, 1.); gl_FragColor = mix(gl_FragColor, vec4(c, uOn * .85 * smoothstep(0., .12, side) * pow(1. - vTo.y, .8)), uWide); } }` });
 const tail = new Mesh(line, glow); tail.frustumCulled = false; tail.renderOrder = 3; scene.add(tail);
+
+/* ---------- Spåren från butiken ---------- */
+const TRAILS = {
+  sparstjarnor: { n: 3, shape: 'stjarna', color: ['#ffd23a', '#fff3b0', '#ff8fd0', '#7fe3ff'], size: [0.08, 0.17], life: 0.85, speed: 0.8, up: [1.1, 2.6], gravity: 4, spin: 4, area: 0.12, y: 0.14 },
+  sparblommor: { n: 2, shape: 'blomma', color: ['#ff5fa2', '#ffffff', '#ffb52e', '#b98bff', '#5fd0ff'], size: [0.05, 0.24], life: 1.25, speed: 0, gravity: 0, area: 0.2, y: 0.2 },
+  spareld: { n: 4, shape: ['moln', 'prick'], color: ['#ff4a1e', '#ff8a1e', '#ffd23a'], size: [0.24, 0.05], life: 0.6, speed: 0.35, up: [0.7, 1.9], gravity: -0.4, area: 0.12, y: 0.14, glow: true },
+}, RAINBOW = 'sparregnbage'; let puffAt = 0, foot = 1;
+const leave = (x, y, z, dir = null) => { const T = TRAILS[trail]; if (T) spray({ ...T, x, y: y + T.y, z, dir }); };
+/* Figuren står stilla: i butiken syns spåret ändå, som om marken rörde sig. way = åt vilket håll det blåser. */
+export function tryTrail(dt, x, on, way = -1) {
+  const rainbow = on && trail === RAINBOW; tail.visible = rainbow; if (!on || !trail) return; if (!rainbow) { if ((puffAt -= dt) < 0) { puffAt = 0.14; foot = -foot; leave(x + foot * 0.13, 0, way * 0.15, [0, 0, way * 1.9]); } return; }
+  glow.uniforms.uOn.value = 1; glow.uniforms.uHot.value = 1; glow.uniforms.uWide.value = 1; path.forEach((p, i) => { p.x = x + 0.12 * Math.sin(i * 0.4 - air.time.value * 3) * i / L; p.y = 0.12; p.z = way * (0.1 + i * 0.1); }); glow.blending = THREE.NormalBlending; ribbon(0.36);
+}
 
 let skid = 0, streak = 0;
 export function updateTracks(dt, game, player, dist) {
   const P = PRINT[env.name], big = Math.max(0, game.speed - 15);
   if (now !== env.name) { now = env.name; for (let i = 0; i < N; i++) place.array[i * 4 + 3] = 9; uniforms.uShape.value = P.shape; uniforms.uGrow.value = P.grow; uniforms.uSize.value = P.size; print.blending = P.glow ? THREE.AdditiveBlending : THREE.NormalBlending; }
   const a = place.array; for (let i = 0; i < N * 4; i += 4) if (a[i + 3] < 1) { a[i + 2] += dist; a[i + 3] = a[i + 2] > 7 ? 9 : a[i + 3] + dt / P.life; }
-  if (dist > 0) for (const [x, side] of steps) { if (!game.scene?.view?.air) stamp(P, x, side); if (P.dust) spray({ ...P.dust, x, y: 0.05, z: 0.1, area: 0.06 }); }
+  if (dist > 0) for (const [x, side] of steps) { if (!game.scene?.view?.air) stamp(P, x, side); if (P.dust) spray({ ...P.dust, x, y: 0.05, z: 0.1, area: 0.06 }); leave(x, 0, 0.15); }
+  // På ett åkdon och i luften finns inga steg, men spåret kommer ändå
+  if (dist > 0 && trail && !steps.length && !game.auto && (game.ride || player.fly > 0.2 || player.y > 0.15) && (puffAt -= dt) < 0) { puffAt = 0.11; leave(player.x, player.y + player.fly * 0.5, 0.45); }
   place.needsUpdate = true;
   // Sladd i filbytet: marken yr åt andra hållet
   if (Math.abs(player.vx) > 5 && player.y < 0.1 && !player.fly && (skid -= dt) < 0 && dist > 0) { skid = 0.035; const { puff } = SKID; spray({ ...puff, color: env.dust, x: player.x - Math.sign(player.vx) * 0.1, y: 0.06, z: 0.1, dir: [-player.vx * 0.22, 0.9, 1.4] }); }
   // Fartstreck i luften
   if (big > 0 && !game.auto && !calmMotion.matches && (streak -= dt * Math.min(1, big / 10)) < 0) { streak = 0.05; const s = Math.random() < 0.5 ? -1 : 1; spray({ x: s * (2.6 + Math.random() * 4.5), y: 0.4 + Math.random() * 4.6, z: -26 - Math.random() * 14, n: 1, shape: 'gnista', color: '#ffffff', size: [0.022, 0.022], life: 0.9, speed: 0, dir: [0, 0, 16], gravity: 0, area: 0, alpha: 0.3, stretch: 1.1, glow: true }); }
 
-  const on = glow.uniforms.uOn, hot = glow.uniforms.uHot, want = game.auto ? 0 : game.power?.name === 'flyga' ? 0.75 : game.streak >= 10 ? 0.85 : game.streak >= 5 ? 0.6 : 0; on.value += (want - on.value) * damp(want ? 4 : 7, dt); hot.value += ((game.streak >= 10 ? 1 : 0) - hot.value) * damp(4, dt); tail.visible = on.value > 0.02;
+  const on = glow.uniforms.uOn, hot = glow.uniforms.uHot, rainbow = trail === RAINBOW && !game.auto, wide = glow.uniforms.uWide, want = game.auto ? 0 : rainbow ? 1 : game.power?.name === 'flyga' ? 0.75 : game.streak >= 10 ? 0.85 : game.streak >= 5 ? 0.6 : 0; on.value += (want - on.value) * damp(want ? 4 : 7, dt); wide.value += ((rainbow ? 1 : 0) - wide.value) * damp(4, dt); hot.value += ((rainbow || game.streak >= 10 ? 1 : 0) - hot.value) * damp(4, dt); tail.visible = on.value > 0.02;
+  if (path.at(-1).z < 0) for (const p of path) Object.assign(p, { x: player.x, y: 0.09, z: 0 });      // kvar från provet i butiken
   const fresh = path.at(-1); if (dist > 0) { for (const p of path) p.z += dist * 0.55; if (path[0].z > 0.16) { path.pop(); path.unshift(Object.assign(fresh, { x: player.x, y: player.y * 0.9 + player.fly * 0.5 + 0.09, z: 0 })); } else Object.assign(path[0], { x: player.x, y: player.y * 0.9 + player.fly * 0.5 + 0.09 }); }
-  if (!tail.visible) return;
-  for (let i = 0; i < L; i++) { const p = path[i], w = 0.3 * (1 - i / L * 0.6) * clamp(i / 2 + 0.4, 0, 1); lineAt.setXYZ(i * 2, p.x - w, p.y, p.z); lineAt.setXYZ(i * 2 + 1, p.x + w, p.y, p.z); } lineAt.needsUpdate = true;
+  glow.blending = rainbow ? THREE.NormalBlending : THREE.AdditiveBlending;      // regnbågen ska synas även mot vit snö
+  if (tail.visible) ribbon(rainbow ? 0.4 : 0.3);
+}
+function ribbon(size) {
+  for (let i = 0; i < L; i++) { const p = path[i], w = size * (1 - i / L * 0.6) * clamp(i / 2 + 0.4, 0, 1); lineAt.setXYZ(i * 2, p.x - w, p.y, p.z); lineAt.setXYZ(i * 2 + 1, p.x + w, p.y, p.z); } lineAt.needsUpdate = true;
 }
 const SKID = { puff: { n: 2, shape: ['moln', 'prick'], size: [0.12, 0.3], life: 0.45, speed: 0.4, gravity: 2.5, drag: 1, area: 0.14, alpha: 0.75 } };

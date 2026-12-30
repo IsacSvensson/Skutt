@@ -25,6 +25,7 @@ const SHAPES = {
   bubbla(c) { const g = c.createRadialGradient(0, 0, 30, 0, 0, 54); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(0.85, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 54, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-20, -22, 11, 7, -0.7, 0, 7); c.fill(); },
   blink(c) { c.fillStyle = '#fff'; poly(c, 8, i => { const r = i % 2 ? 9 : 58, a = i * P / 4; return [Math.cos(a) * r, Math.sin(a) * r]; }); c.fill(); },
   fladdermus(c) { c.fillStyle = '#fff'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, -14); c.quadraticCurveTo(s * 24, -20, s * 30, -40); c.quadraticCurveTo(s * 52, -30, s * 60, 12); c.quadraticCurveTo(s * 46, 0, s * 38, 14); c.quadraticCurveTo(s * 28, 4, s * 18, 22); c.quadraticCurveTo(s * 10, 10, 0, 30); c.fill(); c.beginPath(); c.moveTo(s * 2, -18); c.lineTo(s * 11, -36); c.lineTo(s * 13, -12); c.fill(); } },
+  blomma(c) { c.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { c.save(); c.rotate(i * P * 2 / 5); c.beginPath(); c.ellipse(0, -31, 18, 24, 0, 0, 7); c.fill(); c.restore(); } c.fillStyle = 'rgba(120,70,0,.45)'; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); },
   konfetti(c) { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-26, -44, 52, 88, 5); c.fill(); c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(-26, 4, 52, 40); },
 };
 const NAMES = Object.keys(SHAPES), atlas = (() => {

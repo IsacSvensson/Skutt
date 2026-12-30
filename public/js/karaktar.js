@@ -8,6 +8,7 @@ import { guitar } from './musik.js';
 import { boardParts } from './bradan/foremal.js';
 import { batWing, skull as deadSkull } from './gastar.js';
 import { collar, crown, rocketPack } from './butik/former.js';
+import { catEars, pirateHat, shell, wingBack, wizardHat } from './butik/klader.js';
 import { clamp, smooth } from './util.js';
 
 export const LEN = { uarm: 0.235, farm: 0.215, thigh: 0.265, shin: 0.265, torso: 0.44, shoulder: 0.2, hip: 0.1, foot: 0.107 };   // foot = från ankeln till sulan
@@ -151,22 +152,27 @@ const pad = ([x, y, z], r, turn = 0) => [[soft(r, r * 1.1, r * 0.5, 2.8), { a: '
 const spookHat = hat => { const y = MID + 0.13, deep = mul(hat, 0.6), at = [0, y, 0.012], tip = [0.1, 0, 0]; return [[turn([[-0.04, 0.36], [0, 0.382], [0.07, 0.382], [0.16, 0.352], [0.24, 0.29], [0.3, 0.19], [0.33, 0.08], [0.335, 0]], 32), hat, at, tip], [turn([[-0.06, 0.36], [-0.04, 0.394], [0.02, 0.396], [0.035, 0.374]], 32), deep, at, tip],
   ...two.flatMap(s => [[strand([[s * 0.2, 0.2, 0, 0.07], [s * 0.34, 0.31, 0.02, 0.058], [s * 0.4, 0.45, 0.02, 0.04], [s * 0.33, 0.58, -0.04, 0.006]], 14, 9), '#efe6c8', at, tip, [1, 1, 1], 1.1], [strand([[s * 0.19, 0.18, 0, 0.082], [s * 0.235, 0.225, 0.004, 0.076]], 4, 10), deep, at, tip]]), ...[[0.3, -0.13, -0.5], [0.345, 0, 0], [0.31, 0.13, 0.5], [0.22, 0.25, 1]].map(([h, z, a]) => [turn([[-0.02, 0.05], [0.12, 0]], 5, 1), '#ff8a24', [0, y + h, z + 0.03], [a + 0.1, 0, 0], [0.5, 1, 1], 1.3])]; };
 const spookPack = () => [...onto(deadSkull({ few: true }), [0, 0.08, 0.13], [0, 0, 0], 0.07), ...two.flatMap(s => onto(batWing(s, 0.36, 0.24, '#5a3a6e'), [s * 0.13, 0.1, 0.09], [0, s * 0.35, s * 0.2]))];
+/* Kläderna från butiken. bare = håret syns under. */
+const HATS = { krona: { parts: crown, y: 0.2, lift: 0.06, tip: 0.14, bare: true }, kattoron: { parts: catEars, y: 0, lift: 0, tip: 0.08, bare: true }, trollhatt: { parts: wizardHat, y: 0.14, tip: 0.12 }, pirathatt: { parts: pirateHat, y: 0.14, tip: 0.1 } };
+const PACKS = { raketrygg: rocketPack, vingar: wingBack, skal: shell }, SHINE = { guld: '#ffb81f', silver: '#cbd6e6', neon: '#4dff6a' };
+/* Jackan för sig, till bilden i butiken */
+export const jacketParts = color => { const b = bodyParts({ ...LOOK, pa: { jacka: color, rygg: 'mantel' } }, false); return [...b.torso.slice(0, -collar().length), ...[['L', -1], ['R', 1]].flatMap(([n, s]) => [...onto(b['uarm' + n], [s * 0.25, 0.32, 0], [0, 0, s * 0.42]), ...onto(b['farm' + n].slice(0, 2), [s * 0.35, 0.1, 0], [0, 0, s * 0.3])])]; };
 // j = sommarkläder (alla utom vinter), g = godisvärldens färger på dem, v = tv-spelsvärldens, m = musikvärldens, b = skateboardvärldens, h = halloweenvärldens
 function bodyParts(look, j, g, v, m, b, h) {
-  const { jacket, hat, skin } = look, deep = mul(jacket, 0.7), lite = blend(jacket, '#ffffff', 0.16), furc = '#f6efe2', gold = '#f0b93e', leather = g ? '#f0659a' : v ? '#eef2fb' : m ? '#33313f' : b ? '#fff6ea' : h ? '#2b2338' : '#7a4a28', dark = g ? '#a33265' : v ? '#f0413c' : m ? '#f7ecd4' : b ? '#ff6a4d' : h ? '#ff8a24' : '#4b2c18', [short, short2, short3] = g ? ['#8fdcf5', '#e8faff', '#5fb9dc'] : v ? ['#3f4a86', '#5f6cb0', '#2f3868'] : m ? ['#3c5c96', '#86a6d8', '#2c4576'] : b ? ['#3b3560', '#1fb8bd', '#2c274a'] : h ? ['#33283f', '#ff8a24', '#241a2e'] : ['#b59763', '#c9ac78', '#9a7c4c'], out = {};
+  const shine = SHINE[look.pa?.jacka], jacket = shine ?? look.jacket, coat = shine ? { a: shine, gloss: 0.95 } : jacket, { hat, skin } = look, deep = mul(jacket, 0.7), lite = blend(jacket, '#ffffff', 0.16), furc = '#f6efe2', gold = '#f0b93e', leather = g ? '#f0659a' : v ? '#eef2fb' : m ? '#33313f' : b ? '#fff6ea' : h ? '#2b2338' : '#7a4a28', dark = g ? '#a33265' : v ? '#f0413c' : m ? '#f7ecd4' : b ? '#ff6a4d' : h ? '#ff8a24' : '#4b2c18', [short, short2, short3] = g ? ['#8fdcf5', '#e8faff', '#5fb9dc'] : v ? ['#3f4a86', '#5f6cb0', '#2f3868'] : m ? ['#3c5c96', '#86a6d8', '#2c4576'] : b ? ['#3b3560', '#1fb8bd', '#2c274a'] : h ? ['#33283f', '#ff8a24', '#241a2e'] : ['#b59763', '#c9ac78', '#9a7c4c'], out = {};
   const near = (a, b) => { const p = new Color(a), q = new Color(b); return Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b) < 0.25; }, bag = near(jacket, hat) ? (near(jacket, '#2f7fb5') || near(jacket, '#1f3b57') ? '#f2a541' : '#2f7fb5') : hat, glove = bag;
   const strap = s => strand([[s * 0.1, 0.36, 0.15, 0.022], [s * 0.125, 0.405, 0.02, 0.026], [s * 0.135, 0.33, -0.15, 0.026], [s * 0.155, 0.18, -0.205, 0.024], [s * 0.19, 0.05, -0.12, 0.018], [s * 0.2, 0.05, 0.06, 0.014]], 14, 7);
-  const { rygg } = look.pa ?? {}, cape = rygg === 'mantel';        // sakerna från butiken
+  const { rygg, jacka } = look.pa ?? {}, cape = rygg === 'mantel';        // sakerna från butiken
   const buckles = cape ? [] : [...two.flatMap(s => [[strap(s), j ? leather : mul(bag, 0.72)], [soft(0.034, 0.024, 0.014), gold, [s * 0.15, 0.24, -0.21], [0.2, s * -0.4, 0]]])];
   if (!j) out.torso = [
-    [turn([[-0.09, 0], [-0.085, 0.2], [-0.07, 0.262], [-0.035, 0.278], [0, 0.262], [0.05, 0.272], [0.1, 0.268], [0.13, 0.252], [0.17, 0.25], [0.24, 0.236], [0.28, 0.216], [0.33, 0.206], [0.39, 0.165], [0.43, 0.1], [0.44, 0]], 24, 2), jacket, [0, 0, 0], [0, 0, 0], [1, 1, 0.8]],
+    [turn([[-0.09, 0], [-0.085, 0.2], [-0.07, 0.262], [-0.035, 0.278], [0, 0.262], [0.05, 0.272], [0.1, 0.268], [0.13, 0.252], [0.17, 0.25], [0.24, 0.236], [0.28, 0.216], [0.33, 0.206], [0.39, 0.165], [0.43, 0.1], [0.44, 0]], 24, 2), coat, [0, 0, 0], [0, 0, 0], [1, 1, 0.8]],
     [turn([[-0.095, 0.25], [-0.085, 0.276], [-0.055, 0.284], [-0.03, 0.278], [-0.02, 0.26]], 24, 2), deep, [0, 0, 0], [0, 0, 0], [1, 1, 0.81]],
     [soft(0.03, 0.2, 0.02), deep, [0, 0.14, -0.208], [0.04, 0, 0]], ...[0.03, 0.12, 0.21, 0.29].map(y => [ball, gold, [0, y, -0.232 + y * 0.03], [0, 0, 0], [0.014, 0.014, 0.01]]),
     ...two.flatMap(s => [[soft(0.062, 0.05, 0.02), lite, [s * 0.135, 0.045, -0.188], [0, s * -0.5, 0]], [soft(0.068, 0.02, 0.026), deep, [s * 0.135, 0.09, -0.192], [0, s * -0.5, 0]], [ball, gold, [s * 0.146, 0.086, -0.216], [0, 0, 0], [0.009, 0.009, 0.008]]]),
     [soft(0.036, 0.03, 0.012), bag, [-0.085, 0.27, -0.196], [0.15, 0.35, 0.12]], ...buckles,
-    [soft(0.19, 0.1, 0.1, 2.6), jacket, [0, 0.385, 0.13], [-0.35, 0, 0]], [fur(0.165, 0.062, 30), furc, [0, 0.425, 0.012], [-0.16, 0, 0], [1.06, 1, 0.95]], [new THREE.TorusGeometry(0.115, 0.05, 8, 20).rotateX(PI / 2), hat, [0, 0.45, -0.03], [-0.12, 0, 0]], [soft(0.05, 0.035, 0.035, 3), mul(hat, 0.85), [0.055, 0.425, -0.17]]];
+    [soft(0.19, 0.1, 0.1, 2.6), coat, [0, 0.385, 0.13], [-0.35, 0, 0]], [fur(0.165, 0.062, 30), furc, [0, 0.425, 0.012], [-0.16, 0, 0], [1.06, 1, 0.95]], [new THREE.TorusGeometry(0.115, 0.05, 8, 20).rotateX(PI / 2), hat, [0, 0.45, -0.03], [-0.12, 0, 0]], [soft(0.05, 0.035, 0.035, 3), mul(hat, 0.85), [0.055, 0.425, -0.17]]];
   else out.torso = [
-    [turn([[-0.02, 0], [-0.01, 0.2], [0, 0.222], [0.06, 0.226], [0.14, 0.215], [0.24, 0.215], [0.32, 0.195], [0.38, 0.155], [0.42, 0.09], [0.43, 0]], 22, 2), jacket, [0, 0, 0], [0, 0, 0], [1, 1, 0.8]],
+    [turn([[-0.02, 0], [-0.01, 0.2], [0, 0.222], [0.06, 0.226], [0.14, 0.215], [0.24, 0.215], [0.32, 0.195], [0.38, 0.155], [0.42, 0.09], [0.43, 0]], 22, 2), coat, [0, 0, 0], [0, 0, 0], [1, 1, 0.8]],
     [turn([[-0.13, 0], [-0.12, 0.19], [-0.08, 0.228], [-0.01, 0.226], [0.02, 0.2]], 22, 2), g || v || m || b || h ? short : '#a98a58', [0, 0, 0], [0, 0, 0], [1, 1, 0.84]],
     [turn([[-0.005, 0.22], [0.005, 0.238], [0.045, 0.238], [0.055, 0.22]], 22, 1), dark, [0, 0, 0], [0, 0, 0], [1, 1, 0.82]], [soft(0.044, 0.036, 0.016), gold, [0, 0.025, -0.196]], [soft(0.026, 0.018, 0.018), dark, [0, 0.025, -0.2]],
     ...two.map(s => [soft(0.036, 0.045, 0.03), leather, [s * 0.19, -0.02, -0.09], [0, s * -0.9, 0]]),
@@ -180,19 +186,19 @@ function bodyParts(look, j, g, v, m, b, h) {
     [strand([[-0.05, 0.19, 0, 0.012], [-0.045, 0.245, 0.004, 0.014], [0.045, 0.245, 0.004, 0.014], [0.05, 0.19, 0, 0.012]], 10, 6), leather],
     ...(g ? [[ball, '#fffafc', [0, 0.1, 0.112], [0, 0, 0], [0.05, 0.05, 0.014]], [new THREE.TorusGeometry(0.028, 0.009, 5, 12, 4.6), '#ee3355', [0, 0.1, 0.126]]] : v ? [[box, '#ffcb2e', [0, 0.1, 0.116], [0, 0, PI / 4], [0.06, 0.06, 0.012], 1.15]] : m || b || h ? [] : j ? leaf(0, 0.1, 0.112, 0.045, mark) : flake(0, 0.095, 0.118, 0.052, mark)), ...(j ? [] : flake(0, -0.09, 0.145, 0.03, gold)),
     ...(g ? candyRoll(pale) : v ? gamePack(bag) : m ? rockPack(near(bag, '#f2b32c')) : b ? skatePack(near(bag, '#d4213d') || near(bag, '#e4702a')) : h ? spookPack() : j ? [[cyl, '#7f9b52', [0, 0.27, 0.01], [0, 0, PI / 2], [0.078, 0.42, 0.078]], ...two.flatMap(s => [[cyl, '#5f7a3a', [s * 0.212, 0.27, 0.01], [0, 0, PI / 2], [0.066, 0.01, 0.066]], [cyl, '#93b062', [s * 0.216, 0.27, 0.01], [0, 0, PI / 2], [0.036, 0.012, 0.036]], [cyl, leather, [s * 0.12, 0.27, 0.01], [0, 0, PI / 2], [0.084, 0.03, 0.084]]]), [soft(0.085, 0.022, 0.05, 3), pale, [0, -0.09, 0.115]]] : [])];
-  if (cape) out.torso.push(...collar()); if (rygg === 'raketrygg') out.pack = rocketPack();
+  if (cape) out.torso.push(...collar()); if (PACKS[rygg]) out.pack = PACKS[rygg]();
   const boot = [[turn([[-0.3, 0.07], [-0.26, 0.09], [-0.19, 0.092], [-0.12, 0.096], [-0.1, 0.08]], 14, 2), leather, [0, 0, 0.012]]], shoe = [[soft(0.094, 0.07, 0.15, 2.7), leather, [0, -0.298, -0.052]], [soft(0.09, 0.05, 0.06, 2.5), blend(leather, '#ffffff', 0.16), [0, -0.312, -0.146]], [soft(0.1, 0.026, 0.168, 4), dark, [0, -0.346, -0.054]],
     ...[0, 1, 2].map(i => [box, '#f2d9a0', [0, -0.215 - i * 0.026, -0.083 - i * 0.019], [0.6 + i * 0.15, 0, i % 2 ? 0.12 : -0.12], [0.085, 0.013, 0.014]])];
   for (const [side, s] of [['L', -1], ['R', 1]]) {
     out['foot' + side] = shoe.map(([geo, color, at, ...rest]) => [geo, color, [at[0], at[1] + LEN.shin, at[2]], ...rest]);
     if (!j) {
-      out['uarm' + side] = [[turn([[0.085, 0], [0.07, 0.055], [0.02, 0.092], [-0.06, 0.097], [-0.105, 0.087], [-0.15, 0.095], [-0.22, 0.09], [-0.28, 0.06], [-0.3, 0]], 16, 2), jacket]];
-      out['farm' + side] = [[turn([[0.075, 0], [0.05, 0.075], [0, 0.092], [-0.06, 0.094], [-0.1, 0.085], [-0.15, 0.09], [-0.185, 0.07], [-0.19, 0]], 16, 2), jacket], [fur(0.078, 0.042, 22), furc, [0, -0.178, 0]],
+      out['uarm' + side] = [[turn([[0.085, 0], [0.07, 0.055], [0.02, 0.092], [-0.06, 0.097], [-0.105, 0.087], [-0.15, 0.095], [-0.22, 0.09], [-0.28, 0.06], [-0.3, 0]], 16, 2), coat]];
+      out['farm' + side] = [[turn([[0.075, 0], [0.05, 0.075], [0, 0.092], [-0.06, 0.094], [-0.1, 0.085], [-0.15, 0.09], [-0.185, 0.07], [-0.19, 0]], 16, 2), coat], [fur(0.078, 0.042, 22), furc, [0, -0.178, 0]],
         [soft(0.078, 0.088, 0.058, 2.6), glove, [0, -0.285, 0]], [strand([[-s * 0.05, -0.23, -0.02, 0.026], [-s * 0.088, -0.262, -0.035, 0.034], [-s * 0.094, -0.31, -0.04, 0.026]], 6, 8), glove], [soft(0.05, 0.03, 0.012), mul(glove, 0.75), [0, -0.265, 0.056]]];
       out['thigh' + side] = [[turn([[0.1, 0], [0.09, 0.08], [0.02, 0.122], [-0.08, 0.116], [-0.17, 0.102], [-0.25, 0.1], [-0.31, 0.07], [-0.33, 0]], 14, 2), '#33475f'], [soft(0.03, 0.06, 0.07), '#263649', [s * 0.1, -0.1, 0]]];
       out['shin' + side] = [[turn([[0.09, 0], [0.06, 0.08], [0, 0.1], [-0.08, 0.094], [-0.15, 0.08], [-0.16, 0]], 14, 2), '#33475f'], [soft(0.055, 0.05, 0.03, 3), '#40566f', [0, 0.005, -0.085]], ...boot, [fur(0.084, 0.044, 22), furc, [0, -0.12, 0.01]]];
     } else {
-      out['uarm' + side] = [[turn([[0.075, 0], [0.06, 0.05], [0.01, 0.08], [-0.06, 0.09], [-0.12, 0.099], [-0.128, 0.06]], 16, 2), jacket], [turn([[-0.145, 0.09], [-0.14, 0.11], [-0.105, 0.11], [-0.1, 0.09]], 16, 1), lite], [turn([[-0.08, 0.055], [-0.16, 0.06], [-0.22, 0.054], [-0.27, 0.04], [-0.285, 0]], 12, 2), skin]];
+      out['uarm' + side] = [[turn([[0.075, 0], [0.06, 0.05], [0.01, 0.08], [-0.06, 0.09], [-0.12, 0.099], [-0.128, 0.06]], 16, 2), coat], [turn([[-0.145, 0.09], [-0.14, 0.11], [-0.105, 0.11], [-0.1, 0.09]], 16, 1), lite], [turn([[-0.08, 0.055], [-0.16, 0.06], [-0.22, 0.054], [-0.27, 0.04], [-0.285, 0]], 12, 2), skin]];
       const fingers = [-1.5, -0.5, 0.5, 1.5].map(k => [strand([[k * 0.027, -0.285, 0, 0.019], [k * 0.03, -0.325, -0.008, 0.02], [k * 0.027, -0.352, -0.024, 0.015]], 5, 7), skin]);
       out['farm' + side] = [[turn([[0.05, 0], [0.03, 0.045], [-0.02, 0.058], [-0.1, 0.055], [-0.18, 0.045], [-0.23, 0.045], [-0.25, 0]], 12, 2), skin], [turn([[-0.185, 0.045], [-0.18, 0.06], [-0.135, 0.062], [-0.13, 0.045]], 14, 1), side === 'L' ? leather : hat], [soft(0.056, 0.05, 0.034, 3), skin, [0, -0.255, 0]], ...fingers, [strand([[-s * 0.04, -0.23, -0.01, 0.02], [-s * 0.07, -0.262, -0.02, 0.022], [-s * 0.076, -0.295, -0.03, 0.016]], 5, 7), skin]];
       out['thigh' + side] = [[turn([[0.1, 0], [0.09, 0.08], [0.02, 0.12], [-0.08, 0.12], [-0.18, 0.122], [-0.19, 0.07]], 14, 2), short], [turn([[-0.21, 0.1], [-0.205, 0.13], [-0.165, 0.13], [-0.16, 0.11]], 14, 1), short2], [soft(0.024, 0.05, 0.055), short3, [s * 0.112, -0.09, 0]], [turn([[-0.12, 0.07], [-0.2, 0.074], [-0.26, 0.068], [-0.31, 0.04], [-0.32, 0]], 12, 2), skin]];
@@ -214,13 +220,13 @@ export function makeCharacter() {
     const m = parts[name] ??= (() => { const m = new Mesh(geo, mat); m.castShadow = true; parent.add(m); return m; })(); if (m.geometry !== geo && m.userData.own) m.geometry.dispose(); m.geometry = geo; m.userData.own = own; m.visible = true; return m;
   };
   function dress(want) {
-    const look = { ...LOOK, ...want }, g = env.name === 'godis', v = env.name === 'spel', m = env.name === 'musik', b = env.name === 'skate', h = env.name === 'halloween', j = g || v || m || b || h || env.name === 'djungel', { hat, skin, hair, hairColor } = look, king = look.pa?.huvud === 'krona', bare = king || (j && hair === 'hastsvans');   // hästsvans ger pannband till sommarkläderna
+    const look = { ...LOOK, ...want }, g = env.name === 'godis', v = env.name === 'spel', m = env.name === 'musik', b = env.name === 'skate', h = env.name === 'halloween', j = g || v || m || b || h || env.name === 'djungel', { hat, skin, hair, hairColor } = look, top = HATS[look.pa?.huvud], bare = top?.bare || (j && hair === 'hastsvans');   // hästsvans ger pannband till sommarkläderna
     for (const [name, list] of Object.entries(bodyParts(look, j, g, v, m, b, h))) put(name, build(list, 'form'));
     face.paint(skin, hairColor); put('face', headGeo, face.material, parts.head, false); knit.map = knitFor(hat);
     const skinDeep = blend(skin, '#c4543a', 0.3), y = MID + 0.13;
     const list = [...hairParts(hair, hairColor, bare), [soft(0.038, 0.032, 0.036, 2.3), blend(skin, '#d8603f', 0.12), [0, MID - 0.078, -0.316]],
       ...two.flatMap(s => [[soft(0.04, 0.066, 0.05, 2.3), skin, [s * 0.338, MID - 0.03, 0.02], [0, s * -0.35, s * -0.12]], [soft(0.018, 0.04, 0.03, 2.2), skinDeep, [s * 0.364, MID - 0.03, 0.006], [0, s * -0.35, s * -0.12]]])];
-    if (king) list.push(...onto(crown(), [0, MID + (hair === 'lockar' ? 0.26 : 0.2), 0.02], [0.14, 0, 0], hair === 'lockar' ? 1.12 : 1));
+    if (top) { const curly = top.bare && hair === 'lockar'; list.push(...onto(top.parts(), [0, MID + top.y + (curly ? top.lift : 0), 0.02], [top.tip, 0, 0], curly ? 1.12 : 1)); }
     else if (!j) list.push([pompom, '#fbf7ee', [0, MID + 0.6, 0.085], [0, 0, 0], [0.115, 0.11, 0.115]]);
     else if (!bare && g) list.push(...swirlHat(hat));
     else if (!bare && v) list.push(...gameHat(hat));
@@ -229,7 +235,7 @@ export function makeCharacter() {
     else if (!bare && h) list.push(...spookHat(hat));
     else if (!bare) list.push([fedora, hat, [0, y + 0.01, 0.012], [0.13, 0, 0]], [turn([[0.04, 0.35], [0.045, 0.372], [0.1, 0.366], [0.106, 0.34]], 32, 1), '#6b3f20', [0, y + 0.01, 0.012], [0.13, 0, 0]], ...leaf(0.33, y + 0.1, -0.13, 0.036, '#f0b93e').map(p => [p[0], p[1], p[2], [0, 1.95, -0.4], p[4]]), [soft(0.02, 0.034, 0.03), '#f0b93e', [-0.345, y + 0.075, -0.1]]);
     put('hair', build(list, 'form'), matte, parts.head);
-    if (king) { if (parts.hat) parts.hat.visible = false; } else if (!j) put('hat', beanie, knit, parts.head, false).position.set(0, y, 0.014); else if (bare) put('hat', band, knit, parts.head, false).position.set(0, MID + 0.1, 0.008); else if (parts.hat) parts.hat.visible = false;
+    if (top) { if (parts.hat) parts.hat.visible = false; } else if (!j) put('hat', beanie, knit, parts.head, false).position.set(0, y, 0.014); else if (bare) put('hat', band, knit, parts.head, false).position.set(0, MID + 0.1, 0.008); else if (parts.hat) parts.hat.visible = false;
     if (parts.hat) parts.hat.rotation.x = 0.16;
     const t = tails(hair, hairColor, hat, bare); ['tail0', 'tail1'].forEach((n, i) => { if (t[i]) put(n, build(t[i].parts, 'form'), matte, parts.head).position.set(...t[i].at); else if (parts[n]) parts[n].visible = false; });
   }
@@ -244,4 +250,4 @@ function shoot(look) {
   p.head.position.y = LEN.torso + 0.01; for (const [n, s] of [['L', -1], ['R', 1]]) { p['uarm' + n].position.set(s * LEN.shoulder, LEN.torso - 0.08, 0); p['uarm' + n].rotation.z = s * 0.25; for (const q of ['farm', 'thigh', 'shin', 'foot']) p[q + n].visible = false; } p.scarf.visible = false; p.pack.position.set(0, 0.24, 0.27);
   return photo(scene, cam, S);
 }
-export function portrait(look) { const q = { ...LOOK, ...look }, key = [env.name, q.jacket, q.hat, q.hair, q.hairColor, q.skin, q.pa?.huvud, q.pa?.rygg].join(); return toCanvas(shots[key] ??= shoot(q), 'figur'); }
+export function portrait(look) { const q = { ...LOOK, ...look }, key = [env.name, q.jacket, q.hat, q.hair, q.hairColor, q.skin, q.pa?.huvud, q.pa?.rygg, q.pa?.jacka].join(); return toCanvas(shots[key] ??= shoot(q), 'figur'); }

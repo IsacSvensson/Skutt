@@ -12,7 +12,7 @@ import { traning } from './traning/lage.js';
 const SHOTS = {
   meny: shot(-2.34, 7.5, 1.9, undefined, { near: 2.6 }), klader: shot(-Math.PI, 4.3, 1.35, [0, 0.98, 0]), 
   // Butiken: figuren framifrån, vidare för åkdonen, och nära följeslagaren
-  fram: shot(-Math.PI, 4.5, 1.35, [0, 1, 0]), akdon: shot(-Math.PI, 5.4, 1.5, [0, 0.95, 0]), brada: shot(-Math.PI, 4.8, 1.3, [0.2, 0.85, 0]), van: shot(-Math.PI, 3.9, 1.15, [0.8, 0.72, 0.2], { shift: 0.8 }),
+  fram: shot(-Math.PI, 4.5, 1.35, [0, 1, 0]), dans: shot(-Math.PI, 4.9, 1.4, [0, 1.02, 0]), spar: shot(-Math.PI, 5.6, 2.3, [0, 0.7, 0]), akdon: shot(-Math.PI, 5.4, 1.5, [0, 0.95, 0]), brada: shot(-Math.PI, 4.8, 1.3, [0.2, 0.85, 0]), van: shot(-Math.PI, 3.9, 1.15, [0.8, 0.72, 0.2], { shift: 0.8 }),
   ovning: shot(0, 6.8, 2.9, [0, 1.4, 0]), slut: shot(-2.75, 5.4, 1.5, [0, 1.2, 0], { soft: 0.55 }),
   spel: shot(0, 6.4, 3.7, [0, 1.15, -7]), jatte: shot(0, 11.4, 5.2, [0, 3.5, -6], { soft: 0.4 }), bakat: shot(-2.985, 7.1, 2.5, [0, 2.2, 7], { soft: 0.36 }),
 };

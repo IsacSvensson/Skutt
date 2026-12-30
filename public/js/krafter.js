@@ -34,7 +34,7 @@ const balls = {};
 const bigBall = name => (balls[name] ??= (() => { const m = new Mesh(ballGeo(name), matte); m.castShadow = true; m.visible = false; scene.add(m); return m; })());
 
 /* ---------- Färdmedel ---------- */
-const HOVER = new Set(['hoverboard', 'raketbrada']), vehicles = {}; let shown = null, size = 0, tumble = null;
+const HOVER = new Set(['hoverboard', 'raketbrada', 'moln', 'flygmatta', 'ufo']), vehicles = {}; let shown = null, size = 0, tumble = null;
 const vehicle = name => (vehicles[name] ??= (() => { const m = new Mesh(build(FORDON[name](), 'mark', 0.2), matte); m.castShadow = true; m.visible = false; scene.add(m); return m; })());
 /* Bygger den stora bollen och färdmedlen i förväg */
 export const warmPowers = name => [bigBall(name), ...CONFIG.ride.kinds.filter(k => FORDON[k]).map(vehicle)];
@@ -50,9 +50,11 @@ function drawRide(dt, game, player) {
     m.position.set(player.x, player.y + (HOVER.has(name) ? 0.03 * Math.sin(game.time * 5) : 0), 0); m.rotation.set(player.airT >= 0 ? 0.25 * Math.cos(Math.PI * player.airT) : 0, twirl(player.spin), Math.max(-0.3, Math.min(0.3, -player.vx * 0.045)));
   }
   // Hoverboarden lämnar ett ljusspår, inlines slår gnistor och hjulen river upp snö eller damm
-  if (name && !game.auto && player.y < 0.1 && (dust -= dt) < 0) { dust = 0.07; name === 'hoverboard' ? burst(player.x, 0.25, 0.6, 1, ['#5ff0ff', '#b9ecff'], 0.7) : name === 'raketbrada' ? burst(player.x + (Math.random() < 0.5 ? -0.2 : 0.2), 0.3, 0.95, 2, ['#ffd23a', '#ff8a1e', '#ff4a1e'], 1.1) : name === 'guldcykel' ? burst(player.x, 0.1, 0.75, 2, ['#ffd166', '#fff3c4', '#ffb01c'], 1.6) : name === 'inlines' ? burst(player.x + (Math.random() - 0.5) * 0.4, 0.05, 0.3, 1, ['#ffd166', '#ffb627'], 2.2) : burst(player.x, 0.05, 0.7, 1, env.dust, 1.8); }
+  if (name && !game.auto && player.y < 0.1 && (dust -= dt) < 0) { dust = 0.07; name === 'hoverboard' ? burst(player.x, 0.25, 0.6, 1, ['#5ff0ff', '#b9ecff'], 0.7) : name === 'raketbrada' ? burst(player.x + (Math.random() < 0.5 ? -0.2 : 0.2), 0.3, 0.95, 2, ['#ffd23a', '#ff8a1e', '#ff4a1e'], 1.1) : GLITTER[name] ? burst(player.x, 0.1, 0.75, 2, GLITTER[name], 1.6) : name === 'inlines' ? burst(player.x + (Math.random() - 0.5) * 0.4, 0.05, 0.3, 1, ['#ffd166', '#ffb627'], 2.2) : burst(player.x, 0.05, 0.7, 1, env.dust, 1.8); }
   if (tumble) { const q = tumble; q.t += dt; q.mesh.position.set(q.mesh.position.x + q.side * 4 * dt, Math.max(0, 6 * q.t - 8 * q.t * q.t), q.t * 3); q.mesh.rotation.x += dt * 7; q.mesh.rotation.z += dt * 5 * q.side; if (q.t > 0.9) { q.mesh.visible = false; tumble = null; } }
 }
+/* Gnistorna efter några av åkdonen från butiken */
+const GLITTER = { guldcykel: ['#ffd166', '#fff3c4', '#ffb01c'], flygmatta: ['#ffd166', '#ff7fc0', '#7fe3ff'], ufo: ['#5ff0ff', '#8dff5a', '#c9f6ff'], moln: ['#ffffff', '#d6ecff'] };
 /* I butiken provar figuren ett åkdon på stället. p = det som figuren ritas efter, name = åkdonet eller null. */
 export function tryRide(name, p, t) { for (const n in vehicles) if (n !== name) vehicles[n].visible = false; if (!name) return; const m = vehicle(name); m.visible = true; m.scale.setScalar(1); m.position.set(p.x, HOVER.has(name) ? 0.03 * Math.sin(t * 5) : 0, 0); m.rotation.set(0, p.turn, 0); }
 let ballSize = 0, dust = 0, trail = 0;

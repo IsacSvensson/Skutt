@@ -39,7 +39,7 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 | `boss/` | Bossarnas regler, anfall, former och personligheter |
 | `gavor/` | Frågebubblorna: jätten, magneten, skölden, hjärtat och den hemliga porten |
 | `traning/` | Träningen för vuxna: ett eget läge vid sidan av rundorna. Filerna beskrivs i `TRANING.md`. |
-| `butik/` | Mynten och butiken: `regler.js` vet vad en runda ger och om ett köp går, `former.js` hur sakerna ser ut. Panelen ligger i `ui/butik.js` |
+| `butik/` | Mynten och butiken: `regler.js` vet vad en runda ger och om ett köp går, `former.js` och `klader.js` hur sakerna ser ut. Panelen ligger i `ui/butik.js` |
 | `fordon.js` | Färdmedlens former, både de vanliga och de köpta |
 | `portal.js` | Portarna i vägskälen |
 | `liv/` | Allt som bara är till för ögat och örat: djur, skådespel, väder som drar förbi och bakgrundsljud |
@@ -69,7 +69,7 @@ Reglerna och skärmen pratar med varandra genom `on` i `spel/lage.js`. Spelet an
 - `butik/regler.js` används av spelet, `server/db.js` och `statisk/api.js`. Webbläsaren berättar vad som hände i rundan, och servern räknar mynten när rundan sparas. Saldot skickas aldrig från webbläsaren.
 - Varje runda och pass betalas en gång per nummer, så en runda som skickas om från kön ger inget extra.
 - Köp går till `POST /api/butik/:id`. Priset kontrolleras och mynten dras i samma steg.
-- En ny vara läggs till i `varor` i `config.js`, med en form i `butik/former.js` eller `fordon.js` och en bild i `THINGS` i `ui/butik.js`. Ett nytt djur i `samling.js` behöver platser för hatt, glasögon och halsduk.
+- En ny vara läggs till i `varor` i `config.js`, med en form i `butik/klader.js` eller `fordon.js` och en bild i `THINGS` i `ui/butik.js`. `plats` säger var den sitter: hattar står i `HATS` och ryggar i `PACKS` i `karaktar.js`, spår i `TRAILS` i `spar.js`, danser i `rorelser.js`, åkdon i `RIDES` i `avatar.js` och djurens saker i `THINGS` i `samling.js`. Ett nytt djur i `samling.js` behöver platser för hatt, glasögon och halsduk.
 
 ## Nivå och svårighet
 
