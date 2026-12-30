@@ -14,8 +14,8 @@ try {
   await page.evaluate(() => { P.play = true; skutt.CONFIG.boss.every = 99; });
   await page.click('#startKamera'); await mode(page, 'kalibrering'); await hands(page, 'räknar'); await mode(page, 'spel', 40000); assert.equal(await page.evaluate(() => skutt.game.curve.searching), true);
   await page.waitForFunction(() => skutt.game.cleared >= 3 && skutt.game.time > skutt.CONFIG.adaptive.short, null, { timeout: 120000 });      // en kortare runda räknas inte för en ny spelare
-  // Rör sig men missar allt. Den som står helt still får i stället frågan om hen är kvar.
-  await page.evaluate(() => { P.play = false; let n = 0; window.gunga = setInterval(() => { P.goal = n++ % 2 ? 0.2 : -0.2; }, 700); }); await mode(page, 'slut', 90000); await page.evaluate(() => { clearInterval(gunga); P.goal = 0; }); await page.waitForSelector('#placering:not([hidden])');
+  // Rör sig men missar allt. Frågan om spelaren är kvar provas i kvar.mjs och är avstängd här, annars stannar rundan när gungandet är för litet.
+  await page.evaluate(() => { skutt.game.still.miss = () => null; P.play = false; let n = 0; window.gunga = setInterval(() => { P.goal = n++ % 2 ? 0.2 : -0.2; }, 700); }); await mode(page, 'slut', 90000); await page.evaluate(() => { clearInterval(gunga); P.goal = 0; }); await page.waitForSelector('#placering:not([hidden])');
   assert.match(await page.textContent('#slutTid'), /^\d+:\d\d$/); assert.match(await page.textContent('#placering'), /Plats 1/); await shot('statisk-slut'); const skill = await page.evaluate(() => skutt.who.skill); console.log('svårigheten efter första rundan', skill, await page.textContent('#slutTid')); assert.equal(skill.rounds, 1);
   // Allt finns kvar när sidan öppnas igen, och nästa runda utgår från det
   await page.evaluate(() => { localStorage.setItem('snospurten.prov', 'med'); localStorage.setItem('snospurten.spelare', 'gammal'); }); const kept = await page.evaluate(() => localStorage.getItem('skutt.spelare'));
